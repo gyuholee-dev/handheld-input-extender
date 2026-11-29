@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import hmac
+import json
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict
 
 from app import __version__, outputs
@@ -101,3 +103,20 @@ def settings(control: Controller = Depends(controller)) -> Settings:
 @router.patch("/settings")
 def update_settings(patch: dict[str, Any], control: Controller = Depends(controller)) -> Settings:
     return control.update_settings(patch)
+
+
+KEEPALIVE_SECONDS = 5.0
+
+
+@router.get("/overlay/stream")
+def overlay_stream(request: Request) -> StreamingResponse:
+    """What the overlay process draws, as server-sent events."""
+    feed = request.app.state.feed
+
+    def events():
+        seen = -1
+        while not feed.closed:
+            seen, state = feed.wait(seen, KEEPALIVE_SECONDS)
+            yield f"data: {json.dumps(state, ensure_ascii=False)}\n\n" if state is not None else ": alive\n\n"
+
+    return StreamingResponse(events(), media_type="text/event-stream")

@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: GPL-3.0-only
+from app.overlay.model import FADE_SECONDS, FADE_STEPS, Box, OverlayModel
+from app.overlay.render import draw_box, premultiplied_bgra
+from app.schemas import Output, Profile, Region, Settings, passthrough
+from app.services.overlay_feed import Feed, OverlayEffect
+
+REGION = {"id": "a", "x": 0, "y": 0, "w": 0.5, "h": 0.5, "label": "A"}
+
+
+def state(mode="always", pressed=(), touching=False):
+    return {"regions": [REGION], "mode": mode, "hide_delay_ms": 1000, "pressed": list(pressed), "touching": touching}
+
+
+def test_pressed_region_glows_then_fades():
+    model = OverlayModel()
+    model.update(state(), 0)
+    assert model.boxes(0)[0].glow == 0 and model.next_change(0) is None
+    model.update(state(pressed=["a"], touching=True), 1)
+    assert model.boxes(1)[0].glow == FADE_STEPS
+    model.update(state(), 2)
+    assert 0 < model.boxes(2.05)[0].glow < FADE_STEPS and model.next_change(2.05)
+    assert model.boxes(2 + FADE_SECONDS)[0].glow == 0
+
+
+def test_touch_mode_hides_after_the_delay():
+    model = OverlayModel()
+    model.update(state("touch"), 0)
+    assert model.boxes(0) == []
+    model.update(state("touch", touching=True), 1)
+    assert model.boxes(1)
+    model.update(state("touch"), 2)
+    assert model.boxes(2.9) and model.boxes(3.1) == []
+
+
+def test_picture_is_premultiplied():
+    image = draw_box(Box("a", 0, 0, 1, 1, "메뉴", 0), 200, 120, "#ff0000", 0.5, True)
+    data = premultiplied_bgra(image)
+    assert len(data) == 200 * 120 * 4
+    blue, green, red, alpha = data[(30 * 200 + 20) * 4:(30 * 200 + 20) * 4 + 4]
+    assert (blue, green) == (0, 0) and alpha == 128 and 126 <= red <= 128
+
+
+class Process:
+    def __init__(self):
+        self.code = None
+
+    def poll(self):
+        return self.code
+
+    def terminate(self):
+        self.code = 0
+
+    def wait(self, timeout=None):
+        return self.code
+
+
+def test_overlay_runs_only_with_something_to_show():
+    made, now = [], [100.0]
+    feed = Feed()
+    effect = OverlayEffect(feed, lambda: made.append(Process()) or made[-1], lambda: now[0])
+    profile = Profile(id="p", name="p", regions=[Region(id="a", x=0, y=0, w=0.5, h=0.5, output=Output(type="keyboard", key="KeyEsc"))])
+    effect.apply(passthrough(), Settings())
+    assert not made
+    effect.apply(profile, Settings())
+    assert len(made) == 1 and feed.state["regions"][0]["label"] == "Esc"
+    version = feed.version
+    effect.touch(["a"], True)
+    assert feed.wait(version, 0)[1]["pressed"] == ["a"] and feed.wait(feed.version, 0)[1] is None
+    made[0].code = 1                      # it crashed
+    assert effect.healthy()               # not at once
+    now[0] += 10
+    assert not effect.healthy()
+    effect.apply(profile, Settings())
+    assert len(made) == 2
+    effect.apply(profile, Settings(overlay={"enabled": False}))
+    assert made[1].code == 0 and feed.state["regions"] == []

@@ -19,6 +19,7 @@ from app.services import session
 from app.services.controller import Controller, Effect
 from app.services.inputplumber import InputPlumber
 from app.services.inputs import InputEffect
+from app.services.overlay_feed import Feed, OverlayEffect
 from app.services.store import Store, StoreError
 
 log = logging.getLogger(__name__)
@@ -62,11 +63,12 @@ def load_device(paths: config.Paths) -> Device:
     return find_device(paths.devices, os.environ.get("HIX_DEVICE_PRODUCT") or ("83N0" if is_fake() else read_product_name()))
 
 
-def build_effects(device: Device, paths: config.Paths) -> list[Effect]:
+def build_effects(device: Device, paths: config.Paths, feed: Feed) -> list[Effect]:
     if is_fake():
         return [FakeEffect()]
     # the buttons first: the wheel grab takes InputPlumber's mouse, which a new profile does not replace
-    return [RemapEffect(InputPlumber(device, paths.runtime)), InputEffect(device)]
+    overlay = OverlayEffect(feed)
+    return [RemapEffect(InputPlumber(device, paths.runtime)), InputEffect(device, on_touch=overlay.touch), overlay]
 
 
 def write_token(paths: config.Paths) -> str:
@@ -87,9 +89,10 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
     paths = paths or config.paths()
     device = load_device(paths)
     store = Store(paths)
+    feed = Feed()
     controller = Controller(
         store,
-        build_effects(device, paths) if effects is None else effects,
+        build_effects(device, paths, feed) if effects is None else effects,
         game_mode or ((lambda: True) if is_fake() else (lambda: session.game_mode_uid() is not None)),
     )
 
@@ -110,12 +113,14 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
             yield
         finally:
             task.cancel()
+            feed.close()
             await asyncio.to_thread(controller.stop)
             log.info("daemon stopped")
 
     app = FastAPI(title="Handheld Input Extender", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.controller = controller
     app.state.device = device
+    app.state.feed = feed
     app.include_router(router)
 
     @app.exception_handler(StoreError)

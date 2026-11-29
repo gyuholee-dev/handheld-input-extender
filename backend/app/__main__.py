@@ -11,7 +11,8 @@ from app.main import create_app
 
 def main() -> None:
     setup_logging()
-    uvicorn.run(create_app(), host=config.API_HOST, port=config.api_port(), log_config=None, access_log=False)
+    uvicorn.run(create_app(), host=config.API_HOST, port=config.api_port(), log_config=None, access_log=False,
+                timeout_graceful_shutdown=3)  # the overlay's stream does not end by itself
 
 
 if __name__ == "__main__":

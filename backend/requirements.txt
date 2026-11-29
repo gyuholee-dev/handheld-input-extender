@@ -1,4 +1,4 @@
-# python-evdev and python-xlib come from the device's system packages (Linux only); the virtual environment on the
+# python-evdev, python-xlib and python-pillow come from the device's system packages (Linux only); the virtual environment on the
 # device is created with --system-site-packages so that they are found.
 fastapi>=0.115
 uvicorn>=0.30
