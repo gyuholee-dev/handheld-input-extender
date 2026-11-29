@@ -55,6 +55,16 @@ class ClientTest(unittest.TestCase):
     def test_settings_answer_the_state(self):
         self.assertEqual(self.client.update_settings({"haptics": {"enabled": False}}), {"path": "/api/state"})
 
+    def test_follow_says_when_the_daemon_is_gone_and_stops(self):
+        heard, stop = [], threading.Event()
+
+        def tell(state):
+            heard.append(state)
+            stop.set()
+
+        Client("http://127.0.0.1:1/api", self.client.token_file).follow(tell, stop, retry_seconds=0.01)
+        self.assertEqual(heard, [None])
+
     def test_no_daemon_is_none(self):
         self.assertIsNone(Client("http://127.0.0.1:1/api", self.client.token_file).state())
         self.assertIsNone(Client(self.client.url, "/nowhere/token").state())

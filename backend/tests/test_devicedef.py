@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from app import config
+from app import config, outputs
 from app.devicedef import DeviceError, find_device, load_device
 
 DEVICES = config.REPOSITORY_ROOT / "devices"
@@ -36,3 +36,11 @@ def test_unknown_machine_and_broken_file_are_refused(tmp_path):
     (tmp_path / "broken.yaml").write_text("id: broken\nsurprise: 1\n", encoding="utf-8")
     with pytest.raises(DeviceError, match="broken.yaml"):
         find_device(tmp_path, "83N0")
+
+
+def test_x_is_inputplumbers_north_and_y_its_west():
+    """Seen in Steam's input test on the Legion Go 2; the names suggest the opposite."""
+    device = find_device(DEVICES, "83N0")
+    assert (device.button("North").label, device.button("West").label) == ("X", "Y")
+    assert outputs.inputplumber_targets("gamepad", "X") == [{"gamepad": {"button": "North"}}]
+    assert outputs.inputplumber_targets("gamepad", "Y") == [{"gamepad": {"button": "West"}}]

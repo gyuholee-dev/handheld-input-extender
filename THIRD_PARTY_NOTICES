@@ -8,6 +8,6 @@ Included in this repository
 Installed as dependencies
 - React, React DOM, zustand: MIT
 - Electron: MIT (with Chromium and Node.js under their own licenses)
-- FastAPI, Pydantic: MIT. Uvicorn: BSD-3-Clause. PyYAML: MIT
+- FastAPI, Pydantic: MIT. Uvicorn: BSD-3-Clause. PyYAML, dbus-fast: MIT
 - python-evdev: BSD-3-Clause. python-xlib: LGPL-2.1-or-later. Pillow: MIT-CMU
 - @decky/api, @decky/ui: LGPL-2.1

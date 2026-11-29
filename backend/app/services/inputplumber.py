@@ -18,6 +18,8 @@ log = logging.getLogger(__name__)
 
 DEFAULT_PROFILE = Path("/usr/share/inputplumber/profiles/default.yaml")
 NAME_PREFIX = "HIX "
+# a trigger is two inputs, the press and the analog value: source -> the output that means "as it is"
+TRIGGERS = {"LeftTrigger": "LT", "RightTrigger": "RT"}
 Runner = Callable[[list[str]], str]
 
 
@@ -37,7 +39,8 @@ def run_command(command: list[str]) -> str:
 
 def build_profile(profile: Profile, device: Device, original: dict[str, Any]) -> dict[str, Any]:
     """The default profile with the mappings of this profile put over it."""
-    changed = {source: output for source, output in profile.buttons.items() if device.button(source)}
+    changed = {source: output for source, output in profile.buttons.items()
+               if device.button(source) and not (output.type == "gamepad" and output.key == TRIGGERS.get(source))}
     mapping = [entry for entry in original.get("mapping", [])
                if entry.get("source_event", {}).get("gamepad", {}).get("button") not in changed]
     for source, output in changed.items():
@@ -46,6 +49,9 @@ def build_profile(profile: Profile, device: Device, original: dict[str, Any]) ->
             "source_event": {"gamepad": {"button": source}},
             "target_events": outputs.inputplumber_targets(output.type, output.key),
         })
+        if source in TRIGGERS:   # or the analog value would still reach the game next to the new output
+            mapping.append({"name": f"{source} analog (hix)", "source_event": {"gamepad": {"trigger": {"name": source}}},
+                            "target_events": []})
     return {"version": 1, "kind": "DeviceProfile", "name": NAME_PREFIX + profile.id, "mapping": mapping}
 
 
@@ -65,6 +71,7 @@ class InputPlumber:
         self.file = runtime / "inputplumber-profile.yaml"
         self.run = run
         self.expected: str | None = None     # the name that should be loaded while one of our profiles is in use
+        self.lost = False                    # set by InputPlumber's signals when our profile is no longer there
 
     def _command(self, *args: str) -> str:
         found = device_id(self.run(["inputplumber", "devices", "list"]), self.device.composite)
@@ -82,19 +89,24 @@ class InputPlumber:
         self.file.write_text(yaml.safe_dump(built, sort_keys=False, allow_unicode=True), encoding="utf-8")
         self.file.chmod(0o644)
         self.expected = built["name"]
+        self.lost = False
         self._command("profile", "load", str(self.file))
         log.info("InputPlumber profile loaded: %s (%d buttons)", built["name"], len(profile.buttons))
 
     def reset(self) -> None:
         """Back to InputPlumber's own default profile."""
         self.expected = None
+        self.lost = False
         self._command("profile", "load", str(self.original))
 
-    def healthy(self) -> bool:
-        """False when our profile should be loaded and is not (InputPlumber was restarted)."""
+    def heard(self, kind: str, name: str | None) -> bool:
+        """An event of InputPlumber. True when our profile has to be loaded again."""
         if self.expected is None:
-            return True
-        try:
-            return self.expected in self._command("profile", "name")
-        except BackendError:
             return False
+        if kind in ("restarted", "devices") or (kind == "profile" and name != self.expected):
+            self.lost = True
+        return self.lost
+
+    def healthy(self) -> bool:
+        """False when our profile should be loaded and an event said it is not. Nothing is asked here."""
+        return not self.lost

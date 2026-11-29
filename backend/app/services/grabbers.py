@@ -6,6 +6,7 @@ A grab ends by itself when the process ends, so a crash leaves the touchscreen a
 from __future__ import annotations
 
 import logging
+import os
 import select
 import threading
 from typing import Callable
@@ -36,6 +37,7 @@ class Grabber:
         self.handle = handle
         self.lost = lost
         self.stopping = threading.Event()
+        self.wake_read, self.wake_write = os.pipe()     # lets close() end the wait without a time limit
         self.alive = True
         device.grab()
         self.thread = threading.Thread(target=self._run, name=f"grab {device.name}", daemon=True)
@@ -44,7 +46,7 @@ class Grabber:
     def _run(self) -> None:
         try:
             while not self.stopping.is_set():
-                if select.select([self.device.fd], [], [], 0.2)[0]:
+                if self.device.fd in select.select([self.device.fd, self.wake_read], [], [])[0]:
                     for event in self.device.read():
                         self.handle(event)
         except OSError as error:      # the device went away (InputPlumber restarted)
@@ -63,5 +65,11 @@ class Grabber:
                     pass
 
     def close(self) -> None:
+        if self.stopping.is_set():
+            return
         self.stopping.set()
+        os.write(self.wake_write, b"x")
         self.thread.join(timeout=2)
+        if not self.thread.is_alive():
+            os.close(self.wake_read)
+            os.close(self.wake_write)

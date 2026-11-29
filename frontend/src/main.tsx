@@ -9,7 +9,7 @@ const platform = /Mac/.test(navigator.userAgent) ? 'mac' : /Win/.test(navigator.
 document.documentElement.dataset.platform = platform; // (the font that differs by system: styles/_fonts.scss)
 
 // in the desktop shell the real daemon, in a browser the mockup's made-up one
-const bridge = (window as { hix?: { request: Bridge } }).hix;
-const api = bridge ? createHttpApi(bridge.request) : createMockApi();
+const bridge = (window as { hix?: Bridge }).hix;
+const api = bridge ? createHttpApi(bridge) : createMockApi();
 
 createRoot(document.getElementById('root')!).render(<App api={api} />);

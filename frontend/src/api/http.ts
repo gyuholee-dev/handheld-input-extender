@@ -4,7 +4,10 @@ import { t } from '@/locales';
 import type { Api } from './client';
 import type { Info, Profile, ProfileBody, Settings } from './types';
 
-export type Bridge = (method: string, path: string, body?: unknown) => Promise<{ status: number; data: unknown }>;
+export interface Bridge {
+  request: (method: string, path: string, body?: unknown) => Promise<{ status: number; data: unknown }>;
+  subscribe: (listener: (state: unknown) => void) => () => void;
+}
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
@@ -14,7 +17,7 @@ export class ApiError extends Error {
 
 export function createHttpApi(bridge: Bridge): Api {
   async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
-    const { status, data } = await bridge(method, path, body);
+    const { status, data } = await bridge.request(method, path, body);
     if (status >= 200 && status < 300) return data as T;
     throw new ApiError(status === 0 ? t.footer.disconnected : `${t.footer.refused} (${status})`, status);
   }
@@ -27,5 +30,6 @@ export function createHttpApi(bridge: Bridge): Api {
     deleteProfile: (id) => call<void>('DELETE', `/api/profiles/${id}`),
     settings: () => call<Settings>('GET', '/api/settings'),
     setDefaultProfile: (id) => call<Settings>('PATCH', '/api/settings', { default_profile: id }),
+    subscribe: (changed) => bridge.subscribe((state) => changed(state !== null)),
   };
 }

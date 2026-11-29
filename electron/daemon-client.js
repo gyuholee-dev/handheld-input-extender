@@ -27,3 +27,34 @@ export function createDaemonClient({ url = process.env.HIX_API_URL || DEFAULT_UR
     }
   };
 }
+
+/** Follows /api/events: `tell(state)` for every state, `tell(null)` when the daemon is gone. Connects again after a pause;
+ * the pause is only waited while there is no connection. Returns a function that stops it. */
+export function followDaemon(tell, { url = process.env.HIX_API_URL || DEFAULT_URL, tokenFile = process.env.HIX_TOKEN_FILE || DEFAULT_TOKEN_FILE,
+  fetchFn = fetch, retryMs = 2000 } = {}) {
+  const stop = new AbortController();
+  const pause = () => new Promise((resolve) => setTimeout(resolve, retryMs));
+  (async () => {
+    while (!stop.signal.aborted) {
+      try {
+        const token = (await fs.readFile(tokenFile, 'utf8')).trim();
+        const answer = await fetchFn(`${url}/api/events`, { headers: { Authorization: `Bearer ${token}` }, signal: stop.signal });
+        if (answer.status !== 200) throw new Error(`status ${answer.status}`);
+        let text = '';
+        const decoder = new TextDecoder();
+        for await (const chunk of answer.body) {
+          text += decoder.decode(chunk, { stream: true });
+          const lines = text.split('\n');
+          text = lines.pop();
+          for (const line of lines) if (line.startsWith('data: ')) tell(JSON.parse(line.slice(6)));
+        }
+      } catch {
+        // not reachable (yet): said below
+      }
+      if (stop.signal.aborted) break;
+      tell(null);
+      await pause();
+    }
+  })();
+  return () => stop.abort();
+}

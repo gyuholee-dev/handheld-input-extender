@@ -105,18 +105,26 @@ def update_settings(patch: dict[str, Any], control: Controller = Depends(control
     return control.update_settings(patch)
 
 
-KEEPALIVE_SECONDS = 5.0
+KEEPALIVE_SECONDS = 15.0     # a line now and then, so that a reader that is gone is noticed
+
+
+def server_sent(feed, pick=lambda state: state) -> StreamingResponse:
+    def events():
+        seen = -1
+        while not feed.closed:
+            seen, state = feed.wait(seen, KEEPALIVE_SECONDS)
+            yield f"data: {json.dumps(pick(state), ensure_ascii=False)}\n\n" if state is not None else ": alive\n\n"
+
+    return StreamingResponse(events(), media_type="text/event-stream")
 
 
 @router.get("/overlay/stream")
 def overlay_stream(request: Request) -> StreamingResponse:
     """What the overlay process draws, as server-sent events."""
-    feed = request.app.state.feed
+    return server_sent(request.app.state.feed)
 
-    def events():
-        seen = -1
-        while not feed.closed:
-            seen, state = feed.wait(seen, KEEPALIVE_SECONDS)
-            yield f"data: {json.dumps(state, ensure_ascii=False)}\n\n" if state is not None else ": alive\n\n"
 
-    return StreamingResponse(events(), media_type="text/event-stream")
+@router.get("/events")
+def state_stream(request: Request) -> StreamingResponse:
+    """The state (as /state answers it) now and after every change."""
+    return server_sent(request.app.state.states, lambda state: state.get("state"))

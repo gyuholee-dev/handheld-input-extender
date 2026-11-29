@@ -16,8 +16,8 @@ export default function App({ api }: { api: Api }) {
   const failed = useAppStore((s) => !s.connected && !!s.status);
   useEffect(() => {
     void start(api);
-    const timer = setInterval(() => void refresh(), 3000);
-    return () => clearInterval(timer);
+    // the daemon says when something changed (the plugin sets the default profile, say) or when it is gone
+    return api.subscribe((connected) => (connected ? void refresh() : useAppStore.getState().lost()));
   }, [api, start, refresh]);
   return (
     <>

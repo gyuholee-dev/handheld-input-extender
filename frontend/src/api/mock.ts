@@ -47,6 +47,7 @@ export function createMockApi(): Api {
       if (settings.default_profile === id) settings.default_profile = PASSTHROUGH_ID;
     },
     settings: async () => structuredClone(settings),
+    subscribe: () => () => {},      // nothing changes behind the page's back
     setDefaultProfile: async (id) => {
       settings.default_profile = id;
       return structuredClone(settings);

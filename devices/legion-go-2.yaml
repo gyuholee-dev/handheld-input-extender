@@ -10,8 +10,8 @@ composite: Lenovo Legion Go 2
 buttons:
   - { source: South, label: A, original: A, group: 기본 버튼 }
   - { source: East, label: B, original: B, group: 기본 버튼 }
-  - { source: West, label: X, original: X, group: 기본 버튼 }
-  - { source: North, label: Y, original: Y, group: 기본 버튼 }
+  - { source: North, label: X, original: X, group: 기본 버튼 }   # InputPlumber's North is the X button, West the Y button
+  - { source: West, label: Y, original: Y, group: 기본 버튼 }
   - { source: LeftBumper, label: LB, original: LB, group: 범퍼와 트리거 }
   - { source: RightBumper, label: RB, original: RB, group: 범퍼와 트리거 }
   - { source: LeftTrigger, label: LT, original: LT, group: 범퍼와 트리거 }

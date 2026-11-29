@@ -35,6 +35,7 @@ class Controller:
         self.applied: str | None = None     # what is in effect now, as text, to apply only on a change
         self.error: str | None = None
         self.reported = False               # whether the plugin has told about games at all
+        self.listener = lambda state: None  # told after every change, with the new state
 
     def _restore(self) -> Switching:
         """The base profile survives a restart of the daemon, not a reboot (the runtime folder is emptied then)."""
@@ -63,6 +64,7 @@ class Controller:
             profile, settings = self.effective(), self.store.settings()
             wanted = json.dumps([profile.model_dump(), settings.overlay.model_dump(), settings.haptics.model_dump()], sort_keys=True)
             if not force and wanted == self.applied and all(effect.healthy() for effect in self.effects):
+                self.publish()      # the mode may have changed without changing what is in effect
                 return
             errors = []
             for effect in self.effects:
@@ -77,6 +79,11 @@ class Controller:
                 log.info("profile in effect: %s (game mode: %s)", profile.id, self.game_mode)
             self.error = message
             self.applied = None if errors else wanted
+            self.publish()
+
+    def publish(self) -> None:
+        with self.lock:
+            self.listener(self.state())
 
     def stop(self) -> None:
         """Leaves the device as it was before: nothing mapped, nothing grabbed."""
@@ -90,6 +97,7 @@ class Controller:
     def _changed(self) -> None:
         write_json(self.state_file, {"base": self.switching.base})
         self.refresh()
+        self.publish()      # also when nothing had to be applied again (the switch, the list of profiles)
 
     # ---- what the clients ask for
 
@@ -123,7 +131,7 @@ class Controller:
             if not self.reported or app_id != self.switching.game:
                 self.reported = True
                 log.info("game on screen: %s %s", app_id or "none", name)
-            self.switching.set_game(app_id, running)
+            self.switching.set_game(app_id, running, self.store.settings().game_profiles)
             self.game_name = name if app_id else ""
             self._changed()
 
@@ -150,16 +158,20 @@ class Controller:
                 raise StoreError("unknown profile", 404)
             self.store.save_settings(settings)
             self.refresh()
+            self.publish()
             return settings
 
     def create_profile(self, body: ProfileBody) -> Profile:
         with self.lock:
-            return self.store.create(body)
+            profile = self.store.create(body)
+            self.publish()
+            return profile
 
     def save_profile(self, profile_id: str, body: ProfileBody) -> Profile:
         with self.lock:
             profile = self.store.save(profile_id, body)
             self.refresh()
+            self.publish()
             return profile
 
     def delete_profile(self, profile_id: str) -> None:

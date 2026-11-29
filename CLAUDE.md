@@ -8,6 +8,8 @@
 - Package manager: yarn (no workspaces: the root is the desktop app, `decky/` is its own package). Python: `backend/.venv`.
 - Every source file starts with `SPDX-License-Identifier: GPL-3.0-only`.
 
+- No periodic watchers. React to events (DBus signals, inotify, pidfd, server-sent events, Steam's notifications). Timers only for animation, a one-off delay, or retrying while something is failing or disconnected.
+
 ## Layout
 - `backend/` daemon and overlay (Python) · `devices/` device definition files · `electron/`, `frontend/` desktop app · `decky/` Decky plugin · `scripts/`
 - What depends on InputPlumber stays in `backend/app/services/inputplumber.py`.
@@ -42,4 +44,7 @@
 - Profile source names are the capability names (Legion R = `QuickAccess`, page = `QuickAccess2`). Every output of `outputs.py` is accepted by InputPlumber, including an empty `target_events` (input off).
 - The original behaviour of the buttons is `/usr/share/inputplumber/profiles/default.yaml`: generated profiles start from it.
 - Game mode runs a process named `gamescope-wl`. Steam's X display is `:0` (`:1` is the games' display).
-- Still to confirm by a person: pad X/Y target names (West/North) in Steam's input test, analog LT/RT when remapped, which display shows the overlay, the vibration feel, game detection with a game running.
+- InputPlumber's `North` is the X button and `West` the Y button, as a source and as a target.
+- Remapping a trigger's button leaves its analog value: the profile also maps the `trigger` event to nothing.
+- Confirmed by a person: back buttons, touch regions and overlay (display `:0`), vibration, wheel direction.
+- Still to confirm by a person: game detection with a game running.

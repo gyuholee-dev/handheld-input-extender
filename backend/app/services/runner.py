@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Applies the profile again whenever an event says that something may have changed. After a failure it tries again a few
+times with growing pauses; nothing runs while all is well and nothing happens."""
+from __future__ import annotations
+
+import asyncio
+import logging
+
+from app.services.controller import Controller
+
+log = logging.getLogger(__name__)
+RETRY_SECONDS = (1, 2, 5, 10, 30)
+
+
+class Runner:
+    def __init__(self, controller: Controller, retries: tuple[float, ...] = RETRY_SECONDS):
+        self.controller = controller
+        self.retries = retries
+        self.loop = asyncio.get_running_loop()
+        self.dirty = asyncio.Event()
+        self.failures = 0
+        self.timer: asyncio.TimerHandle | None = None
+        self.task = self.loop.create_task(self._run())
+
+    def trigger(self) -> None:
+        """May be called from any thread."""
+        self.loop.call_soon_threadsafe(self.dirty.set)
+
+    def later(self, seconds: float) -> None:
+        self.loop.call_soon_threadsafe(lambda: self.loop.call_later(seconds, self.dirty.set))
+
+    async def _run(self) -> None:
+        while True:
+            await self.dirty.wait()
+            self.dirty.clear()
+            if self.timer:
+                self.timer.cancel()
+                self.timer = None
+            try:
+                await asyncio.to_thread(self.controller.refresh)
+                failed = self.controller.error is not None
+            except Exception:  # the daemon keeps running
+                log.exception("refresh failed")
+                failed = True
+            if not failed:
+                self.failures = 0
+            elif self.failures < len(self.retries):
+                self.timer = self.loop.call_later(self.retries[self.failures], self.dirty.set)
+                self.failures += 1
+
+    def close(self) -> None:
+        if self.timer:
+            self.timer.cancel()
+        self.task.cancel()

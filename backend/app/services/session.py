@@ -18,15 +18,20 @@ def _processes(proc: Path):
                 continue
 
 
-def game_mode_uid(proc: Path = PROC) -> int | None:
-    """The user whose game mode runs, or None when the device is not in game mode."""
+def game_mode_process(proc: Path = PROC) -> tuple[int, int] | None:
+    """(pid, user id) of game mode, or None when the device is not in game mode."""
     try:
         for entry, comm in _processes(proc):
             if comm == GAME_MODE_PROCESS:
-                return entry.stat().st_uid
+                return int(entry.name), entry.stat().st_uid
     except OSError:
         return None
     return None
+
+
+def game_mode_uid(proc: Path = PROC) -> int | None:
+    found = game_mode_process(proc)
+    return found[1] if found else None
 
 
 def desktop_uid() -> int:

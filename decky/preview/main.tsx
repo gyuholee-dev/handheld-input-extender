@@ -5,7 +5,7 @@ import { useState } from "react";
 import { createRoot } from "react-dom/client";
 
 import plugin from "../src/index";
-import { knobs } from "./backend";
+import { announce, knobs } from "./backend";
 import "./preview.css";
 import "./mock_steam.css";
 
@@ -19,6 +19,7 @@ function Knob({ name, label }: { name: keyof typeof knobs; label: string }) {
         onChange={(event) => {
           knobs[name] = event.target.checked;
           setOn(event.target.checked);
+          announce();
         }}
       />
       {label}
@@ -26,8 +27,8 @@ function Knob({ name, label }: { name: keyof typeof knobs; label: string }) {
   );
 }
 
-// The preview renders the same `content` element the plugin hands to Decky. The panel asks the daemon every two seconds, so
-// a changed control shows up by itself.
+// The preview renders the same `content` element the plugin hands to Decky. A changed control is announced like a
+// change in the daemon.
 function Preview() {
   return (
     <div className="page">

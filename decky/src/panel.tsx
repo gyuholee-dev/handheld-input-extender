@@ -11,7 +11,7 @@ import { useDaemonState } from "./state";
 const PASSTHROUGH = "passthrough";
 
 export function Panel() {
-  const { state, failed, send } = useDaemonState();
+  const { state, failed, pending, send } = useDaemonState();
 
   if (!state)
     return (
@@ -40,7 +40,7 @@ export function Panel() {
           <DropdownItem
             label={strings.profile}
             description={state.locked ? <KeepAll>{strings.locked}</KeepAll> : undefined}
-            disabled={state.locked}
+            disabled={state.locked || pending}
             rgOptions={profiles}
             selectedOption={state.active_profile}
             onChange={(option) => send(activate(option.data as string))}
@@ -50,7 +50,7 @@ export function Panel() {
           <ToggleField
             label={strings.gameSwitch}
             description={game ? undefined : strings.gameSwitchNeedsGame}
-            disabled={!game}
+            disabled={!game || pending}
             checked={state.game_switch}
             onChange={(checked) => send(setGameSwitch(checked))}
           />
@@ -59,6 +59,7 @@ export function Panel() {
           <DropdownItem
             label={strings.defaultProfile}
             description={strings.defaultProfileNote}
+            disabled={pending}
             rgOptions={profiles}
             selectedOption={settings.default_profile || PASSTHROUGH}
             onChange={(option) => send(updateSettings({ default_profile: option.data as string }))}
@@ -71,6 +72,7 @@ export function Panel() {
           <ToggleField
             label={strings.overlayEnabled}
             description={<KeepAll>{strings.overlayPerf}</KeepAll>}
+            disabled={pending}
             checked={settings.overlay.enabled}
             onChange={(enabled) => send(updateSettings({ overlay: { enabled } }))}
           />
@@ -78,7 +80,7 @@ export function Panel() {
         <PanelSectionRow>
           <DropdownItem
             label={strings.overlayMode}
-            disabled={!settings.overlay.enabled}
+            disabled={!settings.overlay.enabled || pending}
             rgOptions={[
               { data: "always", label: strings.overlayAlways },
               { data: "touch", label: strings.overlayTouch },
@@ -93,6 +95,7 @@ export function Panel() {
         <PanelSectionRow>
           <ToggleField
             label={strings.hapticsEnabled}
+            disabled={pending}
             checked={settings.haptics.enabled}
             onChange={(enabled) => send(updateSettings({ haptics: { enabled } }))}
           />
@@ -100,7 +103,7 @@ export function Panel() {
         <PanelSectionRow>
           <DropdownItem
             label={strings.hapticsStrength}
-            disabled={!settings.haptics.enabled}
+            disabled={!settings.haptics.enabled || pending}
             rgOptions={[
               { data: "low", label: strings.low },
               { data: "mid", label: strings.mid },

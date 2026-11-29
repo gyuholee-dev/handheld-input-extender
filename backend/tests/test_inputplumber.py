@@ -52,7 +52,7 @@ def test_load_reload_and_reset(tmp_path):
     backend = InputPlumber(DEVICE, tmp_path / "run", original, run)
     backend.apply(profile(South=("gamepad", "B")))
     assert loaded["name"] == "HIX p-1" and backend.healthy()
-    loaded["name"] = "Default"            # InputPlumber was restarted
+    backend.heard("restarted", None)      # InputPlumber was restarted
     assert not backend.healthy()
     backend.apply(passthrough())
     assert calls[-1] == ["profile", "load", str(original)] and backend.healthy()
@@ -65,3 +65,18 @@ def test_missing_device_is_an_error(tmp_path):
     except BackendError:
         return
     raise AssertionError("expected BackendError")
+
+
+def test_a_remapped_trigger_loses_its_analog_value():
+    built = build_profile(profile(LeftTrigger=("gamepad", "LB"), RightTrigger=("none", None)), DEVICE, ORIGINAL)
+    muted = [entry["source_event"]["gamepad"]["trigger"]["name"] for entry in built["mapping"]
+             if "trigger" in entry["source_event"].get("gamepad", {})]
+    assert muted == ["LeftTrigger", "RightTrigger"]
+    assert all(entry["target_events"] == [] for entry in built["mapping"] if entry["name"].endswith("analog (hix)"))
+
+
+def test_a_trigger_mapped_to_itself_is_left_as_it_is():
+    built = build_profile(profile(LeftTrigger=("gamepad", "LT"), RightTrigger=("gamepad", "LT")), DEVICE, ORIGINAL)
+    names = [entry["name"] for entry in built["mapping"]]
+    assert "LeftTrigger (hix)" not in names and "LeftTrigger analog (hix)" not in names
+    assert "RightTrigger (hix)" in names and "RightTrigger analog (hix)" in names

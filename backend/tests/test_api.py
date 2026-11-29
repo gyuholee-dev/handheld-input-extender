@@ -56,6 +56,20 @@ def test_activation_applies_and_desktop_mode_maps_nothing(world):
     assert effect.applied[-1] == profile
 
 
+def test_clients_are_told_about_changes(world):
+    client = world[0]
+    states = client.app.state.states
+    version = states.version
+    profile = new(client)
+    assert states.wait(version, 1)[1]["state"]["profiles"][-1]["id"] == profile
+    version = states.version
+    client.put("/api/state/game", json={"app_id": "10", "name": "Game", "running": ["10"]})
+    assert states.wait(version, 1)[1]["state"]["game"]["name"] == "Game"
+    version = states.version
+    client.put("/api/state/game-switch", json={"enabled": True})
+    assert states.wait(version, 1)[1]["state"]["locked"]
+
+
 def test_lost_effect_is_applied_again(world):
     client, effect, _, _ = world
     client.app.state.controller.refresh()

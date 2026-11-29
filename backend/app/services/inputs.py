@@ -38,6 +38,7 @@ class InputEffect:
         self.wheel: Wheel | None = None
         self.engine: TouchEngine | None = None
         self.current: str | None = None
+        self.on_lost = lambda: None     # a grabbed device went away
 
     # ---- Effect
 
@@ -117,8 +118,12 @@ class InputEffect:
                 if action:
                     action(event.value)
 
+        def lost() -> None:
+            engine.up_all()
+            self.on_lost()
+
         self.engine = engine
-        self.grabbers.append(self.grabber(source, handle, lambda: engine.up_all()))
+        self.grabbers.append(self.grabber(source, handle, lost))
         log.info("touchscreen grabbed (%d regions)", len(regions))
 
     def _grab_wheel(self, mapping) -> None:
@@ -142,5 +147,5 @@ class InputEffect:
                 virtual.sync("mouse")
 
         self.wheel = wheel
-        self.grabbers.append(self.grabber(source, handle))
+        self.grabbers.append(self.grabber(source, handle, lambda: self.on_lost()))
         log.info("wheel grabbed")

@@ -2,6 +2,7 @@
 """The plugin's way to the daemon: its local API with the token of this run. No decky imports, so it can be tested anywhere."""
 import json
 import os
+import threading
 import urllib.error
 import urllib.request
 
@@ -14,6 +15,7 @@ class Client:
     def __init__(self, url: str = URL, token_file: str = TOKEN_FILE):
         self.url = url
         self.token_file = token_file
+        self.last_report = None      # told again when the daemon comes back, as it starts without it
 
     def request(self, method: str, path: str, body=None):
         """The answer as data, or None when the daemon cannot be reached."""
@@ -47,4 +49,28 @@ class Client:
         return self.state()
 
     def report_game(self, app_id, name: str, running: list):
-        return self.request("PUT", "/state/game", {"app_id": app_id, "name": name, "running": running})
+        self.last_report = {"app_id": app_id, "name": name, "running": running}
+        return self.request("PUT", "/state/game", self.last_report)
+
+    def follow(self, tell, stop: threading.Event, retry_seconds: float = 2.0) -> None:
+        """Blocks: `tell(state)` for every change of the daemon, `tell(None)` when it is gone. While there is no connection
+        it tries again after a pause; with a connection it only waits for what the daemon sends."""
+        while not stop.is_set():
+            try:
+                with open(self.token_file, encoding="utf-8") as file:
+                    token = file.read().strip()
+                request = urllib.request.Request(self.url + "/events", headers={"Authorization": f"Bearer {token}"})
+                with urllib.request.urlopen(request, timeout=60) as stream:
+                    if self.last_report:
+                        self.request("PUT", "/state/game", self.last_report)
+                    for line in stream:
+                        if stop.is_set():
+                            return
+                        if line.startswith(b"data: "):
+                            tell(json.loads(line[6:]))
+            except (OSError, ValueError):
+                pass
+            if stop.is_set():
+                return
+            tell(None)
+            stop.wait(retry_seconds)

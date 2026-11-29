@@ -17,7 +17,7 @@ from app.schemas import Output, Profile, Settings
 from app.services import session
 
 log = logging.getLogger(__name__)
-RETRY_SECONDS = 5.0
+RETRY_SECONDS = 5.0     # a crashed overlay is not started again sooner than this
 
 
 def label_of(output: Output) -> str:
@@ -71,6 +71,7 @@ def start_overlay() -> subprocess.Popen:
 class OverlayEffect:
     def __init__(self, feed: Feed, start=start_overlay, clock=time.monotonic):
         self.feed = feed
+        self.on_start = lambda pid: None    # so that the end of the process can be waited for
         self.start = start
         self.clock = clock
         self.process = None
@@ -101,7 +102,9 @@ class OverlayEffect:
             self.started_at = self.clock()
             self.process = self.start()
             log.info("overlay started")
+            self.on_start(getattr(self.process, "pid", None))
         elif not self.wanted and self.process is not None:
+            self.on_start(None)
             self.process.terminate()
             try:
                 self.process.wait(timeout=3)

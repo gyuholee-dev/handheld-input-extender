@@ -1,28 +1,43 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Tells the daemon which game is on screen. It runs as long as the plugin is loaded, whether the panel is open or not.
+// Tells the daemon which game is on screen, when Steam says that something changed: a game started or ended, or another
+// window came to the front. It runs as long as the plugin is loaded, whether the panel is open or not.
 import { Router } from "@decky/ui";
 
 import { reportGame } from "./api";
 
-const POLL_MS = 1000;
-const REPEAT_EVERY = 10; // polls; the daemon may have been restarted since the last change
+// Steam's router may still show the old game at the moment of the event, so it is read a little later, and once more.
+const SETTLE_MS = [300, 2000];
 
 export function watchGames(): () => void {
   let last = "";
-  let polls = 0;
+  let timers: ReturnType<typeof setTimeout>[] = [];
+
   const look = () => {
     const main = Router.MainRunningApp;
     const running = (Router.RunningApps ?? []).map((app) => String(app.appid));
     const report: [string | null, string, string[]] = [main ? String(main.appid) : null, main?.display_name ?? "", running];
     const text = JSON.stringify(report);
-    if (text === last && ++polls < REPEAT_EVERY) return;
-    reportGame(...report)
-      .then((state) => {
-        if (state) [last, polls] = [text, 0]; // unanswered reports are sent again
-      })
-      .catch(() => {});
+    if (text === last) return;
+    last = text;
+    reportGame(...report).catch(() => {
+      last = "";
+    });
   };
+
+  const changed = () => {
+    timers.forEach(clearTimeout);
+    timers = SETTLE_MS.map((delay) => setTimeout(look, delay));
+  };
+
+  const steam = (window as any).SteamClient; // absent in the browser preview
+  const registrations = [
+    steam?.GameSessions?.RegisterForAppLifetimeNotifications?.(changed),
+    steam?.System?.UI?.RegisterForFocusChangeEvents?.(changed),
+  ];
   look();
-  const timer = setInterval(look, POLL_MS);
-  return () => clearInterval(timer);
+
+  return () => {
+    timers.forEach(clearTimeout);
+    registrations.forEach((registration) => registration?.unregister?.());
+  };
 }

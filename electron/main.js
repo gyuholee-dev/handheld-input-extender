@@ -6,7 +6,7 @@
 //   HIX_SMOKE=1      a self check: the window is not shown, the page's text is printed after loading and the app quits
 import path from 'node:path';
 import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron';
-import { createDaemonClient } from './daemon-client.js';
+import { createDaemonClient, followDaemon } from './daemon-client.js';
 
 const DEV_URL = process.env.HIX_DEV_URL;
 const SMOKE = process.env.HIX_SMOKE === '1';
@@ -52,6 +52,13 @@ if (!app.requestSingleInstanceLock()) {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(() => {
     ipcMain.handle('daemon:request', (_event, method, apiPath, body) => request(method, apiPath, body));
+    // one stream for the whole app; a page that (re)loads gets the last state at once
+    let last;
+    followDaemon((state) => {
+      last = state;
+      for (const each of BrowserWindow.getAllWindows()) each.webContents.send('daemon:state', state);
+    });
+    ipcMain.on('daemon:subscribe', (event) => { if (last !== undefined) event.sender.send('daemon:state', last); });
     win = createWindow();
     app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) win = createWindow(); });
   });

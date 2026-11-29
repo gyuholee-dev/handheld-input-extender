@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import queue
+import select
 import threading
 import time
 import urllib.request
@@ -17,42 +19,43 @@ from app.overlay.window import OverlayWindow
 log = logging.getLogger("overlay")
 
 
-def follow(updates: queue.Queue) -> None:
-    """Puts every state the daemon sends into the queue; None when the stream ends."""
+def follow(updates: queue.Queue, wake: int) -> None:
+    """Puts every state the daemon sends into the queue and wakes the drawing loop; None when the stream ends."""
+    def put(item) -> None:
+        updates.put(item)
+        os.write(wake, b"x")
+
     try:
         token = config.paths().token_file.read_text().strip()
         request = urllib.request.Request(f"http://{config.API_HOST}:{config.api_port()}/api/overlay/stream",
                                          headers={"Authorization": f"Bearer {token}"})
-        with urllib.request.urlopen(request, timeout=30) as stream:
+        with urllib.request.urlopen(request, timeout=60) as stream:
             for line in stream:
                 if line.startswith(b"data: "):
-                    updates.put(json.loads(line[6:]))
+                    put(json.loads(line[6:]))
     except (OSError, ValueError) as error:
         log.warning("stream ended: %s", error)
-    updates.put(None)
+    put(None)
 
 
 def main() -> None:
     setup_logging("overlay")
     updates: queue.Queue = queue.Queue()
-    threading.Thread(target=follow, args=(updates,), daemon=True).start()
+    woken, wake = os.pipe()
+    threading.Thread(target=follow, args=(updates, wake), daemon=True).start()
     window, model = OverlayWindow(), OverlayModel()
     log.info("overlay on a %dx%d screen", window.width, window.height)
     try:
         while True:
-            wait = model.next_change(time.monotonic())
-            try:
-                state = updates.get(timeout=min(wait, 1.0) if wait is not None else 1.0)
+            # waits for the daemon, for the X server, or for the moment the picture changes by itself (fade, hiding)
+            ready = select.select([woken, window.display.fileno()], [], [], model.next_change(time.monotonic()))[0]
+            if woken in ready:
+                os.read(woken, 4096)
+            while not updates.empty():
+                state = updates.get()
                 if state is None:
                     return
                 model.update(state, time.monotonic())
-                while not updates.empty():
-                    state = updates.get()
-                    if state is None:
-                        return
-                    model.update(state, time.monotonic())
-            except queue.Empty:
-                pass
             if window.exposed():
                 window.redraw()
             look = model.state

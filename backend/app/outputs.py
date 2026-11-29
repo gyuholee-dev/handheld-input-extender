@@ -57,8 +57,8 @@ def _ip_stick(stick: str, direction: str) -> dict[str, Any]:
 GAMEPAD: dict[str, tuple[str, Press, dict[str, Any]]] = {
     "A": ("A", _pad(BTN_A), _ip_button("South")),
     "B": ("B", _pad(BTN_B), _ip_button("East")),
-    "X": ("X", _pad(BTN_X), _ip_button("West")),
-    "Y": ("Y", _pad(BTN_Y), _ip_button("North")),
+    "X": ("X", _pad(BTN_X), _ip_button("North")),   # InputPlumber's North is X and West is Y (checked on the device)
+    "Y": ("Y", _pad(BTN_Y), _ip_button("West")),
     "LB": ("LB", _pad(BTN_TL), _ip_button("LeftBumper")),
     "RB": ("RB", _pad(BTN_TR), _ip_button("RightBumper")),
     "LT": ("LT", _axis(ABS_Z, TRIGGER_MAX), _ip_button("LeftTrigger")),

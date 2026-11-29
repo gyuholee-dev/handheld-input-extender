@@ -22,6 +22,7 @@ interface AppState {
 
   start: (api: Api) => Promise<void>;
   refresh: () => Promise<void>;
+  lost: () => void;
   select: (id: string) => void;
   setTab: (tab: Tab) => void;
   edit: (change: (draft: Profile) => void) => void;
@@ -72,6 +73,7 @@ export const useAppStore = create<AppState>((set, get) => {
         set({ info, profiles, settings, ...open(get().selected, profiles) });
       });
     },
+    lost: () => set({ connected: false, status: t.footer.disconnected }),
     // what the daemon holds can change from outside (the plugin sets the default profile); edits in progress are kept
     refresh: async () => {
       const { api, info, connected } = get();

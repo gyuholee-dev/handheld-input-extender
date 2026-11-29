@@ -1,37 +1,48 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The daemon's state while the panel is open: asked on opening and every two seconds, since the game and the desktop app
-// change it from outside.
+// The daemon's state while the panel is open: asked once on opening, then told by the plugin's backend after every change.
+// While a request of the panel is on its way, `pending` is true and the controls are locked.
+import { addEventListener, removeEventListener } from "@decky/api";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getState } from "./api";
 import type { State } from "./types";
 
-const REFRESH_MS = 2000;
-
 export function useDaemonState() {
   const [state, setState] = useState<State | null>(null);
   const [failed, setFailed] = useState(false);
-  const serial = useRef(0); // an answer older than the last request is thrown away
+  const [pending, setPending] = useState(false);
+  const open = useRef(true);
+  const waiting = useRef(0);
 
-  const send = useCallback((request: Promise<State | null>) => {
-    const mine = ++serial.current;
-    request
-      .catch(() => null)
-      .then((answer) => {
-        if (mine !== serial.current) return;
-        setFailed(answer === null);
-        setState(answer);
-      });
+  const take = useCallback((answer: State | null) => {
+    if (!open.current) return;
+    setFailed(answer === null);
+    setState(answer);
   }, []);
 
-  useEffect(() => {
-    send(getState());
-    const timer = setInterval(() => send(getState()), REFRESH_MS);
-    return () => {
-      serial.current++;
-      clearInterval(timer);
-    };
-  }, [send]);
+  const send = useCallback(
+    (request: Promise<State | null>) => {
+      waiting.current++;
+      setPending(true);
+      request
+        .catch(() => null)
+        .then((answer) => {
+          take(answer);
+          if (!--waiting.current && open.current) setPending(false);
+        });
+    },
+    [take],
+  );
 
-  return { state, failed, send };
+  useEffect(() => {
+    open.current = true;
+    const listener = addEventListener<[state: State | null]>("state", take);
+    send(getState());
+    return () => {
+      open.current = false;
+      removeEventListener("state", listener);
+    };
+  }, [send, take]);
+
+  return { state, failed, pending, send };
 }

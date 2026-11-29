@@ -7,6 +7,7 @@ import contextlib
 import logging
 import os
 import secrets
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -19,11 +20,12 @@ from app.services import session
 from app.services.controller import Controller, Effect
 from app.services.inputplumber import InputPlumber
 from app.services.inputs import InputEffect
-from app.services.overlay_feed import Feed, OverlayEffect
+from app.services.overlay_feed import RETRY_SECONDS, Feed, OverlayEffect
+from app.services.runner import Runner
 from app.services.store import Store, StoreError
+from app.services.watch import ExitWatcher, FileWatcher, watch_inputplumber
 
 log = logging.getLogger(__name__)
-POLL_SECONDS = 1.0
 
 
 class RemapEffect:
@@ -41,8 +43,67 @@ class RemapEffect:
         self.backend.apply(profile)
         self.loaded = wanted
 
+    def heard(self, kind: str, name: str | None) -> bool:
+        return self.backend.heard(kind, name)
+
     def healthy(self) -> bool:
         return self.backend.healthy()
+
+
+class Watchers:
+    """Turns the events of the device into "look again" for the runner."""
+
+    RUNTIME = Path("/run/user")
+
+    @classmethod
+    async def start(cls, runner: Runner, effects: list[Effect], look_for_game_mode) -> "Watchers":
+        self = cls()
+
+        def mode_changed() -> None:
+            look_for_game_mode(self)
+            runner.trigger()
+
+        def files_changed(folder: Path, name: str) -> None:
+            if folder == self.RUNTIME:
+                self.files.watch(folder / name)
+                mode_changed()
+            elif folder.parent == self.RUNTIME:
+                if name.startswith("gamescope"):
+                    mode_changed()
+            else:
+                runner.trigger()      # an input device appeared or went
+
+        def heard(kind: str, name: str | None) -> None:
+            if any([effect.heard(kind, name) for effect in effects if hasattr(effect, "heard")]) or kind != "profile":
+                runner.trigger()
+
+        self.session = ExitWatcher(mode_changed)
+        self.files = FileWatcher(files_changed)
+        self.files.watch(self.RUNTIME)
+        for folder in self.RUNTIME.glob("*"):
+            self.files.watch(folder)
+        self.files.watch(Path("/dev/input"))
+        self.bus = await watch_inputplumber(heard)
+
+        def overlay_ended() -> None:
+            runner.trigger()
+            runner.later(RETRY_SECONDS + 0.1)
+
+        self.overlay = ExitWatcher(overlay_ended)
+        loop = asyncio.get_running_loop()
+        for effect in effects:
+            if isinstance(effect, OverlayEffect):
+                effect.on_start = lambda pid: loop.call_soon_threadsafe(self.overlay.watch, pid)
+            if isinstance(effect, InputEffect):
+                effect.on_lost = runner.trigger
+        mode_changed()
+        return self
+
+    def close(self) -> None:
+        self.session.close()
+        self.overlay.close()
+        self.files.close()
+        self.bus.disconnect()
 
 
 class FakeEffect:
@@ -89,31 +150,37 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
     paths = paths or config.paths()
     device = load_device(paths)
     store = Store(paths)
-    feed = Feed()
-    controller = Controller(
-        store,
-        build_effects(device, paths, feed) if effects is None else effects,
-        game_mode or ((lambda: True) if is_fake() else (lambda: session.game_mode_uid() is not None)),
-    )
+    feed, states = Feed(), Feed()     # for the overlay, and for the clients that show the state
+    effects = build_effects(device, paths, feed) if effects is None else effects
+    watching = game_mode is None and not is_fake()
+    game = {"on": True if is_fake() else False}
+    controller = Controller(store, effects, game_mode or (lambda: game["on"]))
+    controller.listener = lambda state: states.change(state=state)
 
-    async def poll() -> None:
-        while True:
-            try:
-                await asyncio.to_thread(controller.refresh)
-            except Exception:  # the daemon keeps running; the next round tries again
-                log.exception("refresh failed")
-            await asyncio.sleep(POLL_SECONDS)
+    def look_for_game_mode(watchers: Watchers) -> None:
+        found = session.game_mode_process()
+        game["on"] = found is not None
+        watchers.session.watch(found[0] if found else None)
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.token = write_token(paths)
-        task = asyncio.create_task(poll())
-        log.info("daemon %s started for %s", __version__, device.name)
+        runner = Runner(controller)
+        app.state.runner = runner
+        watchers = None
         try:
+            if watching:
+                watchers = await Watchers.start(runner, effects, look_for_game_mode)
+            runner.trigger()      # only now is it known whether game mode runs
+            controller.publish()
+            log.info("daemon %s started for %s", __version__, device.name)
             yield
         finally:
-            task.cancel()
+            if watchers:
+                watchers.close()
+            runner.close()
             feed.close()
+            states.close()
             await asyncio.to_thread(controller.stop)
             log.info("daemon stopped")
 
@@ -121,6 +188,7 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
     app.state.controller = controller
     app.state.device = device
     app.state.feed = feed
+    app.state.states = states
     app.include_router(router)
 
     @app.exception_handler(StoreError)

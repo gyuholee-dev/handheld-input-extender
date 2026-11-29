@@ -18,13 +18,13 @@
     "group": "기본 버튼"
    },
    {
-    "source": "West",
+    "source": "North",
     "label": "X",
     "original": "X",
     "group": "기본 버튼"
    },
    {
-    "source": "North",
+    "source": "West",
     "label": "Y",
     "original": "Y",
     "group": "기본 버튼"

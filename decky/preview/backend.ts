@@ -4,6 +4,10 @@ import type { Settings, SettingsPatch, State } from "../src/types";
 
 export const knobs = { unreachable: false, game: false, gameMode: true };
 
+export const listeners = new Set<(state: State | null) => void>();
+/** What the daemon would tell after a change from outside (the preview's controls). */
+export const announce = () => listeners.forEach((listener) => listener(knobs.unreachable ? null : state()));
+
 const profiles = [
   { id: "passthrough", name: "통과" },
   { id: "action-game", name: "액션 게임" },
@@ -18,9 +22,27 @@ const settings: Settings = {
 const GAME = { app_id: "1000", name: "Sample Game" };
 let base = "passthrough";
 let manual: string | null = null;
+let wasRunning = false;
+let replaced = false; // the assigned profile took another one's place by itself when the game started
+let wasRunning = false;
 
 function state(): State {
   const game = knobs.game ? GAME : null;
+  // a game that ends leaves the profile it was using, unless that one was selected by itself at its start
+  const here = settings.game_profiles[GAME.app_id];
+  if (!wasRunning && game) replaced = !!here && here !== base;
+  if (wasRunning && !game) {
+    const used = here ?? manual;
+    if (used && !(here && replaced)) base = used;
+    manual = null;
+  }
+  wasRunning = !!game;
+  // a game that ends without the switch leaves the profile it was using
+  if (wasRunning && !game) {
+    if (manual && !settings.game_profiles[GAME.app_id]) base = manual;
+    manual = null;
+  }
+  wasRunning = !!game;
   const assigned = game ? settings.game_profiles[game.app_id] : undefined;
   return {
     active_profile: assigned ?? (game ? manual : null) ?? base,
@@ -38,7 +60,7 @@ export async function call(name: string, args: unknown[]): Promise<State | null>
   const game = knobs.game ? GAME : null;
   if (name === "report_game") return state(); // the preview has its own "game running" control
   if (name === "activate" && !(game && settings.game_profiles[game.app_id])) {
-    if (game) manual = args[0] as string;
+    if (game) [manual, replaced] = [args[0] as string, false];
     else base = args[0] as string;
   }
   if (name === "set_game_switch" && game) {

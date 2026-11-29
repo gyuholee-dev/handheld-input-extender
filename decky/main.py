@@ -2,6 +2,7 @@
 import asyncio
 import os
 import sys
+import threading
 
 import decky
 
@@ -34,7 +35,16 @@ class Plugin:
         return await self._call(self.client.report_game, app_id, name, running)
 
     async def _main(self):
+        loop = asyncio.get_running_loop()
+        self.stopping = threading.Event()
+
+        def tell(state):
+            asyncio.run_coroutine_threadsafe(decky.emit("state", state), loop)
+
+        # its own thread: it blocks for as long as the plugin is loaded
+        threading.Thread(target=self.client.follow, args=(tell, self.stopping), daemon=True).start()
         decky.logger.info("Handheld Input Extender plugin loaded")
 
     async def _unload(self):
+        self.stopping.set()
         decky.logger.info("Handheld Input Extender plugin unloaded")
