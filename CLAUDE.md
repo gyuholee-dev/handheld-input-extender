@@ -30,6 +30,9 @@
 - `yarn fixture` rewrites the mockup's device data after devices/ or outputs.py change.
 - Korean text in the plugin is wrapped in `KeepAll` (break between words only).
 
+## Install
+- On the device from a clone: `sh scripts/install.sh [uninstall|purge]`. `yarn dist` makes a Linux AppImage.
+
 ## Device
 - `sh scripts/dev.sh {sync|setup|test|service|restart|status|logs|stop|remove}` (ssh alias `legion`).
 - `sh scripts/install-decky.sh [remove]` builds the plugin and puts it into Decky on the device.

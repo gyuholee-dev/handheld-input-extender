@@ -1,0 +1,13 @@
+Handheld Input Extender is licensed under GPL-3.0-only (see LICENSE). It includes or uses the following.
+
+Included in this repository
+- Pretendard (frontend/src/assets/PretendardVariable.woff2), SIL Open Font License 1.1: frontend/src/assets/Pretendard-OFL.txt
+- Material Icons (frontend/src/assets/material-icons.woff2), Apache License 2.0, Google
+- decky/preview/mocks: stand-ins written for the author's StreamHDR plugin (GPL-3.0-only)
+
+Installed as dependencies
+- React, React DOM, zustand: MIT
+- Electron: MIT (with Chromium and Node.js under their own licenses)
+- FastAPI, Pydantic: MIT. Uvicorn: BSD-3-Clause. PyYAML: MIT
+- python-evdev: BSD-3-Clause. python-xlib: LGPL-2.1-or-later. Pillow: MIT-CMU
+- @decky/api, @decky/ui: LGPL-2.1

@@ -16,7 +16,8 @@
     "fixture": "backend/.venv/bin/python scripts/make-fixture.py",
     "start": "electron .",
     "start:dev": "node scripts/start-dev.js",
-    "test:electron": "node --test \"test/electron/*.test.js\""
+    "test:electron": "node --test \"test/electron/*.test.js\"",
+    "dist": "yarn build:frontend && electron-builder --linux"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -32,6 +33,27 @@
     "sass": "^1.108.1",
     "typescript": "^7.0.2",
     "vite": "^8.3.6",
-    "vitest": "^3"
+    "vitest": "^3",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "dev.gyuholee.handheld-input-extender",
+    "productName": "Handheld Input Extender",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "frontend/dist/**/*",
+      "package.json"
+    ],
+    "linux": {
+      "executableName": "handheld-input-extender",
+      "icon": "electron/assets/icon.png",
+      "category": "Utility",
+      "target": [
+        "AppImage"
+      ]
+    }
   }
 }

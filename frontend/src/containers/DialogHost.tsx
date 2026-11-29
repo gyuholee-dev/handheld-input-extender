@@ -9,7 +9,7 @@ import { useDialogStore } from '@/stores/dialogStore';
 export function DialogHost() {
   const dialog = useDialogStore((s) => s.dialog);
   const close = useDialogStore((s) => s.close);
-  const catalog = useAppStore((s) => s.info?.outputs);
+  const info = useAppStore((s) => s.info);
   if (!dialog) return null;
 
   if (dialog.kind === 'confirm') {
@@ -25,10 +25,22 @@ export function DialogHost() {
     );
   }
 
+  if (dialog.kind === 'info') {
+    return (
+      <Dialog onClose={close}>
+        <span className="ti">{t.info.title}</span>
+        <p className="dialog__text">{t.info.tested}</p>
+        <p className="dialog__text">{t.info.requires}</p>
+        <p className="sub">{t.info.version} {info?.version} · {t.info.license} GPL-3.0-only · {t.info.device} {info?.device.name}</p>
+        <div className="dialog__buttons"><button onClick={close}>{t.dialog.close}</button></div>
+      </Dialog>
+    );
+  }
+
   const pick = (output: Output | undefined) => { close(); dialog.done(output); };
   return (
     <Dialog onClose={close} wide>
-      <OutputPicker title={dialog.title} catalog={catalog!} current={dialog.current} allowOriginal={dialog.allowOriginal} pick={pick} cancel={close} />
+      <OutputPicker title={dialog.title} catalog={info!.outputs} current={dialog.current} allowOriginal={dialog.allowOriginal} pick={pick} cancel={close} />
     </Dialog>
   );
 }

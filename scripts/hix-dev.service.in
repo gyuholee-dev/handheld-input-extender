@@ -12,6 +12,7 @@ Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStart=@ROOT@/venv/bin/python -m app
 RuntimeDirectory=handheld-input-extender
 RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=restart
 StateDirectory=handheld-input-extender
 Restart=on-failure
 RestartSec=2
