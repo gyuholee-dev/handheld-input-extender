@@ -1,0 +1,25 @@
+# Handheld Input Extender — project rules
+
+## Work
+- Commit only when told. Summary: short, "어떠한 작업". Details go into the description as `- 파일/영역: 내용` lines, in Korean.
+- Never push.
+- Write or change code only on an explicit instruction.
+- App descriptions and package metadata do not name a device. README and info pages say it was developed and tested on Lenovo Legion Go 2.
+- Package manager: yarn (no workspaces: the root is the desktop app, `decky/` is its own package). Python: `backend/.venv`.
+- Every source file starts with `SPDX-License-Identifier: GPL-3.0-only`.
+
+## Layout
+- `backend/` daemon and overlay (Python) · `devices/` device definition files · `electron/`, `frontend/` desktop app · `decky/` Decky plugin · `scripts/`
+- What depends on InputPlumber stays in `backend/app/services/inputplumber.py`.
+- Linux-only libraries (evdev, Xlib) are imported only where they are used, so the tests run on macOS.
+
+## UI
+- Gray, black and white have no saturation (R=G=B). Only accent and status colours have a hue.
+- Font sizes in rem; other sizes in whole px.
+- No `<b>`: titles are `<span class="ti">`, values `<span class="val">`; weight is a number in the stylesheet.
+- `gap` only in grid layouts (uniform cards); elsewhere margins.
+- Light and dark theme from tokens (`light-dark()`); one SCSS partial per area.
+- UI texts are Korean with correct spacing; logs are English.
+
+## Tests
+- `cd backend && .venv/bin/python -m pytest`

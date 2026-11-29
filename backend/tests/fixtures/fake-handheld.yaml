@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# A made-up device for the tests: it differs from the real one in every value, and has no wheel and no haptics.
+id: fake-handheld
+name: Fake Handheld
+match:
+  dmi_product_name: ["FAKE1"]
+composite: Fake Composite
+buttons:
+  - { source: South, label: Cross, original: A, group: Face }
+  - { source: LeftPaddle1, label: Back, original: L4, group: Extra }
+touchscreen:
+  name: Fake Touch
+  rotation: 90

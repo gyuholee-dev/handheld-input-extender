@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Lenovo Legion Go 2, controllers attached (USB product id 61eb). Developed and tested on this device.
+id: legion-go-2
+name: Lenovo Legion Go 2
+verified: true
+match:
+  dmi_product_name: ["83N0", "83N1"]
+composite: Lenovo Legion Go 2
+
+buttons:
+  - { source: South, label: A, original: A, group: 기본 버튼 }
+  - { source: East, label: B, original: B, group: 기본 버튼 }
+  - { source: West, label: X, original: X, group: 기본 버튼 }
+  - { source: North, label: Y, original: Y, group: 기본 버튼 }
+  - { source: LeftBumper, label: LB, original: LB, group: 범퍼와 트리거 }
+  - { source: RightBumper, label: RB, original: RB, group: 범퍼와 트리거 }
+  - { source: LeftTrigger, label: LT, original: LT, group: 범퍼와 트리거 }
+  - { source: RightTrigger, label: RT, original: RT, group: 범퍼와 트리거 }
+  - { source: DPadUp, label: 십자키 ↑, original: 십자키 ↑, group: 십자키와 스틱 }
+  - { source: DPadDown, label: 십자키 ↓, original: 십자키 ↓, group: 십자키와 스틱 }
+  - { source: DPadLeft, label: 십자키 ←, original: 십자키 ←, group: 십자키와 스틱 }
+  - { source: DPadRight, label: 십자키 →, original: 십자키 →, group: 십자키와 스틱 }
+  - { source: LeftStick, label: 왼스틱 클릭, original: L3, group: 십자키와 스틱 }
+  - { source: RightStick, label: 오른스틱 클릭, original: R3, group: 십자키와 스틱 }
+  - { source: Select, label: View, original: View, group: 시스템 버튼 }
+  - { source: Start, label: Menu, original: Menu, group: 시스템 버튼 }
+  - { source: Guide, label: Legion L, original: Guide, group: 시스템 버튼 }
+  - { source: QuickAccess, label: Legion R, original: 퀵메뉴, group: 시스템 버튼 }
+  - { source: QuickAccess2, label: 페이지, original: 스크린샷, group: 시스템 버튼 }
+  - { source: Keyboard, label: 바탕 화면, original: 화상 키보드, group: 시스템 버튼 }
+  - { source: LeftPaddle1, label: Y1, original: L4, group: 추가 버튼 }
+  - { source: LeftPaddle2, label: Y2, original: L5, group: 추가 버튼 }
+  - { source: RightPaddle1, label: Y3, original: R4, group: 추가 버튼 }
+  - { source: LeftStickTouch, label: M1, original: 스틱 터치, group: 추가 버튼 }
+  - { source: RightStickTouch, label: M2, original: 스틱 터치, group: 추가 버튼 }
+  - { source: RightPaddle2, label: M3, original: R5, group: 추가 버튼 }
+
+touchscreen:
+  name: "GXTP6933:00 27C6:0133"
+  rotation: 0
+wheel:
+  source_device: InputPlumber Mouse
+haptics:
+  device: Generic X-Box pad
+  left_right: true

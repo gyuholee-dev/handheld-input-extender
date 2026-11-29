@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Template of a device definition. Copy it to <id>.yaml and fill it in on the device itself.
+# A definition that was not tried on the device stays "verified: false".
+id: my-handheld                 # lower case letters, digits and dashes; the same as the file name
+name: My Handheld
+verified: false
+match:
+  dmi_product_name: ["XXXX"]    # cat /sys/class/dmi/id/product_name
+composite: My Handheld          # inputplumber devices list
+
+# One line per button that can be mapped.
+#   source    the InputPlumber capability name:  inputplumber device 0 capabilities  /  inputplumber device 0 test
+#   label     what is printed on the device
+#   original  what the button does when it is not mapped
+#   group     heading under which the apps list it
+buttons:
+  - { source: South, label: A, original: A, group: 기본 버튼 }
+
+# Leave a section out when the device does not have it: the apps then hide what belongs to it.
+touchscreen:
+  name: "device name"           # grep '^N:' /proc/bus/input/devices
+  rotation: 0                   # 0, 90, 180 or 270
+wheel:
+  source_device: InputPlumber Mouse
+haptics:
+  device: Generic X-Box pad     # an input device with force feedback
+  left_right: false             # true when the two motors can be driven apart
