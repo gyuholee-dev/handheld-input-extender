@@ -23,3 +23,7 @@
 
 ## Tests
 - `cd backend && .venv/bin/python -m pytest`
+
+## Device
+- `sh scripts/dev.sh {sync|setup|test|service|restart|status|logs|stop|remove}` (ssh alias `legion`).
+- Never stop the InputPlumber service (restart is allowed). Confirm before touching disks, boot or system files.
