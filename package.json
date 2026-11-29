@@ -1,0 +1,11 @@
+{
+  "name": "handheld-input-extender",
+  "productName": "Handheld Input Extender",
+  "version": "0.1.0",
+  "description": "Remap buttons, touchscreen and wheel on Lenovo Legion Go 2 in Steam game mode on Linux",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.js",
+  "author": "GyuhoLee",
+  "license": "GPL-3.0-only"
+}
