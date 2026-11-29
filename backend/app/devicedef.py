@@ -36,6 +36,7 @@ class Touchscreen(Strict):
 
 class Wheel(Strict):
     source_device: str
+    up_value: int = 1   # the sign of REL_WHEEL when the wheel is turned up
 
 
 class Haptics(Strict):

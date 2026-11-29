@@ -40,6 +40,7 @@ touchscreen:
   rotation: 0
 wheel:
   source_device: InputPlumber Mouse
+  up_value: -1                  # turning up sends REL_WHEEL -1
 haptics:
   device: Generic X-Box pad
   left_right: true

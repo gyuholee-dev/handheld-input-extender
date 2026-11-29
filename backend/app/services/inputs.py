@@ -1,0 +1,146 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Touch regions and the wheel of the profile in use: grabs the real devices only when the profile needs them and sends
+what the mappings say to the virtual devices."""
+from __future__ import annotations
+
+import json
+import logging
+from typing import Callable
+
+from app import outputs
+from app.devicedef import Device
+from app.schemas import Profile, Region, Settings
+from app.services.emitter import Emitter, devices_needed
+from app.services.grabbers import Grabber, find
+from app.services.haptics import Haptics
+from app.services.touch import SlotTracker, TouchEngine, side_of
+from app.services.virtualdev import REL_HWHEEL, VirtualDevices
+from app.services.wheel import Wheel
+
+log = logging.getLogger(__name__)
+
+EV_SYN, SYN_REPORT, SYN_DROPPED = 0, 0, 3
+ABS_MT_SLOT, ABS_MT_POSITION_X, ABS_MT_POSITION_Y, ABS_MT_TRACKING_ID = 47, 53, 54, 57
+REL_WHEEL_HI_RES = 11
+
+
+class InputEffect:
+    def __init__(self, device: Device, on_touch: Callable[[list[str], bool], None] = lambda pressed, touching: None,
+                 virtual: VirtualDevices | None = None, grabber=Grabber, finder=find, haptics: Haptics | None = None):
+        self.device = device
+        self.on_touch = on_touch
+        self.virtual = virtual or VirtualDevices()
+        self.emitter = Emitter(self.virtual)
+        self.grabber, self.finder = grabber, finder
+        self.haptics = haptics or (Haptics(device.haptics.device, device.haptics.left_right) if device.haptics else None)
+        self.settings = Settings()
+        self.grabbers: list = []
+        self.wheel: Wheel | None = None
+        self.engine: TouchEngine | None = None
+        self.current: str | None = None
+
+    # ---- Effect
+
+    def apply(self, profile: Profile, settings: Settings) -> None:
+        self.settings = settings
+        regions = profile.regions if self.device.touchscreen else []
+        wheel = profile.wheel if self.device.wheel else {}
+        wanted = json.dumps([[r.model_dump() for r in regions], {k: v.model_dump() for k, v in wheel.items()}], sort_keys=True)
+        if wanted == self.current and self.healthy():
+            return
+        self.close()
+        chosen = [region.output for region in regions] + list(wheel.values())
+        needed = devices_needed(chosen)
+        if wheel:
+            needed.add("mouse")   # whatever else the grabbed mouse sends goes out here
+        try:
+            self.virtual.ensure(needed)
+            if wheel:
+                self._grab_wheel(wheel)
+            if regions:
+                self._grab_touch(regions)
+        except OSError:
+            self.close()
+            raise
+        self.current = wanted
+
+    def healthy(self) -> bool:
+        return all(grabber.alive for grabber in self.grabbers)
+
+    # ----
+
+    def close(self) -> None:
+        for grabber in self.grabbers:
+            grabber.close()
+        self.grabbers = []
+        if self.wheel:
+            self.wheel.close()
+            self.wheel = None
+        if self.engine:
+            self.engine.up_all()
+            self.engine = None
+        self.emitter.release_all()
+        self.virtual.ensure(set())
+        self.current = None
+        self.on_touch([], False)
+
+    def _grab_touch(self, regions: list[Region]) -> None:
+        source = self.finder(self.device.touchscreen.name, ABS_MT_POSITION_X)
+        limits_x, limits_y = source.absinfo(ABS_MT_POSITION_X), source.absinfo(ABS_MT_POSITION_Y)
+
+        def press(region: Region) -> None:
+            self.emitter.press(region.output.type, region.output.key)
+            if self.haptics and self.settings.haptics.enabled:
+                self.haptics.click(self.settings.haptics.strength, side_of(region))
+
+        def release(region: Region) -> None:
+            self.emitter.release(region.output.type, region.output.key)
+
+        engine = TouchEngine(regions, press, release)
+        tracker = SlotTracker(engine, limits_x.max, limits_y.max, self.device.touchscreen.rotation)
+        dropped = [False]
+
+        def handle(event) -> None:
+            if event.type == EV_SYN:
+                if event.code == SYN_DROPPED:
+                    dropped[0] = True
+                    tracker.reset()
+                elif event.code == SYN_REPORT:
+                    if dropped[0]:
+                        dropped[0] = False
+                    else:
+                        tracker.sync()
+                    self.on_touch(engine.pressed, engine.touching)
+            elif event.type == outputs.EV_ABS and not dropped[0]:
+                action = {ABS_MT_SLOT: tracker.set_slot, ABS_MT_TRACKING_ID: tracker.tracking,
+                          ABS_MT_POSITION_X: tracker.x, ABS_MT_POSITION_Y: tracker.y}.get(event.code)
+                if action:
+                    action(event.value)
+
+        self.engine = engine
+        self.grabbers.append(self.grabber(source, handle, lambda: engine.up_all()))
+        log.info("touchscreen grabbed (%d regions)", len(regions))
+
+    def _grab_wheel(self, mapping) -> None:
+        source = self.finder(self.device.wheel.source_device)
+        wheel = Wheel(mapping, self.emitter, self.device.wheel.up_value)
+        virtual = self.virtual
+
+        def handle(event) -> None:
+            if event.type == outputs.EV_REL:
+                if event.code == outputs.REL_WHEEL:
+                    if not wheel.rotate(event.value):
+                        virtual.relative(event.code, event.value)
+                elif event.code in (outputs.REL_X, outputs.REL_Y, REL_HWHEEL):
+                    virtual.relative(event.code, event.value)
+            elif event.type == outputs.EV_KEY:
+                if event.code == outputs.BTN_MIDDLE and wheel.click(bool(event.value)):
+                    return
+                if event.value in (0, 1):
+                    virtual.key("mouse", event.code, bool(event.value))
+            elif event.type == EV_SYN and event.code == SYN_REPORT:
+                virtual.sync("mouse")
+
+        self.wheel = wheel
+        self.grabbers.append(self.grabber(source, handle))
+        log.info("wheel grabbed")

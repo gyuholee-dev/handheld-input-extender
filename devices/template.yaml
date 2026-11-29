@@ -22,6 +22,7 @@ touchscreen:
   rotation: 0                   # 0, 90, 180 or 270
 wheel:
   source_device: InputPlumber Mouse
+  up_value: 1                   # the sign of REL_WHEEL when the wheel is turned up (evtest)
 haptics:
   device: Generic X-Box pad     # an input device with force feedback
   left_right: false             # true when the two motors can be driven apart

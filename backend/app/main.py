@@ -18,6 +18,7 @@ from app.devicedef import Device, find_device, read_product_name
 from app.services import session
 from app.services.controller import Controller, Effect
 from app.services.inputplumber import InputPlumber
+from app.services.inputs import InputEffect
 from app.services.store import Store, StoreError
 
 log = logging.getLogger(__name__)
@@ -25,13 +26,19 @@ POLL_SECONDS = 1.0
 
 
 class RemapEffect:
-    """Body buttons: an InputPlumber profile."""
+    """Body buttons: an InputPlumber profile, loaded only when the mapping changes or was lost."""
 
     def __init__(self, backend: InputPlumber):
         self.backend = backend
+        self.loaded: tuple | None = None
 
     def apply(self, profile, settings) -> None:
+        wanted = (profile.id, tuple(sorted((s, o.type, o.key) for s, o in profile.buttons.items()))) if profile.buttons else ()
+        if wanted == self.loaded and self.backend.healthy():
+            return
+        self.loaded = None
         self.backend.apply(profile)
+        self.loaded = wanted
 
     def healthy(self) -> bool:
         return self.backend.healthy()
@@ -58,7 +65,8 @@ def load_device(paths: config.Paths) -> Device:
 def build_effects(device: Device, paths: config.Paths) -> list[Effect]:
     if is_fake():
         return [FakeEffect()]
-    return [RemapEffect(InputPlumber(device, paths.runtime))]
+    # the buttons first: the wheel grab takes InputPlumber's mouse, which a new profile does not replace
+    return [RemapEffect(InputPlumber(device, paths.runtime)), InputEffect(device)]
 
 
 def write_token(paths: config.Paths) -> str:
