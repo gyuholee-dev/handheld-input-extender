@@ -392,6 +392,9 @@ export const ScrollPanelGroup = forwardRef<HTMLDivElement, { children?: ReactNod
 });
 
 // Button ids used for the footer hints of the scroll window; the preview shows no footer.
+// The running games, as Steam's router tells them. The preview's daemon keeps its own (preview/backend.ts).
+export const Router: { MainRunningApp?: { appid: string; display_name: string }; RunningApps: { appid: string }[] } = { RunningApps: [] };
+
 export const GamepadButton = { DIR_UP: 1, DIR_DOWN: 2 };
 
 // --- modal dialog ---------------------------------------------------------------------------------

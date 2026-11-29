@@ -34,6 +34,7 @@ class Controller:
         self.game_mode = False
         self.applied: str | None = None     # what is in effect now, as text, to apply only on a change
         self.error: str | None = None
+        self.reported = False               # whether the plugin has told about games at all
 
     def _restore(self) -> Switching:
         """The base profile survives a restart of the daemon, not a reboot (the runtime folder is emptied then)."""
@@ -119,7 +120,8 @@ class Controller:
 
     def report_game(self, app_id: str | None, name: str, running: list[str]) -> None:
         with self.lock:
-            if app_id != self.switching.game:
+            if not self.reported or app_id != self.switching.game:
+                self.reported = True
                 log.info("game on screen: %s %s", app_id or "none", name)
             self.switching.set_game(app_id, running)
             self.game_name = name if app_id else ""

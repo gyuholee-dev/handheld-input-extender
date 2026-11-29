@@ -36,6 +36,7 @@ function state(): State {
 export async function call(name: string, args: unknown[]): Promise<State | null> {
   if (knobs.unreachable) return null;
   const game = knobs.game ? GAME : null;
+  if (name === "report_game") return state(); // the preview has its own "game running" control
   if (name === "activate" && !(game && settings.game_profiles[game.app_id])) {
     if (game) manual = args[0] as string;
     else base = args[0] as string;

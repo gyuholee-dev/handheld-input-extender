@@ -29,10 +29,11 @@
 
 ## Device
 - `sh scripts/dev.sh {sync|setup|test|service|restart|status|logs|stop|remove}` (ssh alias `legion`).
+- `sh scripts/install-decky.sh [remove]` builds the plugin and puts it into Decky on the device.
 - Never stop the InputPlumber service (restart is allowed). Confirm before touching disks, boot or system files.
 
 ## Device facts (checked on the Legion Go 2, InputPlumber 0.85.0)
 - Profile source names are the capability names (Legion R = `QuickAccess`, page = `QuickAccess2`). Every output of `outputs.py` is accepted by InputPlumber, including an empty `target_events` (input off).
 - The original behaviour of the buttons is `/usr/share/inputplumber/profiles/default.yaml`: generated profiles start from it.
 - Game mode runs a process named `gamescope-wl`. Steam's X display is `:0` (`:1` is the games' display).
-- Still to confirm by a person: pad X/Y target names (West/North) in Steam's input test, analog LT/RT when remapped, which display shows the overlay, the vibration feel.
+- Still to confirm by a person: pad X/Y target names (West/North) in Steam's input test, analog LT/RT when remapped, which display shows the overlay, the vibration feel, game detection with a game running.

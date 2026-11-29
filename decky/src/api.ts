@@ -8,4 +8,4 @@ export const getState = callable<[], State | null>("get_state");
 export const activate = callable<[profileId: string], State | null>("activate");
 export const setGameSwitch = callable<[enabled: boolean], State | null>("set_game_switch");
 export const updateSettings = callable<[patch: SettingsPatch], State | null>("update_settings");
-export const reportGame = callable<[appId: string | null, name: string], State | null>("report_game");
+export const reportGame = callable<[appId: string | null, name: string, running: string[]], State | null>("report_game");
