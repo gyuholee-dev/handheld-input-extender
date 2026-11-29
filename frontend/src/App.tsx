@@ -12,7 +12,13 @@ import { useAppStore } from './stores/appStore';
 export default function App({ api }: { api: Api }) {
   const ready = useAppStore((s) => !!s.info && !!s.draft);
   const start = useAppStore((s) => s.start);
-  useEffect(() => void start(api), [api, start]);
+  const refresh = useAppStore((s) => s.refresh);
+  const failed = useAppStore((s) => !s.connected && !!s.status);
+  useEffect(() => {
+    void start(api);
+    const timer = setInterval(() => void refresh(), 3000);
+    return () => clearInterval(timer);
+  }, [api, start, refresh]);
   return (
     <>
       <Header />
@@ -23,7 +29,7 @@ export default function App({ api }: { api: Api }) {
             <ProfileView />
           </>
         ) : (
-          <p className="loading">{t.app.loading}</p>
+          <p className="loading">{failed ? t.footer.disconnected : t.app.loading}</p>
         )}
       </main>
       <Footer />

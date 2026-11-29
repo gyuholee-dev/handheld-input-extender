@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The desktop shell: one window showing the app, and the way to the daemon for it.
+//   HIX_DEV_URL      load the page from the Vite server instead of the built files
+//   HIX_API_URL      the daemon's address (default http://127.0.0.1:9475)
+//   HIX_TOKEN_FILE   where its token is (default /run/handheld-input-extender/token)
+//   HIX_SMOKE=1      a self check: the window is not shown, the page's text is printed after loading and the app quits
+import path from 'node:path';
+import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron';
+import { createDaemonClient } from './daemon-client.js';
+
+const DEV_URL = process.env.HIX_DEV_URL;
+const SMOKE = process.env.HIX_SMOKE === '1';
+const root = path.join(import.meta.dirname, '..');
+
+function createWindow() {
+  const win = new BrowserWindow({
+    width: 1100,
+    height: 720,
+    minWidth: 640,
+    minHeight: 480,
+    show: false,
+    title: 'Handheld Input Extender',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c1c1c' : '#ebebeb',
+    autoHideMenuBar: true,
+    webPreferences: { preload: path.join(import.meta.dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false },
+  });
+  if (SMOKE) {
+    win.webContents.once('did-finish-load', async () => {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      console.log(`[smoke] ${(await win.webContents.executeJavaScript('document.body.innerText')).replace(/\n+/g, ' | ')}`);
+      app.quit();
+    });
+  } else {
+    win.once('ready-to-show', () => win.show());
+  }
+  // the app is one page: nothing else is opened in it
+  win.webContents.on('will-navigate', (event) => event.preventDefault());
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://')) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  if (DEV_URL) void win.loadURL(DEV_URL);
+  else void win.loadFile(path.join(root, 'frontend', 'dist', 'index.html'));
+  return win;
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  const request = createDaemonClient();
+  let win = null;
+  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  app.whenReady().then(() => {
+    ipcMain.handle('daemon:request', (_event, method, apiPath, body) => request(method, apiPath, body));
+    win = createWindow();
+    app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) win = createWindow(); });
+  });
+  app.on('window-all-closed', () => app.quit());
+}

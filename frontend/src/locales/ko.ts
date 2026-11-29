@@ -32,5 +32,5 @@ export const ko = {
     clearRegions: '터치 영역을 모두 삭제할까요?',
     importFail: '프로필 파일을 읽을 수 없습니다.',
   },
-  footer: { connected: '데몬에 연결됨', disconnected: '데몬에 연결할 수 없습니다.', device: '기기', gameModeOnly: '매핑은 게임 모드에서만 적용됩니다.' },
+  footer: { connected: '데몬에 연결됨', disconnected: '데몬에 연결할 수 없습니다.', refused: '데몬이 요청을 처리하지 못했습니다.', retry: '다시 연결', device: '기기', gameModeOnly: '매핑은 게임 모드에서만 적용됩니다.' },
 };

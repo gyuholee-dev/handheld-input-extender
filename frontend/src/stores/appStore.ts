@@ -2,6 +2,7 @@
 // What the daemon holds (profiles, settings) and the profile being edited. Edits stay in `draft` until they are saved.
 import { create } from 'zustand';
 import type { Api } from '@/api/client';
+import { ApiError } from '@/api/http';
 import { PASSTHROUGH_ID, type Info, type Profile, type ProfileBody, type Settings } from '@/api/types';
 import { bodyOf, emptyBody } from '@/lib/profiles';
 import { t } from '@/locales';
@@ -20,6 +21,7 @@ interface AppState {
   status: string;
 
   start: (api: Api) => Promise<void>;
+  refresh: () => Promise<void>;
   select: (id: string) => void;
   setTab: (tab: Tab) => void;
   edit: (change: (draft: Profile) => void) => void;
@@ -50,7 +52,8 @@ export const useAppStore = create<AppState>((set, get) => {
       set({ connected: true });
     } catch (error) {
       console.error(error);
-      set({ status: error instanceof Error ? error.message : String(error) });
+      const unreachable = error instanceof ApiError && error.status === 0;
+      set({ status: error instanceof Error ? error.message : String(error), ...(unreachable ? { connected: false } : {}) });
     }
   };
   const open = (id: string, profiles: Profile[]) => {
@@ -68,6 +71,21 @@ export const useAppStore = create<AppState>((set, get) => {
         const [info, profiles, settings] = await Promise.all([api.info(), api.profiles(), api.settings()]);
         set({ info, profiles, settings, ...open(get().selected, profiles) });
       });
+    },
+    // what the daemon holds can change from outside (the plugin sets the default profile); edits in progress are kept
+    refresh: async () => {
+      const { api, info, connected } = get();
+      if (!api) return;
+      if (!info) return get().start(api);
+      try {
+        const [profiles, settings] = await Promise.all([api.profiles(), api.settings()]);
+        const state = get();
+        const draft = isDirty(state) ? state.draft : open(state.selected, profiles).draft;
+        const selected = isDirty(state) ? state.selected : open(state.selected, profiles).selected;
+        set({ profiles, settings, draft, selected, connected: true, status: connected ? state.status : '' });
+      } catch {
+        set({ connected: false, status: t.footer.disconnected });
+      }
     },
     select: (id) => set({ ...open(id, get().profiles), status: '' }),
     setTab: (tab) => set({ tab }),

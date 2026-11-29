@@ -23,6 +23,9 @@
 
 ## Mockups and tests
 - Desktop app: `yarn mockup` (http://127.0.0.1:5180). Plugin panel: `cd decky && yarn serve` (http://127.0.0.1:5181). Keep a running mockup running.
+- `yarn start:dev` (desktop app on this computer, fake daemon) · `yarn start:dev --device` (daemon of the handheld through ssh).
+- `HIX_SMOKE=1` in front of either: loads without showing a window, prints the page text and quits.
+- `yarn test:electron`
 - `cd backend && .venv/bin/python -m pytest` · `yarn typecheck && yarn test:frontend` · `cd decky && yarn typecheck && yarn build`
 - `yarn fixture` rewrites the mockup's device data after devices/ or outputs.py change.
 - Korean text in the plugin is wrapped in `KeepAll` (break between words only).

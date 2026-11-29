@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The real daemon, reached through the desktop shell (window.hix, see electron/preload.cjs).
+import { t } from '@/locales';
+import type { Api } from './client';
+import type { Info, Profile, ProfileBody, Settings } from './types';
+
+export type Bridge = (method: string, path: string, body?: unknown) => Promise<{ status: number; data: unknown }>;
+
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
+export function createHttpApi(bridge: Bridge): Api {
+  async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const { status, data } = await bridge(method, path, body);
+    if (status >= 200 && status < 300) return data as T;
+    throw new ApiError(status === 0 ? t.footer.disconnected : `${t.footer.refused} (${status})`, status);
+  }
+  const withoutId = ({ id: _id, ...body }: Profile): ProfileBody => body;
+  return {
+    info: () => call<Info>('GET', '/api/info'),
+    profiles: () => call<Profile[]>('GET', '/api/profiles'),
+    createProfile: (body) => call<Profile>('POST', '/api/profiles', body),
+    saveProfile: (profile) => call<Profile>('PUT', `/api/profiles/${profile.id}`, withoutId(profile)),
+    deleteProfile: (id) => call<void>('DELETE', `/api/profiles/${id}`),
+    settings: () => call<Settings>('GET', '/api/settings'),
+    setDefaultProfile: (id) => call<Settings>('PATCH', '/api/settings', { default_profile: id }),
+  };
+}

@@ -190,3 +190,6 @@ release/
 
 # Screenshots taken on the test devices
 screenshots/
+
+# Development data of the daemon on this computer
+.dev-data/
