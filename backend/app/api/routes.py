@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""The REST API. Every call needs the token of this run (Authorization: Bearer ...)."""
+from __future__ import annotations
+
+import hmac
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, ConfigDict
+
+from app import __version__, outputs
+from app.info import device_info
+from app.schemas import Profile, ProfileBody, Settings
+from app.services.controller import Controller
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Activate(Strict):
+    profile_id: str
+
+
+class GameSwitch(Strict):
+    enabled: bool
+
+
+class GameReport(Strict):
+    app_id: str | None
+    name: str = ""
+    running: list[str] = []
+
+
+def authorised(request: Request) -> None:
+    given = request.headers.get("authorization", "")
+    if not hmac.compare_digest(given.encode(), f"Bearer {request.app.state.token}".encode()):
+        raise HTTPException(401, "missing or wrong token")
+
+
+def controller(request: Request) -> Controller:
+    return request.app.state.controller
+
+
+router = APIRouter(prefix="/api", dependencies=[Depends(authorised)])
+
+
+@router.get("/info")
+def info(request: Request) -> dict[str, Any]:
+    return {"version": __version__, "device": device_info(request.app.state.device), "outputs": outputs.catalog()}
+
+
+@router.get("/state")
+def state(control: Controller = Depends(controller)) -> dict[str, Any]:
+    return control.state()
+
+
+@router.post("/state/activate")
+def activate(body: Activate, control: Controller = Depends(controller)) -> dict[str, Any]:
+    control.activate(body.profile_id)
+    return control.state()
+
+
+@router.put("/state/game-switch")
+def game_switch(body: GameSwitch, control: Controller = Depends(controller)) -> dict[str, Any]:
+    control.set_game_switch(body.enabled)
+    return control.state()
+
+
+@router.put("/state/game")
+def game(body: GameReport, control: Controller = Depends(controller)) -> dict[str, Any]:
+    control.report_game(body.app_id, body.name, body.running)
+    return control.state()
+
+
+@router.get("/profiles")
+def profiles(control: Controller = Depends(controller)) -> list[Profile]:
+    return control.store.profiles()
+
+
+@router.post("/profiles", status_code=201)
+def create_profile(body: ProfileBody, control: Controller = Depends(controller)) -> Profile:
+    return control.create_profile(body)
+
+
+@router.put("/profiles/{profile_id}")
+def save_profile(profile_id: str, body: ProfileBody, control: Controller = Depends(controller)) -> Profile:
+    return control.save_profile(profile_id, body)
+
+
+@router.delete("/profiles/{profile_id}", status_code=204)
+def delete_profile(profile_id: str, control: Controller = Depends(controller)) -> None:
+    control.delete_profile(profile_id)
+
+
+@router.get("/settings")
+def settings(control: Controller = Depends(controller)) -> Settings:
+    return control.store.settings()
+
+
+@router.patch("/settings")
+def update_settings(patch: dict[str, Any], control: Controller = Depends(controller)) -> Settings:
+    return control.update_settings(patch)

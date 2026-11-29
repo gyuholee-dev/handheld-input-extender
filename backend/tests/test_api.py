@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: GPL-3.0-only
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import create_app
+from conftest import Recorder
+
+
+@pytest.fixture
+def world(paths, monkeypatch):
+    monkeypatch.setenv("HIX_DEVICE_PRODUCT", "83N0")
+    effect, mode = Recorder(), {"game": True}
+    app = create_app(paths, effects=[effect], game_mode=lambda: mode["game"])
+    with TestClient(app) as client:
+        client.headers["Authorization"] = f"Bearer {paths.token_file.read_text()}"
+        yield client, effect, mode, paths
+
+
+def new(client, name="p", **body):
+    return client.post("/api/profiles", json={"name": name, **body}).json()["id"]
+
+
+def test_token_is_required_and_private(world):
+    client, _, _, paths = world
+    assert client.get("/api/state", headers={"Authorization": "Bearer nope"}).status_code == 401
+    assert paths.token_file.stat().st_mode & 0o077 == 0
+
+
+def test_info_names_the_device(world):
+    client = world[0]
+    info = client.get("/api/info").json()
+    assert info["device"]["id"] == "legion-go-2" and info["outputs"]["gamepad"]
+
+
+def test_profiles_are_stored_and_the_builtin_one_is_fixed(world):
+    client = world[0]
+    first = new(client, "액션", buttons={"LeftPaddle1": {"type": "gamepad", "key": "A"}})
+    assert [p["id"] for p in client.get("/api/profiles").json()] == ["passthrough", first]
+    assert client.put("/api/profiles/passthrough", json={"name": "x"}).status_code == 409
+    assert client.delete("/api/profiles/passthrough").status_code == 409
+    assert client.put("/api/profiles/p-nothing", json={"name": "x"}).status_code == 404
+    assert client.post("/api/profiles", json={"name": "x", "buttons": {"A": {"type": "gamepad", "key": "??"}}}).status_code == 422
+
+
+def test_activation_applies_and_desktop_mode_maps_nothing(world):
+    client, effect, mode, _ = world
+    profile = new(client)
+    client.post("/api/state/activate", json={"profile_id": profile})
+    assert effect.applied[-1] == profile
+    mode["game"] = False
+    client.app.state.controller.refresh()
+    assert effect.applied[-1] == "passthrough"
+    assert client.get("/api/state").json()["active_profile"] == profile  # remembered
+    mode["game"] = True
+    client.app.state.controller.refresh()
+    assert effect.applied[-1] == profile
+
+
+def test_lost_effect_is_applied_again(world):
+    client, effect, _, _ = world
+    client.app.state.controller.refresh()
+    count = len(effect.applied)
+    client.app.state.controller.refresh()
+    assert len(effect.applied) == count
+    effect.well = False
+    client.app.state.controller.refresh()
+    assert len(effect.applied) == count + 1
+
+
+def test_game_switch_locks_and_deleting_cleans_up(world):
+    client = world[0]
+    profile = new(client)
+    assert client.put("/api/state/game-switch", json={"enabled": True}).status_code == 409
+    client.put("/api/state/game", json={"app_id": "10", "name": "Game", "running": ["10"]})
+    client.post("/api/state/activate", json={"profile_id": profile})
+    state = client.put("/api/state/game-switch", json={"enabled": True}).json()
+    assert state["locked"] and state["settings"]["game_profiles"] == {"10": profile}
+    assert client.post("/api/state/activate", json={"profile_id": "passthrough"}).status_code == 409
+    client.patch("/api/settings", json={"default_profile": profile, "overlay": {"mode": "touch"}})
+    assert client.get("/api/settings").json()["overlay"] == {"enabled": True, "mode": "touch", "hide_delay_ms": 2000}
+    assert client.delete(f"/api/profiles/{profile}").status_code == 204
+    state = client.get("/api/state").json()
+    assert state["settings"]["default_profile"] == "passthrough" and state["settings"]["game_profiles"] == {}
+    assert state["active_profile"] == "passthrough"
+
+
+def test_daemon_restores_nothing_mapped_when_it_stops(paths, monkeypatch):
+    monkeypatch.setenv("HIX_DEVICE_PRODUCT", "83N0")
+    effect = Recorder()
+    with TestClient(create_app(paths, effects=[effect], game_mode=lambda: True)):
+        pass
+    assert effect.applied[-1] == "passthrough"
