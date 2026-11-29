@@ -2,11 +2,41 @@
 """`python -m app`: runs the daemon."""
 from __future__ import annotations
 
+import logging
+import socket
+
 import uvicorn
 
 from app import config
 from app.logsetup import setup_logging
 from app.main import create_app
+from app.web import lan_address
+
+log = logging.getLogger("app")
+
+
+def listen(host: str, port: int) -> socket.socket:
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        listener.bind((host, port))
+    except OSError:
+        listener.close()
+        raise
+    return listener
+
+
+def sockets() -> list[socket.socket]:
+    """The local port of the API, and the network port of web access. Without the second one the daemon still runs."""
+    found = [listen(config.API_HOST, config.api_port())]
+    log.info("API on http://%s:%d", config.API_HOST, config.api_port())
+    if config.web_port():
+        try:
+            found.append(listen("0.0.0.0", config.web_port()))
+            log.info("web access on http://%s:%d", lan_address(), config.web_port())
+        except OSError as error:
+            log.error("web access is not served: %s", error)
+    return found
 
 
 class Server(uvicorn.Server):
@@ -20,9 +50,8 @@ class Server(uvicorn.Server):
 
 def main() -> None:
     setup_logging()
-    settings = uvicorn.Config(create_app(), host=config.API_HOST, port=config.api_port(), log_config=None, access_log=False,
-                              timeout_graceful_shutdown=3)
-    Server(settings).run()
+    settings = uvicorn.Config(create_app(), log_config=None, access_log=False, timeout_graceful_shutdown=3)
+    Server(settings).run(sockets=sockets())
 
 
 if __name__ == "__main__":

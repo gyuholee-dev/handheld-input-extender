@@ -31,6 +31,12 @@ export function DialogHost() {
         <span className="ti">{t.info.title}</span>
         <p className="dialog__text">{t.info.tested}</p>
         <p className="dialog__text">{t.info.requires}</p>
+        {info?.web_address && (
+          <p className="dialog__text">
+            <span className="ti">{t.info.web}</span> <span className="val selectable">{info.web_address}</span>
+            <br /><span className="sub">{t.info.webNote}</span>
+          </p>
+        )}
         <p className="sub">{t.info.version} {info?.version} · {t.info.license} GPL-3.0-only · {t.info.device} {info?.device.name}</p>
         <div className="dialog__buttons"><button onClick={close}>{t.dialog.close}</button></div>
       </Dialog>

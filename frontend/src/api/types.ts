@@ -29,7 +29,7 @@ export interface DeviceInfo {
 }
 export interface CatalogEntry { key: string; label: string }
 export interface Catalog { gamepad: CatalogEntry[]; keyboard: CatalogEntry[]; mouse: CatalogEntry[] }
-export interface Info { version: string; device: DeviceInfo; outputs: Catalog }
+export interface Info { version: string; device: DeviceInfo; outputs: Catalog; web_address: string | null }
 
 export interface Settings {
   default_profile: string;

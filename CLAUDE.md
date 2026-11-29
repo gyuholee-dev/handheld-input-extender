@@ -23,13 +23,12 @@
 - Light and dark theme from tokens (`light-dark()`); one SCSS partial per area.
 - UI texts are Korean with correct spacing; logs are English.
 
-## Mockups and tests
-- Desktop app: `yarn mockup` (http://127.0.0.1:5180). Plugin panel: `cd decky && yarn serve` (http://127.0.0.1:5181). Keep a running mockup running.
+## Mockup, web access and tests
+- The plugin has a browser mockup: `cd decky && yarn serve` (http://127.0.0.1:5181). Keep a running mockup running. The app has none: its screens are seen through web access.
+- Web access: the daemon serves `frontend/dist` on port 9476 of the network (`web.py`, no password yet); `HIX_WEB_PORT=0` switches it off. The local API (9475) keeps its token.
 - `yarn start:dev` (desktop app on this computer, fake daemon) · `yarn start:dev --device` (daemon of the handheld through ssh).
 - `HIX_SMOKE=1` in front of either: loads without showing a window, prints the page text and quits.
-- `yarn test:electron`
-- `cd backend && .venv/bin/python -m pytest` · `yarn typecheck && yarn test:frontend` · `cd decky && yarn typecheck && yarn build`
-- `yarn fixture` rewrites the mockup's device data after devices/ or outputs.py change.
+- `yarn test:electron` · `cd backend && .venv/bin/python -m pytest` · `yarn typecheck && yarn test:frontend` · `cd decky && yarn typecheck && yarn build && yarn test`
 - Korean text in the plugin is wrapped in `KeepAll` (break between words only).
 
 ## Install

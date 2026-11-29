@@ -62,6 +62,7 @@ sudo cp -R "$root/backend/app" "$root/backend/requirements.txt" "$target/"
 sudo mkdir -p "$target/backend"
 sudo mv "$target/app" "$target/requirements.txt" "$target/backend/"
 sudo cp -R "$root/devices" "$root/LICENSE" "$root/THIRD_PARTY_NOTICES" "$target/"
+sudo cp -R "$root/frontend/dist" "$target/web"          # web access
 sudo find "$target" -name __pycache__ -type d -prune -exec rm -rf {} +
 sudo python3 -m venv --system-site-packages "$target/venv"
 sudo "$target/venv/bin/pip" install -q -r "$target/backend/requirements.txt"

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 export const ko = {
-  app: { title: 'Handheld Input Extender', loading: '불러오는 중', mockup: '목업' },
+  app: { title: 'Handheld Input Extender', loading: '불러오는 중' },
   profiles: {
     title: '프로필', new: '새 프로필', import: '가져오기', export: '내보내기', duplicate: '복제', delete: '삭제',
     makeDefault: '기본으로 지정', isDefault: '기본', builtin: '내장', name: '이름', copySuffix: '복사본', untitled: '새 프로필',
@@ -34,6 +34,7 @@ export const ko = {
   },
   info: {
     title: '정보', version: '버전', license: '라이선스', device: '기기',
+    web: '웹 접속', webNote: '같은 네트워크의 웹 브라우저에서 열 수 있습니다. 아직 비밀번호가 없으므로 믿을 수 있는 네트워크에서 쓰세요.',
     tested: 'Lenovo Legion Go 2에서 개발하고 시험했습니다.',
     requires: 'Linux 스팀 게임 모드, InputPlumber, Decky Loader가 필요합니다. Windows와 데스크톱 전용 환경은 지원하지 않습니다.',
   },

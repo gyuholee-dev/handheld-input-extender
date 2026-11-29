@@ -24,6 +24,7 @@ from app.services.overlay_feed import RETRY_SECONDS, Feed, OverlayEffect
 from app.services.runner import Runner
 from app.services.store import Store, StoreError
 from app.services.watch import ExitWatcher, FileWatcher, watch_inputplumber
+from app.web import WebGate
 
 log = logging.getLogger(__name__)
 
@@ -190,6 +191,8 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
     app.state.feed = feed
     app.state.states = states
     app.include_router(router)
+    if config.web_port():
+        app.add_middleware(WebGate, port=config.web_port(), folder=config.web_folder())
 
     @app.exception_handler(StoreError)
     async def store_error(request: Request, error: StoreError) -> JSONResponse:

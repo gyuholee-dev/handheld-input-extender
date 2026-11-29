@@ -45,7 +45,7 @@ if (device) {
   });
 }
 
-// One Vite server per project: a running one (`yarn mockup`) serves the app too (in the shell it talks to the daemon).
+// One Vite server per project: a running one is used.
 const page = 'http://127.0.0.1:5180/';
 const served = () => fetch(page, { signal: AbortSignal.timeout(1000) }).then((answer) => answer.ok, () => false);
 if (!(await served())) {

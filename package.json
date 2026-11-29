@@ -9,11 +9,9 @@
   "author": "GyuhoLee",
   "license": "GPL-3.0-only",
   "scripts": {
-    "mockup": "vite --config frontend/vite.config.mts",
     "build:frontend": "tsc --noEmit -p frontend && vite build --config frontend/vite.config.mts",
     "typecheck": "tsc --noEmit -p frontend",
     "test:frontend": "vitest run --config frontend/vitest.config.ts",
-    "fixture": "backend/.venv/bin/python scripts/make-fixture.py",
     "start": "electron .",
     "start:dev": "node scripts/start-dev.js",
     "test:electron": "node --test \"test/electron/*.test.js\"",

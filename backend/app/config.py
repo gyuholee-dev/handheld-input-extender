@@ -9,6 +9,7 @@ from pathlib import Path
 APP_NAME = "handheld-input-extender"
 API_HOST = "127.0.0.1"
 DEFAULT_API_PORT = 9475
+DEFAULT_WEB_PORT = 9476      # the app in a browser of the network (web.py); HIX_WEB_PORT=0 switches it off
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
@@ -47,3 +48,13 @@ def paths() -> Paths:
 
 def api_port() -> int:
     return int(os.environ.get("HIX_API_PORT", DEFAULT_API_PORT))
+
+
+def web_port() -> int:
+    return int(os.environ.get("HIX_WEB_PORT", DEFAULT_WEB_PORT))
+
+
+def web_folder() -> Path:
+    """The built screens of the app: HIX_WEB_DIR, else web/ beside the sources (installed), else frontend/dist."""
+    installed = REPOSITORY_ROOT / "web"
+    return _path("HIX_WEB_DIR", installed if installed.is_dir() else REPOSITORY_ROOT / "frontend" / "dist")

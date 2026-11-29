@@ -10,10 +10,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict
 
-from app import __version__, outputs
+from app import __version__, config, outputs
 from app.info import device_info
 from app.schemas import Profile, ProfileBody, Settings
 from app.services.controller import Controller
+from app.web import lan_address
 
 
 class Strict(BaseModel):
@@ -35,6 +36,8 @@ class GameReport(Strict):
 
 
 def authorised(request: Request) -> None:
+    if request.scope.get("hix_web"):     # came in through the web port, which allows only a few things (web.py)
+        return
     given = request.headers.get("authorization", "")
     if not hmac.compare_digest(given.encode(), f"Bearer {request.app.state.token}".encode()):
         raise HTTPException(401, "missing or wrong token")
@@ -49,7 +52,9 @@ router = APIRouter(prefix="/api", dependencies=[Depends(authorised)])
 
 @router.get("/info")
 def info(request: Request) -> dict[str, Any]:
-    return {"version": __version__, "device": device_info(request.app.state.device), "outputs": outputs.catalog()}
+    port = config.web_port()
+    return {"version": __version__, "device": device_info(request.app.state.device), "outputs": outputs.catalog(),
+            "web_address": f"http://{lan_address()}:{port}" if port else None}
 
 
 @router.get("/state")

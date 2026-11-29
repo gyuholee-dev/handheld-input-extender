@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// What the app needs from the daemon. The mockup uses mock.ts; the real client speaks HTTP.
+// What the app needs from the daemon.
 import type { Info, Profile, ProfileBody, Settings } from './types';
 
 export interface Api {
