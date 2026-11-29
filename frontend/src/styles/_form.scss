@@ -1,0 +1,85 @@
+// form: groups of rows; a row has its label on the left and the control on the right
+
+.box {
+  margin: 0 0 12px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--box);
+}
+
+.fgroup {
+  &__head {
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--row-line);
+  }
+
+  &__title {
+    font-size: 1rem;
+    font-weight: 500;
+  }
+}
+
+.fld {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--row-h);
+  padding: 4px 0;
+
+  &:not(:last-child) {
+    border-bottom: 1px solid var(--row-line);
+  }
+
+  &__label {
+    flex-shrink: 1;
+    min-width: 0;
+    margin-right: 15px;
+
+    .sub {
+      margin-left: 8px;
+    }
+  }
+
+  &__group {
+    display: flex;
+    align-items: center;
+
+    > * + * {
+      margin-left: 8px;
+    }
+  }
+
+  &--changed .fld__label > .ti {
+    color: var(--accent);
+  }
+
+  &--btn {
+    justify-content: flex-end;
+  }
+}
+
+button.output {
+  min-width: 150px;
+
+  &--set {
+    border-color: var(--accent);
+  }
+}
+
+button.reset {
+  border-color: transparent;
+  background: none;
+  color: var(--sub);
+}
+
+// groups of buttons side by side where there is room: a uniform card layout, so a grid
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(340px,1fr));
+  gap: 12px;
+  align-items: start;
+
+  .box {
+    margin: 0;
+  }
+}

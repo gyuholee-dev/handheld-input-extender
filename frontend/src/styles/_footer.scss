@@ -1,0 +1,46 @@
+// footer: connection, device, the last message
+
+footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 16px;
+  border-top: 1px solid var(--line);
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: .75rem;
+
+  > * + * {
+    margin-left: 12px;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: none;
+
+    &--ok {
+      background: var(--ok);
+    }
+
+    &--err {
+      background: var(--err);
+    }
+
+    + span {
+      margin-left: 6px;
+    }
+  }
+
+  .footer__status {
+    margin-left: auto;
+  }
+
+  @media (max-width: 719.98px) {
+    .footer__note {
+      display: none;
+    }
+  }
+}

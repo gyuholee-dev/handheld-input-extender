@@ -1,0 +1,24 @@
+// tokens: gray, black and white have no saturation (R=G=B); only accent and status colours have a hue
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ebebeb,#1c1c1c);
+  --card: light-dark(#fff,#262626);
+  --box: light-dark(#fff,#262626);
+  --line: light-dark(#c8c8c8,#393939);
+  --text: light-dark(#222,#eee);
+  --sub: light-dark(#5a5a5a,#a1a1a1);
+  --ok: light-dark(#2e7d32,#7fd085);
+  --err: light-dark(#c62828,#ff8a80);
+  --placeholder: #757575;
+  --accent: #5c8df6; // the same blue in both themes
+  --ring-fade: outline-color .15s;
+  --btn: light-dark(#d9d9d9,#363636);
+  --field: light-dark(#d0d0d0,#181818);
+  --surf: var(--bg);
+  --ghost-hover: light-dark(#dcdcdc,#151515);
+  --ghost-active: light-dark(#cdcdcd,#0d0d0d);
+  --header-h: 44px;
+  --row-h: 37px;
+  --row-line: color-mix(in srgb,var(--line) 75%,transparent);
+}

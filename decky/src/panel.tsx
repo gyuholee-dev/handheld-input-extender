@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The Quick Access panel: which profile is in use, the per-game switch, and the overlay and vibration settings.
+// Profiles are edited in the desktop app only.
+import { DropdownItem, Field, PanelSection, PanelSectionRow, ToggleField } from "@decky/ui";
+
+import { activate, setGameSwitch, updateSettings } from "./api";
+import { KeepAll } from "./keep-all";
+import { strings } from "./locales";
+import { useDaemonState } from "./state";
+
+const PASSTHROUGH = "passthrough";
+
+export function Panel() {
+  const { state, failed, send } = useDaemonState();
+
+  if (!state)
+    return (
+      <PanelSection>
+        <PanelSectionRow>
+          <Field bottomSeparator="none" focusable description={<KeepAll>{failed ? strings.disconnected : strings.loading}</KeepAll>} />
+        </PanelSectionRow>
+      </PanelSection>
+    );
+
+  const { settings, game } = state;
+  const profiles = state.profiles.map((profile) => ({ data: profile.id, label: profile.name }));
+
+  return (
+    <>
+      <PanelSection title={strings.profileSection}>
+        {!state.game_mode && (
+          <PanelSectionRow>
+            <Field focusable description={<KeepAll>{strings.notGameMode}</KeepAll>} />
+          </PanelSectionRow>
+        )}
+        <PanelSectionRow>
+          <Field focusable label={strings.currentGame} description={game?.name ?? strings.noGame} />
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <DropdownItem
+            label={strings.profile}
+            description={state.locked ? <KeepAll>{strings.locked}</KeepAll> : undefined}
+            disabled={state.locked}
+            rgOptions={profiles}
+            selectedOption={state.active_profile}
+            onChange={(option) => send(activate(option.data as string))}
+          />
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <ToggleField
+            label={strings.gameSwitch}
+            description={game ? undefined : strings.gameSwitchNeedsGame}
+            disabled={!game}
+            checked={state.game_switch}
+            onChange={(checked) => send(setGameSwitch(checked))}
+          />
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <DropdownItem
+            label={strings.defaultProfile}
+            description={strings.defaultProfileNote}
+            rgOptions={profiles}
+            selectedOption={settings.default_profile || PASSTHROUGH}
+            onChange={(option) => send(updateSettings({ default_profile: option.data as string }))}
+          />
+        </PanelSectionRow>
+      </PanelSection>
+
+      <PanelSection title={strings.overlaySection}>
+        <PanelSectionRow>
+          <ToggleField
+            label={strings.overlayEnabled}
+            description={<KeepAll>{strings.overlayPerf}</KeepAll>}
+            checked={settings.overlay.enabled}
+            onChange={(enabled) => send(updateSettings({ overlay: { enabled } }))}
+          />
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <DropdownItem
+            label={strings.overlayMode}
+            disabled={!settings.overlay.enabled}
+            rgOptions={[
+              { data: "always", label: strings.overlayAlways },
+              { data: "touch", label: strings.overlayTouch },
+            ]}
+            selectedOption={settings.overlay.mode}
+            onChange={(option) => send(updateSettings({ overlay: { mode: option.data as "always" | "touch" } }))}
+          />
+        </PanelSectionRow>
+      </PanelSection>
+
+      <PanelSection title={strings.hapticsSection}>
+        <PanelSectionRow>
+          <ToggleField
+            label={strings.hapticsEnabled}
+            checked={settings.haptics.enabled}
+            onChange={(enabled) => send(updateSettings({ haptics: { enabled } }))}
+          />
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <DropdownItem
+            label={strings.hapticsStrength}
+            disabled={!settings.haptics.enabled}
+            rgOptions={[
+              { data: "low", label: strings.low },
+              { data: "mid", label: strings.mid },
+              { data: "high", label: strings.high },
+            ]}
+            selectedOption={settings.haptics.strength}
+            onChange={(option) => send(updateSettings({ haptics: { strength: option.data as "low" | "mid" | "high" } }))}
+          />
+        </PanelSectionRow>
+      </PanelSection>
+    </>
+  );
+}

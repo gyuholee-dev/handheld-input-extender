@@ -1,0 +1,180 @@
+:root {
+  color-scheme: dark;
+  --page: #0b0e12;
+  --panel: #1c2027;
+  --panel-title: #23272f;
+  --text: #dcdedf;
+  --muted: #8b929a;
+  --accent: #1a9fff;
+  --track: #3d4450;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: "Motiva Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+}
+
+.page {
+  display: flex;
+  gap: 32px;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 32px 16px;
+  flex-wrap: wrap;
+}
+
+/* Steam's quick access menu is a narrow column on the side of the screen. */
+.qam {
+  width: 300px;
+  min-height: 560px;
+  background: #0e141b;
+  overflow: hidden;
+}
+
+.qam-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.dev {
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px dashed var(--track);
+  border-radius: 4px;
+}
+
+.dev h2 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.dev .note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.dev label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.dev label:has(input[type="checkbox"]) {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.dev input[type="text"],
+.dev select {
+  padding: 6px 8px;
+  border: 1px solid var(--track);
+  border-radius: 3px;
+  background: var(--page);
+  color: var(--text);
+  font: inherit;
+}
+
+.dev button {
+  align-self: flex-start;
+  padding: 6px 12px;
+  border: 1px solid var(--track);
+  border-radius: 3px;
+  background: var(--panel-title);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.qam-icon {
+  display: inline-flex;
+  vertical-align: middle;
+  font-size: 24px;
+  color: var(--text);
+}
+
+/* The page that the plugin registers as a route, shown in place of the main Steam window. */
+/* The page a route opens (the info page) floats over the right side, so it is visible without scrolling. */
+.page-window {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
+  width: min(560px, calc(100vw - 360px));
+  min-width: 320px;
+  background: #0e141b;
+  box-shadow: 0 0 0 1px var(--track), 0 12px 40px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  z-index: 20;
+}
+
+.page-window-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.page-window-bar button {
+  padding: 2px 10px;
+  border: 1px solid var(--track);
+  border-radius: 3px;
+  background: var(--panel-title);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.page-window-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.preview-dialog-body {
+  padding: 0 24px 24px;
+  color: #dcdedf;
+}
+
+.preview-dialog-section {
+  margin: 0 0 24px;
+}
+
+.preview-dialog-header {
+  padding: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  margin-bottom: 8px;
+}
+
+.preview-dialog-text {
+  font-size: 14px;
+  line-height: 20px;
+  color: #b8bcbf;
+  margin: 0 0 6px;
+}

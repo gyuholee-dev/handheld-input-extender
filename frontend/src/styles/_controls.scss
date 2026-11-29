@@ -1,0 +1,150 @@
+// controls
+
+h1 {
+  white-space: nowrap;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.ti {
+  font-weight: 500;
+}
+
+.val {
+  font-weight: 400;
+}
+
+.sub {
+  color: var(--sub);
+  font-size: .75rem;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px 12px;
+}
+
+button {
+  cursor: pointer;
+  background: var(--btn);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+
+  > .material-icons {
+    font-size: 1.125rem;
+    margin-left: -2px;
+  }
+
+  > .material-icons + span {
+    margin-left: 6px;
+  }
+
+  &:hover {
+    background: light-dark(#cbcbcb,color-mix(in srgb,var(--btn) 50%,var(--surf)));
+  }
+
+  &:active {
+    background: light-dark(#bcbcbc,color-mix(in srgb,var(--btn) 25%,var(--surf)));
+  }
+
+  &:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    background: var(--btn);
+  }
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+
+  &:hover {
+    background: light-dark(color-mix(in srgb,var(--accent) 95%,#000),color-mix(in srgb,var(--accent) 52%,#000));
+  }
+
+  &:disabled {
+    background: var(--accent);
+  }
+}
+
+input.sw {
+  appearance: none;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border-radius: 10px;
+  background: var(--field);
+  position: relative;
+  cursor: pointer;
+  transition: background-color .15s,var(--ring-fade);
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--sub);
+    transition: transform .15s,background-color .15s;
+  }
+
+  &:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+
+    &::after {
+      transform: translateX(14px);
+      background: #fff;
+    }
+  }
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  font-size: .75rem;
+  background: var(--field);
+  color: var(--sub);
+
+  &--accent {
+    background: var(--accent);
+    color: #fff;
+  }
+}
+
+.tabs {
+  display: flex;
+
+  > * + * {
+    margin-left: 6px;
+  }
+
+  button.on {
+    background: var(--card);
+    border-color: var(--accent);
+  }
+}
+
+// a finger needs more room than a mouse
+@media (pointer: coarse) {
+  button {
+    min-height: 40px;
+  }
+}

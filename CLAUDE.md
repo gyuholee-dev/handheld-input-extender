@@ -21,8 +21,11 @@
 - Light and dark theme from tokens (`light-dark()`); one SCSS partial per area.
 - UI texts are Korean with correct spacing; logs are English.
 
-## Tests
-- `cd backend && .venv/bin/python -m pytest`
+## Mockups and tests
+- Desktop app: `yarn mockup` (http://127.0.0.1:5180). Plugin panel: `cd decky && yarn serve` (http://127.0.0.1:5181). Keep a running mockup running.
+- `cd backend && .venv/bin/python -m pytest` · `yarn typecheck && yarn test:frontend` · `cd decky && yarn typecheck && yarn build`
+- `yarn fixture` rewrites the mockup's device data after devices/ or outputs.py change.
+- Korean text in the plugin is wrapped in `KeepAll` (break between words only).
 
 ## Device
 - `sh scripts/dev.sh {sync|setup|test|service|restart|status|logs|stop|remove}` (ssh alias `legion`).
