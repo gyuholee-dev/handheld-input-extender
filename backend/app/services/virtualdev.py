@@ -20,8 +20,8 @@ REL_HWHEEL = 6
 def _make_keyboard():
     from evdev import UInput
 
-    keys = [*outputs.KEYBOARD.values(), *(code for _, code, _ in outputs.SYSTEM.values())]
-    return UInput({outputs.EV_KEY: sorted(keys)}, name=KEYBOARD_NAME)
+    # every key code: besides the outputs it passes on the other keys of a grabbed keyboard
+    return UInput({outputs.EV_KEY: list(range(1, 249))}, name=KEYBOARD_NAME)
 
 
 def _make_mouse():
@@ -70,6 +70,10 @@ class VirtualDevices:
                 self.pad.axis(code, value)
             return
         self._write(device, outputs.EV_ABS, code, int(value))
+
+    def relay(self, code: int, value: int) -> None:
+        """A key of a grabbed keyboard, passed on as it came (value 2 is the key repeating)."""
+        self._write("keyboard", outputs.EV_KEY, code, value)
 
     def wheel(self, steps: int) -> None:
         self._write("mouse", outputs.EV_REL, outputs.REL_WHEEL, steps)

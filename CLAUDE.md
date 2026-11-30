@@ -53,5 +53,8 @@
 - InputPlumber cannot send the mouse wheel (the `button` form sends nothing, the `wheel` form scrolls sideways too and on release too): a body button mapped to the wheel sends a `dbus:` signal and the daemon does it. It reads the keypad dot only as `KeyKpdot`. Its `Extra1` is BTN_EXTRA and `Extra2` BTN_SIDE.
 - Remapping a trigger's button leaves its analog value: the profile also maps the `trigger` event to nothing.
 - Game pad outputs of touch and wheel go through the composite device's `SendEvent` (`Gamepad:Button:*` bool, `Gamepad:Trigger:*` double, `Gamepad:Axis:*` [x, y] with up negative). They bypass the loaded profile. Do not make a virtual game pad: Steam gives a second controller its own layout, which breaks games with an official Steam Input layout.
+- The volume buttons come from `AT Translated Set 2 keyboard`, which InputPlumber does not handle (a tap is a 6 ms pulse, holding repeats). The daemon grabs it only while a profile maps them and passes its other keys on. The power button is a different device (`Power Button`).
+- The sticks have no touch sensor: InputPlumber's `LeftStickTouch`/`RightStickTouch` sources are M1/M2.
+- Game mode ignores the brightness keys. Brightness is Steam's shortcut (Guide, then left stick up/down; one step a push, repeating while held), done by the daemon; body buttons reach it by signal.
 - Confirmed by a person: back buttons, touch regions and overlay (display `:0`), vibration, wheel direction.
 - Still to confirm by a person: game detection with a game running.

@@ -15,6 +15,11 @@ composite: My Handheld          # inputplumber devices list
 #   group     heading under which the apps list it
 buttons:
   - { source: South, label: A, original: A, group: 기본 버튼 }
+# A button InputPlumber does not handle (a key of another input device; the daemon reads it):
+#  - { source: VolumeUp, label: 볼륨 ↑, original: 볼륨 ↑, group: 볼륨 버튼, key: { device: "device name", code: 115 } }
+# Only for sticks with a touch sensor (leave out otherwise; some devices use these names for other buttons):
+#  - { source: LeftStickTouch, label: 왼스틱 터치, original: 왼스틱 터치, group: 십자키와 스틱 }
+#  - { source: RightStickTouch, label: 오른스틱 터치, original: 오른스틱 터치, group: 십자키와 스틱 }
 
 # Leave a section out when the device does not have it: the apps then hide what belongs to it.
 touchscreen:

@@ -43,7 +43,7 @@ def run_command(command: list[str]) -> str:
 def build_profile(profile: Profile, device: Device, original: dict[str, Any]) -> dict[str, Any]:
     """The default profile with the mappings of this profile put over it."""
     changed = {source: output for source, output in profile.buttons.items()
-               if device.button(source) and not (output.type == "gamepad" and output.key == TRIGGERS.get(source))}
+               if device.button(source) and not device.button(source).key and not (output.type == "gamepad" and output.key == TRIGGERS.get(source))}
     mapping = [entry for entry in original.get("mapping", [])
                if entry.get("source_event", {}).get("gamepad", {}).get("button") not in changed]
     for source, output in changed.items():

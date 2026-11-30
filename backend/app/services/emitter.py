@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Sends outputs to the sink (virtual devices, InputPlumber's controller). Several inputs may hold the same key or axis: it stays held until all let go.
 
-A special action (the quick access menu) is not held: pressing it sends one short press, however long the input is held,
-in a thread of its own so that other inputs are not kept waiting.
+Two kinds of output are sequences, run one after another in a thread of their own so that other inputs are not kept
+waiting: a special action (the quick access menu) is not held, pressing it sends one short press; a shortcut (brightness)
+puts its keys down, then pushes its axes, and stays so while the input is held.
 """
 from __future__ import annotations
 
@@ -16,6 +17,9 @@ from app import outputs
 
 ONCE_HOLD = 0.1      # how long a special action stays down; Steam acts when it is let go
 ONCE_GAP = 0.05      # a pause before the next one
+CHORD_LEAD = 0.1     # Guide is down this long before the stick moves, and stays this long after it
+CHORD_PUSH = 0.08    # the shortest push of the stick: a light tap still counts
+CHORD_LIMIT = 10.0   # a shortcut is let go after this even if the release never comes
 
 log = logging.getLogger(__name__)
 
@@ -34,7 +38,8 @@ class Emitter:
         self.lock = threading.RLock()
         self.keys: dict[tuple, int] = {}                          # (device, code) -> holders
         self.axes: dict[tuple, list[float]] = {}                 # (device, axis) -> values held, the last one wins
-        self.sequences: queue.Queue = queue.Queue()                   # special actions waiting to run
+        self.sequences: queue.Queue = queue.Queue()                   # (action, released) waiting to run
+        self.chords: dict[tuple[str, str | None], list[threading.Event]] = {}   # shortcuts whose input is still held
         self.worker: threading.Thread | None = None
 
     def press(self, kind: str, key: str | None) -> None:
@@ -42,7 +47,13 @@ class Emitter:
         if action is None:
             return
         if action.once:
-            self._run_once(action)
+            self._run(action, None)
+            return
+        if action.chord:
+            released = threading.Event()
+            with self.lock:
+                self.chords.setdefault((kind, key), []).append(released)
+            self._run(action, released)
             return
         with self.lock:
             for code in action.keys:
@@ -57,6 +68,12 @@ class Emitter:
     def release(self, kind: str, key: str | None) -> None:
         action = outputs.press_for(kind, key)
         if action is None or action.once:
+            return
+        if action.chord:
+            with self.lock:
+                held = self.chords.get((kind, key))
+                if held:
+                    held.pop(0).set()
             return
         with self.lock:
             for code in reversed(action.keys):
@@ -82,39 +99,64 @@ class Emitter:
         elif holders > 1:
             self.keys[(device, code)] = holders - 1
 
-    # ---- special actions
+    # ---- sequences
 
-    def _run_once(self, action) -> None:
-        self.sequences.put(action)
+    def _run(self, action, released: threading.Event | None) -> None:
+        self.sequences.put((action, released))
         with self.lock:
             if self.worker is None:
-                self.worker = threading.Thread(target=self._sequence, name="special actions", daemon=True)
+                self.worker = threading.Thread(target=self._sequence, name="sequences", daemon=True)
                 self.worker.start()
 
     def _sequence(self) -> None:
         while True:
-            action = self.sequences.get()
+            action, released = self.sequences.get()
             try:
-                with self.lock:
-                    for code in action.keys:
-                        self._down(action.device, code)
-                    self.sink.sync(action.device)
-                self.sleep(ONCE_HOLD)
-                with self.lock:
-                    for code in reversed(action.keys):
-                        self._up(action.device, code)
-                    self.sink.sync(action.device)
+                self._keys(action, self._down)
+                if action.chord:
+                    self.sleep(CHORD_LEAD)
+                    self._push(action, True)
+                    self.sleep(CHORD_PUSH)
+                    released.wait(CHORD_LIMIT)
+                    self._push(action, False)
+                    self.sleep(CHORD_LEAD)
+                else:
+                    self.sleep(ONCE_HOLD)
+                self._keys(action, self._up)
                 self.sleep(ONCE_GAP)
             except OSError as error:
-                log.warning("special action failed: %s", error)
+                log.warning("sequence failed: %s", error)
             finally:
                 self.sequences.task_done()
 
+    def _keys(self, action, change) -> None:
+        with self.lock:
+            for code in action.keys:
+                change(action.device, code)
+            self.sink.sync(action.device)
+
+    def _push(self, action, on: bool) -> None:
+        with self.lock:
+            for axis, value in action.axes:
+                held = self.axes.setdefault((action.device, axis), [])
+                if on:
+                    held.append(value)
+                elif value in held:
+                    held.remove(value)
+                self.sink.axis(action.device, axis, held[-1] if held else 0)
+            self.sink.sync(action.device)
+
     def settle(self) -> None:
-        """Waits until every special action asked for has run."""
+        """Waits until every sequence asked for has run."""
         self.sequences.join()
 
     def release_all(self) -> None:
+        with self.lock:
+            for held in self.chords.values():
+                for released in held:
+                    released.set()
+            self.chords.clear()
+        self.settle()
         with self.lock:
             devices = set()
             for device, code in list(self.keys):

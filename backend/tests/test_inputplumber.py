@@ -80,3 +80,8 @@ def test_a_trigger_mapped_to_itself_is_left_as_it_is():
     names = [entry["name"] for entry in built["mapping"]]
     assert "LeftTrigger (hix)" not in names and "LeftTrigger analog (hix)" not in names
     assert "RightTrigger (hix)" in names and "RightTrigger analog (hix)" in names
+
+
+def test_buttons_the_daemon_reads_stay_out_of_the_inputplumber_profile():
+    profile = Profile(id="v", name="v", buttons={"VolumeUp": Output(type="gamepad", key="A")})
+    assert build_profile(profile, DEVICE, {"mapping": []})["mapping"] == []

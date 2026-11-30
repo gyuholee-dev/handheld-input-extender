@@ -46,7 +46,7 @@ def test_passthrough_changes_nothing():
 
 def test_volume_and_brightness_go_out_as_keyboard_keys():
     assert outputs.inputplumber_targets("system", "VolumeUp") == [{"keyboard": "KeyVolumeUp"}]
-    assert outputs.press_for("system", "BrightnessDown").keys == (224,)
+    assert outputs.press_for("system", "BrightnessDown").chord
     chosen = [Output(type="system", key="VolumeDown"), Output(type="gamepad", key="A")]
     assert devices_needed(chosen) == {"keyboard", "gamepad"}
 
@@ -63,3 +63,8 @@ def test_what_inputplumber_cannot_do_becomes_a_signal():
     assert outputs.inputplumber_targets("mouse", "WheelUp") == [{"dbus": "hix_wheel_up"}]
     assert outputs.inputplumber_targets("mouse", "WheelDown") == [{"dbus": "hix_wheel_down"}]
     assert outputs.inputplumber_targets("keyboard", "KeyKpDot") == [{"keyboard": "KeyKpdot"}]
+
+
+def test_stick_touch_can_be_sent():
+    assert outputs.press_for("gamepad", "L3_TOUCH").keys == ("Gamepad:Button:LeftStickTouch",)
+    assert outputs.inputplumber_targets("gamepad", "R3_TOUCH") == [{"gamepad": {"button": "RightStickTouch"}}]

@@ -28,6 +28,9 @@ buttons:
   - { source: QuickAccess, label: Legion R, original: 퀵메뉴, group: 시스템 버튼 }
   - { source: QuickAccess2, label: 페이지, original: 스크린샷, group: 시스템 버튼 }
   - { source: Keyboard, label: 바탕 화면, original: 화상 키보드, group: 시스템 버튼 }
+  # not handled by InputPlumber: the daemon reads these from the system keyboard
+  - { source: VolumeUp, label: 볼륨 ↑, original: 볼륨 ↑, group: 볼륨 버튼, key: { device: AT Translated Set 2 keyboard, code: 115 } }
+  - { source: VolumeDown, label: 볼륨 ↓, original: 볼륨 ↓, group: 볼륨 버튼, key: { device: AT Translated Set 2 keyboard, code: 114 } }
   - { source: LeftPaddle1, label: Y1, original: L4, group: 추가 버튼 }
   - { source: LeftPaddle2, label: Y2, original: L5, group: 추가 버튼 }
   - { source: RightPaddle1, label: Y3, original: R4, group: 추가 버튼 }

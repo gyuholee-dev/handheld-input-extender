@@ -34,6 +34,7 @@ class Press:
     axes: tuple[tuple, ...] = ()                 # (axis, value while pressed); released = 0
     wheel: int = 0                               # +1 up, -1 down; sent once on press
     once: bool = False                           # a special action: the whole sequence runs once, however long the input is held
+    chord: bool = False                          # a shortcut: the keys go down first, then the axes; held as long as the input
 
 
 def _ip_button(name: str) -> dict[str, Any]:
@@ -70,6 +71,8 @@ GAMEPAD: dict[str, tuple[str, Press, dict[str, Any]]] = {
     "QUICK": _button("퀵메뉴", "QuickAccess", once=True),
     "L3": _button("L3", "LeftStick"),
     "R3": _button("R3", "RightStick"),
+    "L3_TOUCH": _button("왼스틱 터치", "LeftStickTouch"),      # the touch sensor of a stick (Steam Deck controller)
+    "R3_TOUCH": _button("오른스틱 터치", "RightStickTouch"),
     "DPAD_UP": _button("십자키 ↑", "DPadUp"),
     "DPAD_DOWN": _button("십자키 ↓", "DPadDown"),
     "DPAD_LEFT": _button("십자키 ←", "DPadLeft"),
@@ -120,7 +123,15 @@ MOUSE: dict[str, tuple[str, Press, dict[str, Any]]] = {
 }
 
 
-# volume and brightness: keys the system itself acts on. id -> (label, Linux key code, InputPlumber key name)
+def _guide_and_left_stick(y: float) -> Press:
+    return Press("gamepad", keys=("Gamepad:Button:Guide",), axes=((("Gamepad:Axis:LeftStick", 1), y),), chord=True)
+
+
+# Game mode does nothing with the brightness keys (checked on the device): brightness is Steam's shortcut on the controller,
+# Guide held and the left stick up or down.
+SHORTCUTS = {"BrightnessUp": _guide_and_left_stick(-1.0), "BrightnessDown": _guide_and_left_stick(1.0)}
+
+# volume and brightness. id -> (label, Linux key code, InputPlumber key name)
 SYSTEM: dict[str, tuple[str, int, str]] = {
     "VolumeUp": ("볼륨 ↑", 115, "KeyVolumeUp"),
     "VolumeDown": ("볼륨 ↓", 114, "KeyVolumeDown"),
@@ -132,7 +143,8 @@ SYSTEM: dict[str, tuple[str, int, str]] = {
 # Special operations: InputPlumber cannot do these itself (its mouse drops the wheel button, and its wheel axis scrolls
 # sideways too and twice a press; checked on the device). A body button then sends a signal of this name, and the daemon
 # does the operation. signal name -> (output type, key)
-SPECIAL_SIGNALS = {"hix_wheel_up": ("mouse", "WheelUp"), "hix_wheel_down": ("mouse", "WheelDown")}
+SPECIAL_SIGNALS = {"hix_wheel_up": ("mouse", "WheelUp"), "hix_wheel_down": ("mouse", "WheelDown"),
+                   "hix_brightness_up": ("system", "BrightnessUp"), "hix_brightness_down": ("system", "BrightnessDown")}
 # InputPlumber reads a few key names differently from how it writes them
 INPUTPLUMBER_KEY_NAMES = {"KeyKpDot": "KeyKpdot"}
 
@@ -156,7 +168,7 @@ def press_for(kind: str, key: str | None) -> Press | None:
     if kind == "keyboard":
         return Press("keyboard", keys=(KEYBOARD[key],))
     if kind == "system":
-        return Press("keyboard", keys=(SYSTEM[key][1],))
+        return SHORTCUTS.get(key) or Press("keyboard", keys=(SYSTEM[key][1],))
     return (GAMEPAD if kind == "gamepad" else MOUSE)[key][1]
 
 

@@ -40,6 +40,9 @@ class Sink:
     def wheel(self, steps):
         self.log.append(("mouse", "wheel", steps))
 
+    def relay(self, code, value):
+        self.log.append(("keyboard", "relay", code, value))
+
     def relative(self, code, value):
         self.log.append(("mouse", "rel", code, value))
 
@@ -205,3 +208,42 @@ def test_a_body_button_signal_scrolls_one_notch_per_press():
     effect.special("hix_wheel_up", True)
     assert len(sink.log) == 2 and not sink.devices
 
+
+def test_buttons_inputplumber_does_not_handle_are_read_by_the_daemon():
+    FakeGrabber.made = []
+    sink = Sink()
+    effect = InputEffect(DEVICE, lambda pressed, touching: None, sink, FakeGrabber, lambda name, needs=None: FakeSource(name))
+    effect.apply(Profile(id="v", name="v", buttons={"South": B}), Settings())
+    assert not FakeGrabber.made                         # a body button of InputPlumber: nothing to grab
+    effect.apply(Profile(id="v", name="v", buttons={"VolumeUp": A}), Settings())
+    assert [g.source.name for g in FakeGrabber.made] == ["AT Translated Set 2 keyboard"]
+    assert set(sink.devices) == {"gamepad", "keyboard"}
+    handle = FakeGrabber.made[0].handle
+    for value in (1, 2, 2, 0):
+        handle(event(1, 115, value))
+    handle(event(1, 114, 1))                            # not mapped: passed on as it came
+    handle(event(1, 114, 2))
+    assert sink.log == [("gamepad", "key", SOUTH, True), ("gamepad", "key", SOUTH, False),
+                        ("keyboard", "relay", 114, 1), ("keyboard", "relay", 114, 2)]
+    effect.apply(passthrough(), Settings())
+    assert FakeGrabber.made[0].closed
+
+
+def test_brightness_is_guide_and_then_the_stick_held_with_the_input():
+    sink, waits = Sink(), []
+    emitter = Emitter(sink, sleep=waits.append)
+    emitter.press("system", "BrightnessDown")
+    emitter.release("system", "BrightnessDown")          # lifted at once: still pushed long enough
+    emitter.settle()
+    stick = ("Gamepad:Axis:LeftStick", 1)
+    assert sink.log == [("gamepad", "key", GUIDE, True), ("gamepad", "axis", stick, 1.0),
+                        ("gamepad", "axis", stick, 0), ("gamepad", "key", GUIDE, False)]
+    assert waits[:3] == [0.1, 0.08, 0.1]
+    sink.log.clear()
+    emitter.press("system", "BrightnessUp")
+    deadline = time.time() + 2
+    while len(sink.log) < 2 and time.time() < deadline:
+        time.sleep(0.01)
+    assert sink.log == [("gamepad", "key", GUIDE, True), ("gamepad", "axis", stick, -1.0)]   # held
+    emitter.release_all()                                # a profile change lets go of it
+    assert sink.log[-2:] == [("gamepad", "axis", stick, 0), ("gamepad", "key", GUIDE, False)]

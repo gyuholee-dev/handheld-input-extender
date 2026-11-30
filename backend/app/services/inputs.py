@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Touch regions and the wheel of the profile in use: grabs the real devices only when the profile needs them and sends
-what the mappings say to the virtual devices and to InputPlumber's controller. Also does the special operations that body
-buttons ask for by signal."""
+"""What the daemon reads itself: touch regions, the wheel and the buttons InputPlumber does not handle. The real devices
+are grabbed only when the profile needs them, and what the mappings say goes to the virtual devices and to InputPlumber's
+controller. Also does the special operations that body buttons ask for by signal."""
 from __future__ import annotations
 
 import json
@@ -10,7 +10,7 @@ from typing import Callable
 
 from app import outputs
 from app.devicedef import Device
-from app.schemas import Profile, Region, Settings
+from app.schemas import Output, Profile, Region, Settings
 from app.services.emitter import Emitter, devices_needed
 from app.services.grabbers import Grabber, find
 from app.services.haptics import Haptics
@@ -50,22 +50,32 @@ class InputEffect:
         regions = profile.regions if self.device.touchscreen else []
         wheel = profile.wheel if self.device.wheel else {}
         signals = sorted({s for s in (outputs.signal_of(o.type, o.key) for o in profile.buttons.values()) if s})
-        wanted = json.dumps([[r.model_dump() for r in regions], {k: v.model_dump() for k, v in wheel.items()}, signals],
+        keys: dict[str, dict[int, Output]] = {}     # device name -> key code -> output
+        for source, output in profile.buttons.items():
+            button = self.device.button(source)
+            if button and button.key:
+                keys.setdefault(button.key.device, {})[button.key.code] = output
+        wanted = json.dumps([[r.model_dump() for r in regions], {k: v.model_dump() for k, v in wheel.items()}, signals,
+                             {name: {code: o.model_dump() for code, o in mapping.items()} for name, mapping in keys.items()}],
                             sort_keys=True)
         if wanted == self.current and self.healthy():
             return
         self.close()
-        chosen = [region.output for region in regions] + list(wheel.values())
+        chosen = [region.output for region in regions] + list(wheel.values()) + [o for m in keys.values() for o in m.values()]
         specials = {name: outputs.SPECIAL_SIGNALS[name] for name in signals}
         needed = devices_needed(chosen) | {outputs.press_for(*output).device for output in specials.values()}
         if wheel:
             needed.add("mouse")   # whatever else the grabbed mouse sends goes out here
+        if keys:
+            needed.add("keyboard")   # likewise the other keys of a grabbed keyboard
         try:
             self.virtual.ensure(needed)
             if wheel:
                 self._grab_wheel(wheel)
             if regions:
                 self._grab_touch(regions)
+            for name, mapping in keys.items():
+                self._grab_keys(name, mapping)
         except OSError:
             self.close()
             raise
@@ -143,6 +153,28 @@ class InputEffect:
         self.engine = engine
         self.grabbers.append(self.grabber(source, handle, lost))
         log.info("touchscreen grabbed (%d regions)", len(regions))
+
+    def _grab_keys(self, name: str, mapping: dict[int, Output]) -> None:
+        source = self.finder(name)
+        virtual, emitter = self.virtual, self.emitter
+        held: set[int] = set()
+
+        def handle(event) -> None:
+            if event.type == outputs.EV_KEY:
+                output = mapping.get(event.code)
+                if output is None:
+                    virtual.relay(event.code, event.value)
+                elif event.value == 1:
+                    held.add(event.code)
+                    emitter.press(output.type, output.key)
+                elif event.value == 0 and event.code in held:     # 2 is the key repeating: the output stays held
+                    held.discard(event.code)
+                    emitter.release(output.type, output.key)
+            elif event.type == EV_SYN and event.code == SYN_REPORT:
+                virtual.sync("keyboard")
+
+        self.grabbers.append(self.grabber(source, handle, lambda: self.on_lost()))
+        log.info("%s grabbed (%d buttons)", name, len(mapping))
 
     def _grab_wheel(self, mapping) -> None:
         source = self.finder(self.device.wheel.source_device)

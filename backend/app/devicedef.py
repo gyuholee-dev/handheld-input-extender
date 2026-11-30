@@ -22,11 +22,19 @@ class Match(Strict):
     dmi_product_name: list[str] = Field(min_length=1)
 
 
+class KeyInput(Strict):
+    """A button InputPlumber does not handle: a key of an input device, which the daemon reads itself."""
+
+    device: str      # the device's name
+    code: int        # the Linux key code
+
+
 class Button(Strict):
-    source: str      # the InputPlumber name used in profiles
+    source: str      # the name used in profiles: the InputPlumber capability, or any name for a button with `key`
     label: str       # what is printed on the device
     original: str    # what it does when it is not mapped
     group: str       # heading under which the apps list it
+    key: KeyInput | None = None
 
 
 class Touchscreen(Strict):
