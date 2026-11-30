@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Touch regions and the wheel of the profile in use: grabs the real devices only when the profile needs them and sends
-what the mappings say to the virtual devices."""
+what the mappings say to the virtual devices and to InputPlumber's controller."""
 from __future__ import annotations
 
 import json
@@ -13,6 +13,7 @@ from app.schemas import Profile, Region, Settings
 from app.services.emitter import Emitter, devices_needed
 from app.services.grabbers import Grabber, find
 from app.services.haptics import Haptics
+from app.services.inputplumber import PadEvents
 from app.services.touch import SlotTracker, TouchEngine, side_of
 from app.services.virtualdev import REL_HWHEEL, VirtualDevices
 from app.services.wheel import Wheel
@@ -29,7 +30,7 @@ class InputEffect:
                  virtual: VirtualDevices | None = None, grabber=Grabber, finder=find, haptics: Haptics | None = None):
         self.device = device
         self.on_touch = on_touch
-        self.virtual = virtual or VirtualDevices()
+        self.virtual = virtual or VirtualDevices(PadEvents(device.composite))
         self.emitter = Emitter(self.virtual)
         self.grabber, self.finder = grabber, finder
         self.haptics = haptics or (Haptics(device.haptics.device, device.haptics.left_right) if device.haptics else None)

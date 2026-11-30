@@ -9,18 +9,19 @@ interface Props {
   title: string;
   value: Output | undefined;
   allowOriginal?: boolean;
+  forButton?: boolean;
   disabled?: boolean;
   onChange: (output: Output | undefined) => void;
 }
 
-export function OutputButton({ title, value, allowOriginal = true, disabled, onChange }: Props) {
+export function OutputButton({ title, value, allowOriginal = true, forButton = false, disabled, onChange }: Props) {
   const catalog = useAppStore((s) => s.info!.outputs);
   const open = useDialogStore((s) => s.open);
   return (
     <button
       className={value ? 'output output--set' : 'output'}
       disabled={disabled}
-      onClick={() => open({ kind: 'output', title, current: value, allowOriginal, done: onChange })}
+      onClick={() => open({ kind: 'output', title, current: value, allowOriginal, forButton, done: onChange })}
     >
       {outputLabel(value, catalog)}
     </button>

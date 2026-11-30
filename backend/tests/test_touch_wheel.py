@@ -7,12 +7,16 @@ from app.devicedef import find_device
 from app.schemas import Output, Profile, Region, Settings, passthrough
 from app.services.emitter import Emitter
 from app.services.haptics import motors
+from app.services.inputplumber import PadEvents
 from app.services.inputs import InputEffect
 from app.services.touch import SlotTracker, TouchEngine, side_of, to_screen
+from app.services.virtualdev import VirtualDevices
 from app.services.wheel import Wheel
 
 DEVICE = find_device(config.REPOSITORY_ROOT / "devices", "83N0")
 A, B = Output(type="gamepad", key="A"), Output(type="gamepad", key="B")
+SOUTH, EAST, GUIDE, QUICK = (f"Gamepad:Button:{name}" for name in ("South", "East", "Guide", "QuickAccess"))
+LEFT_X = ("Gamepad:Axis:LeftStick", 0)
 
 
 def region(name, x, w=0.25, output=A):
@@ -81,17 +85,43 @@ def test_shared_keys_stay_down_until_everyone_lets_go():
     sink = Sink()
     emitter = Emitter(sink, sleep=lambda s: None)
     emitter.press("gamepad", "GUIDE")
-    emitter.press("gamepad", "QUICK")      # Guide + A: Guide is already down
-    emitter.release("gamepad", "QUICK")
-    assert ("gamepad", "key", outputs.BTN_MODE, False) not in sink.log
+    emitter.press("gamepad", "GUIDE")
     emitter.release("gamepad", "GUIDE")
-    assert sink.log[-1] == ("gamepad", "key", outputs.BTN_MODE, False)
+    assert sink.log == [("gamepad", "key", GUIDE, True)]
+    emitter.release("gamepad", "GUIDE")
+    assert sink.log[-1] == ("gamepad", "key", GUIDE, False)
     emitter.press("gamepad", "LS_LEFT")
     emitter.press("gamepad", "LS_RIGHT")
     emitter.release("gamepad", "LS_RIGHT")
-    assert sink.log[-1] == ("gamepad", "axis", outputs.ABS_X, outputs.STICK_MIN)
+    assert sink.log[-1] == ("gamepad", "axis", LEFT_X, -1.0)
     emitter.release_all()
-    assert sink.log[-1] == ("gamepad", "axis", outputs.ABS_X, 0)
+    assert sink.log[-1] == ("gamepad", "axis", LEFT_X, 0)
+
+
+def test_a_light_tap_still_runs_the_whole_quick_menu_press():
+    sink, waits = Sink(), []
+    emitter = Emitter(sink, sleep=waits.append)
+    emitter.press("gamepad", "QUICK")
+    emitter.release("gamepad", "QUICK")    # lifted at once
+    emitter.settle()
+    assert [(entry[2], entry[3]) for entry in sink.log] == [(QUICK, True), (QUICK, False)]
+    assert waits[0] == 0.1                 # held long enough to be seen
+
+
+def test_game_pad_outputs_become_events_of_the_controller():
+    sent = []
+    devices = VirtualDevices(PadEvents("pad", lambda capability, value: sent.append((capability, value))))
+    emitter = Emitter(devices, sleep=lambda s: None)
+    devices.ensure({"gamepad"})
+    assert not devices.devices             # no virtual game pad is made
+    for key in ("L4", "LT", "LS_UP", "LS_LEFT"):
+        emitter.press("gamepad", key)
+    assert sent == [("Gamepad:Button:LeftPaddle1", True), ("Gamepad:Trigger:LeftTrigger", 1.0),
+                    ("Gamepad:Axis:LeftStick", [0.0, -1.0]), ("Gamepad:Axis:LeftStick", [-1.0, -1.0])]
+    sent.clear()
+    emitter.release_all()
+    assert ("Gamepad:Button:LeftPaddle1", False) in sent and ("Gamepad:Trigger:LeftTrigger", 0.0) in sent
+    assert sent[-1] == ("Gamepad:Axis:LeftStick", [0.0, 0.0]) and type(sent[-1][1][0]) is float
 
 
 def test_every_notch_is_sent_and_unmapped_directions_pass():
@@ -104,7 +134,7 @@ def test_every_notch_is_sent_and_unmapped_directions_pass():
     assert [entry[3] for entry in sink.log] == [True, False] * 3
     assert wheel.click(True)
     wheel.close()                          # a held click is let go
-    assert sink.log[-1] == ("gamepad", "key", outputs.BTN_B, False)
+    assert sink.log[-1] == ("gamepad", "key", EAST, False)
 
 
 class FakeSource:
@@ -144,11 +174,11 @@ def test_devices_are_grabbed_only_when_needed_and_released_on_change():
     handle = FakeGrabber.made[0].handle
     for item in (event(3, 47, 0), event(3, 57, 1), event(3, 53, 100), event(3, 54, 100), event(0, 0)):
         handle(item)
-    assert sink.log[-1] == ("gamepad", "key", outputs.BTN_A, True) and seen[-1] == ["a"] and haptics.clicks == [("mid", "left")]
+    assert sink.log[-1] == ("gamepad", "key", SOUTH, True) and seen[-1] == ["a"] and haptics.clicks == [("mid", "left")]
 
     wheel_profile = Profile(id="w", name="w", wheel={"up": A})
     effect.apply(wheel_profile, Settings())
-    assert ("gamepad", "key", outputs.BTN_A, False) in sink.log and FakeGrabber.made[0].closed
+    assert ("gamepad", "key", SOUTH, False) in sink.log and FakeGrabber.made[0].closed
     assert set(sink.devices) == {"gamepad", "mouse"}
     handle = FakeGrabber.made[1].handle
     handle(event(1, outputs.BTN_LEFT, 1))      # a button remapped to the mouse arrives here and goes on

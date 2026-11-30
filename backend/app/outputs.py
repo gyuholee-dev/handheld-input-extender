@@ -2,7 +2,8 @@
 """The outputs an input can be mapped to, and how each is spelled for the two ways of sending it:
 
   InputPlumber profile   for body buttons (InputPlumber does the remapping)
-  Linux event codes      for touch regions and the wheel (the daemon's own virtual devices send them)
+  Press                  for touch regions and the wheel, sent by the daemon: game pad outputs as events put into
+                         InputPlumber's own controller, keyboard and mouse outputs through the daemon's virtual devices
 
 Codes are plain numbers so that this module imports on a machine without python-evdev.
 """
@@ -15,13 +16,6 @@ EV_KEY = 1
 EV_REL = 2
 EV_ABS = 3
 
-# virtual Xbox One Elite 2 pad
-BTN_A, BTN_B, BTN_X, BTN_Y = 304, 305, 307, 308
-BTN_TL, BTN_TR, BTN_SELECT, BTN_START, BTN_MODE, BTN_THUMBL, BTN_THUMBR = 310, 311, 314, 315, 316, 317, 318
-BTN_GRIPL, BTN_GRIPR, BTN_GRIPL2, BTN_GRIPR2 = 548, 549, 550, 551
-ABS_X, ABS_Y, ABS_Z, ABS_RX, ABS_RY, ABS_RZ, ABS_HAT0X, ABS_HAT0Y = 0, 1, 2, 3, 4, 5, 16, 17
-STICK_MAX, STICK_MIN, TRIGGER_MAX = 32767, -32768, 1023
-
 # virtual mouse
 BTN_LEFT, BTN_RIGHT, BTN_MIDDLE, BTN_SIDE, BTN_EXTRA = 272, 273, 274, 275, 276
 REL_X, REL_Y, REL_WHEEL = 0, 1, 8
@@ -29,62 +23,69 @@ REL_X, REL_Y, REL_WHEEL = 0, 1, 8
 
 @dataclass(frozen=True)
 class Press:
-    """What a virtual device does for one output: keys held down, axes pushed to a value, or one wheel step."""
+    """What the daemon does for one output: keys held down, axes pushed to a value, or one wheel step.
+
+    The codes of the game pad are InputPlumber's capability names, those of keyboard and mouse Linux event codes. A game pad
+    axis is (capability, None) for a trigger and (capability, 0 for x or 1 for y) for a stick; up and left are negative.
+    """
 
     device: str                                  # "gamepad" | "keyboard" | "mouse"
-    keys: tuple[int, ...] = ()                   # pressed in order, released in reverse order
-    axes: tuple[tuple[int, int], ...] = ()       # (axis, value while pressed); released = 0
+    keys: tuple[int | str, ...] = ()             # pressed in order, released in reverse order
+    axes: tuple[tuple, ...] = ()                 # (axis, value while pressed); released = 0
     wheel: int = 0                               # +1 up, -1 down; sent once on press
-
-
-def _pad(*keys: int) -> Press:
-    return Press("gamepad", keys=keys)
-
-
-def _axis(axis: int, value: int) -> Press:
-    return Press("gamepad", axes=((axis, value),))
+    once: bool = False                           # a special action: the whole sequence runs once, however long the input is held
 
 
 def _ip_button(name: str) -> dict[str, Any]:
     return {"gamepad": {"button": name}}
 
 
-def _ip_stick(stick: str, direction: str) -> dict[str, Any]:
-    return {"gamepad": {"axis": {"name": stick, "direction": direction}}}
+def _button(label: str, name: str, once: bool = False) -> tuple[str, Press, dict[str, Any]]:
+    return label, Press("gamepad", keys=(f"Gamepad:Button:{name}",), once=once), _ip_button(name)
+
+
+def _trigger(label: str, name: str) -> tuple[str, Press, dict[str, Any]]:
+    return label, Press("gamepad", axes=(((f"Gamepad:Trigger:{name}", None), 1.0),)), _ip_button(name)
+
+
+def _stick(label: str, stick: str, direction: str) -> tuple[str, Press, dict[str, Any]]:
+    axis, value = {"up": (1, -1.0), "down": (1, 1.0), "left": (0, -1.0), "right": (0, 1.0)}[direction]
+    press = Press("gamepad", axes=(((f"Gamepad:Axis:{stick}", axis), value),))
+    return label, press, {"gamepad": {"axis": {"name": stick, "direction": direction}}}
 
 
 # id -> (label, Press, InputPlumber target event)
 GAMEPAD: dict[str, tuple[str, Press, dict[str, Any]]] = {
-    "A": ("A", _pad(BTN_A), _ip_button("South")),
-    "B": ("B", _pad(BTN_B), _ip_button("East")),
-    "X": ("X", _pad(BTN_X), _ip_button("North")),   # InputPlumber's North is X and West is Y (checked on the device)
-    "Y": ("Y", _pad(BTN_Y), _ip_button("West")),
-    "LB": ("LB", _pad(BTN_TL), _ip_button("LeftBumper")),
-    "RB": ("RB", _pad(BTN_TR), _ip_button("RightBumper")),
-    "LT": ("LT", _axis(ABS_Z, TRIGGER_MAX), _ip_button("LeftTrigger")),
-    "RT": ("RT", _axis(ABS_RZ, TRIGGER_MAX), _ip_button("RightTrigger")),
-    "VIEW": ("View", _pad(BTN_SELECT), _ip_button("Select")),
-    "MENU": ("Menu", _pad(BTN_START), _ip_button("Start")),
-    "GUIDE": ("Guide", _pad(BTN_MODE), _ip_button("Guide")),
-    "QUICK": ("퀵메뉴", _pad(BTN_MODE, BTN_A), _ip_button("QuickAccess")),
-    "L3": ("L3", _pad(BTN_THUMBL), _ip_button("LeftStick")),
-    "R3": ("R3", _pad(BTN_THUMBR), _ip_button("RightStick")),
-    "DPAD_UP": ("십자키 ↑", _axis(ABS_HAT0Y, -1), _ip_button("DPadUp")),
-    "DPAD_DOWN": ("십자키 ↓", _axis(ABS_HAT0Y, 1), _ip_button("DPadDown")),
-    "DPAD_LEFT": ("십자키 ←", _axis(ABS_HAT0X, -1), _ip_button("DPadLeft")),
-    "DPAD_RIGHT": ("십자키 →", _axis(ABS_HAT0X, 1), _ip_button("DPadRight")),
-    "LS_UP": ("왼스틱 ↑", _axis(ABS_Y, STICK_MIN), _ip_stick("LeftStick", "up")),
-    "LS_DOWN": ("왼스틱 ↓", _axis(ABS_Y, STICK_MAX), _ip_stick("LeftStick", "down")),
-    "LS_LEFT": ("왼스틱 ←", _axis(ABS_X, STICK_MIN), _ip_stick("LeftStick", "left")),
-    "LS_RIGHT": ("왼스틱 →", _axis(ABS_X, STICK_MAX), _ip_stick("LeftStick", "right")),
-    "RS_UP": ("오른스틱 ↑", _axis(ABS_RY, STICK_MIN), _ip_stick("RightStick", "up")),
-    "RS_DOWN": ("오른스틱 ↓", _axis(ABS_RY, STICK_MAX), _ip_stick("RightStick", "down")),
-    "RS_LEFT": ("오른스틱 ←", _axis(ABS_RX, STICK_MIN), _ip_stick("RightStick", "left")),
-    "RS_RIGHT": ("오른스틱 →", _axis(ABS_RX, STICK_MAX), _ip_stick("RightStick", "right")),
-    "L4": ("L4", _pad(BTN_GRIPL), _ip_button("LeftPaddle1")),
-    "R4": ("R4", _pad(BTN_GRIPR), _ip_button("RightPaddle1")),
-    "L5": ("L5", _pad(BTN_GRIPL2), _ip_button("LeftPaddle2")),
-    "R5": ("R5", _pad(BTN_GRIPR2), _ip_button("RightPaddle2")),
+    "A": _button("A", "South"),
+    "B": _button("B", "East"),
+    "X": _button("X", "North"),   # InputPlumber's North is X and West is Y (checked on the device)
+    "Y": _button("Y", "West"),
+    "LB": _button("LB", "LeftBumper"),
+    "RB": _button("RB", "RightBumper"),
+    "LT": _trigger("LT", "LeftTrigger"),
+    "RT": _trigger("RT", "RightTrigger"),
+    "VIEW": _button("View", "Select"),
+    "MENU": _button("Menu", "Start"),
+    "GUIDE": _button("Guide", "Guide"),
+    "QUICK": _button("퀵메뉴", "QuickAccess", once=True),
+    "L3": _button("L3", "LeftStick"),
+    "R3": _button("R3", "RightStick"),
+    "DPAD_UP": _button("십자키 ↑", "DPadUp"),
+    "DPAD_DOWN": _button("십자키 ↓", "DPadDown"),
+    "DPAD_LEFT": _button("십자키 ←", "DPadLeft"),
+    "DPAD_RIGHT": _button("십자키 →", "DPadRight"),
+    "LS_UP": _stick("왼스틱 ↑", "LeftStick", "up"),
+    "LS_DOWN": _stick("왼스틱 ↓", "LeftStick", "down"),
+    "LS_LEFT": _stick("왼스틱 ←", "LeftStick", "left"),
+    "LS_RIGHT": _stick("왼스틱 →", "LeftStick", "right"),
+    "RS_UP": _stick("오른스틱 ↑", "RightStick", "up"),
+    "RS_DOWN": _stick("오른스틱 ↓", "RightStick", "down"),
+    "RS_LEFT": _stick("오른스틱 ←", "RightStick", "left"),
+    "RS_RIGHT": _stick("오른스틱 →", "RightStick", "right"),
+    "L4": _button("L4", "LeftPaddle1"),
+    "R4": _button("R4", "RightPaddle1"),
+    "L5": _button("L5", "LeftPaddle2"),
+    "R5": _button("R5", "RightPaddle2"),
 }
 
 # InputPlumber key name -> Linux key code. Media, volume, brightness and power keys are left out on purpose.
@@ -107,30 +108,49 @@ KEYBOARD: dict[str, int] = {
 }
 
 # id -> (label, Press, InputPlumber target event)
+# InputPlumber's Extra1 is BTN_EXTRA and Extra2 is BTN_SIDE (checked on the device): both ways send the same button.
 MOUSE: dict[str, tuple[str, Press, dict[str, Any]]] = {
     "Left": ("왼쪽 클릭", Press("mouse", keys=(BTN_LEFT,)), {"mouse": {"button": "Left"}}),
     "Right": ("오른쪽 클릭", Press("mouse", keys=(BTN_RIGHT,)), {"mouse": {"button": "Right"}}),
     "Middle": ("가운데 클릭", Press("mouse", keys=(BTN_MIDDLE,)), {"mouse": {"button": "Middle"}}),
-    "Extra1": ("사이드 1", Press("mouse", keys=(BTN_SIDE,)), {"mouse": {"button": "Extra1"}}),
-    "Extra2": ("사이드 2", Press("mouse", keys=(BTN_EXTRA,)), {"mouse": {"button": "Extra2"}}),
+    "Extra1": ("사이드 1", Press("mouse", keys=(BTN_EXTRA,)), {"mouse": {"button": "Extra1"}}),
+    "Extra2": ("사이드 2", Press("mouse", keys=(BTN_SIDE,)), {"mouse": {"button": "Extra2"}}),
     "WheelUp": ("휠 ↑", Press("mouse", wheel=1), {"mouse": {"button": "WheelUp"}}),
     "WheelDown": ("휠 ↓", Press("mouse", wheel=-1), {"mouse": {"button": "WheelDown"}}),
 }
 
 
+# volume and brightness: keys the system itself acts on. id -> (label, Linux key code, InputPlumber key name)
+SYSTEM: dict[str, tuple[str, int, str]] = {
+    "VolumeUp": ("볼륨 ↑", 115, "KeyVolumeUp"),
+    "VolumeDown": ("볼륨 ↓", 114, "KeyVolumeDown"),
+    "BrightnessUp": ("밝기 ↑", 225, "KeyBrightnessUp"),
+    "BrightnessDown": ("밝기 ↓", 224, "KeyBrightnessDown"),
+}
+
+
+# Body buttons are remapped by InputPlumber, whose mouse drops the wheel (checked on the device): only touch regions and the
+# wheel, which the daemon sends itself, can have these.
+NOT_FOR_BUTTONS = {("mouse", "WheelUp"), ("mouse", "WheelDown")}
+# InputPlumber reads a few key names differently from how it writes them
+INPUTPLUMBER_KEY_NAMES = {"KeyKpDot": "KeyKpdot"}
+
+
 def is_known(kind: str, key: str | None) -> bool:
     if kind == "none":
         return key is None
-    table = {"gamepad": GAMEPAD, "keyboard": KEYBOARD, "mouse": MOUSE}.get(kind)
+    table = {"gamepad": GAMEPAD, "keyboard": KEYBOARD, "mouse": MOUSE, "system": SYSTEM}.get(kind)
     return table is not None and key in table
 
 
 def press_for(kind: str, key: str | None) -> Press | None:
-    """What the daemon's virtual devices do for this output; None for "none"."""
+    """What the daemon sends for this output; None for "none"."""
     if kind == "none":
         return None
     if kind == "keyboard":
         return Press("keyboard", keys=(KEYBOARD[key],))
+    if kind == "system":
+        return Press("keyboard", keys=(SYSTEM[key][1],))
     return (GAMEPAD if kind == "gamepad" else MOUSE)[key][1]
 
 
@@ -139,14 +159,17 @@ def inputplumber_targets(kind: str, key: str | None) -> list[dict[str, Any]]:
     if kind == "none":
         return []
     if kind == "keyboard":
-        return [{"keyboard": key}]
+        return [{"keyboard": INPUTPLUMBER_KEY_NAMES.get(key, key)}]
+    if kind == "system":
+        return [{"keyboard": SYSTEM[key][2]}]
     return [(GAMEPAD if kind == "gamepad" else MOUSE)[key][2]]
 
 
-def catalog() -> dict[str, list[dict[str, str]]]:
-    """For the clients' pickers."""
+def catalog() -> dict[str, list[dict[str, Any]]]:
+    """For the clients' pickers. `touch_only` outputs are not offered for body buttons."""
     return {
         "gamepad": [{"key": key, "label": value[0]} for key, value in GAMEPAD.items()],
         "keyboard": [{"key": key, "label": key.removeprefix("Key")} for key in KEYBOARD],
-        "mouse": [{"key": key, "label": value[0]} for key, value in MOUSE.items()],
+        "mouse": [{"key": key, "label": value[0], "touch_only": ("mouse", key) in NOT_FOR_BUTTONS} for key, value in MOUSE.items()],
+        "system": [{"key": key, "label": value[0]} for key, value in SYSTEM.items()],
     }

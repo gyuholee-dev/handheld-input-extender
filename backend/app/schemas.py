@@ -19,7 +19,7 @@ class Strict(BaseModel):
 
 
 class Output(Strict):
-    type: Literal["gamepad", "keyboard", "mouse", "none"]
+    type: Literal["gamepad", "keyboard", "mouse", "system", "none"]
     key: str | None = None
 
     @model_validator(mode="after")
@@ -66,6 +66,13 @@ class ProfileBody(Strict):
     wheel: dict[Literal["up", "down", "click"], Output] = Field(default_factory=dict)
     regions: list[Region] = Field(default_factory=list)
     overlay: OverlayLook = Field(default_factory=OverlayLook)
+
+    @model_validator(mode="after")
+    def buttons_can_send(self) -> "ProfileBody":
+        for source, output in self.buttons.items():
+            if (output.type, output.key) in outputs.NOT_FOR_BUTTONS:
+                raise ValueError(f"button {source} cannot send {output.type}/{output.key}")
+        return self
 
     @model_validator(mode="after")
     def regions_apart(self) -> "ProfileBody":

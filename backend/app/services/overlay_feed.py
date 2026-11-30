@@ -25,6 +25,8 @@ def label_of(output: Output) -> str:
         return ""
     if output.type == "keyboard":
         return output.key.removeprefix("Key")
+    if output.type == "system":
+        return outputs.SYSTEM[output.key][0]
     return (outputs.GAMEPAD if output.type == "gamepad" else outputs.MOUSE)[output.key][0]
 
 

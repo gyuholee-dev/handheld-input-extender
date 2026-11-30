@@ -5,19 +5,20 @@ import type { Catalog, Output } from '@/api/types';
 import { keyFromCode } from '@/lib/keys';
 import { t } from '@/locales';
 
-type Kind = 'gamepad' | 'keyboard' | 'mouse';
-const KINDS: Kind[] = ['gamepad', 'keyboard', 'mouse'];
+type Kind = 'gamepad' | 'keyboard' | 'mouse' | 'system';
+const KINDS: Kind[] = ['gamepad', 'keyboard', 'mouse', 'system'];
 
 interface Props {
   title: string;
   catalog: Catalog;
   current: Output | undefined;
   allowOriginal: boolean;
+  forButton: boolean;
   pick: (output: Output | undefined) => void;
   cancel: () => void;
 }
 
-export function OutputPicker({ title, catalog, current, allowOriginal, pick, cancel }: Props) {
+export function OutputPicker({ title, catalog, current, allowOriginal, forButton, pick, cancel }: Props) {
   const [kind, setKind] = useState<Kind>(current && current.type !== 'none' ? current.type : 'gamepad');
   const [capturing, setCapturing] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -61,7 +62,7 @@ export function OutputPicker({ title, catalog, current, allowOriginal, pick, can
         </div>
       )}
       <div className={`picker__grid picker__grid--${kind}`}>
-        {catalog[kind].map((entry) => (
+        {catalog[kind].filter((entry) => !(forButton && entry.touch_only)).map((entry) => (
           <button key={entry.key} className={is(kind, entry.key) ? 'primary' : undefined} onClick={() => pick({ type: kind, key: entry.key })}>
             {entry.label}
           </button>

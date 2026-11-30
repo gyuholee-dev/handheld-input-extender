@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Runs the touch and wheel handling on Linux against made-up input devices and reads what comes out of the virtual ones.
 The real touchscreen, wheel and motors are not touched, and the outputs are grabbed so that nothing else receives them.
+Game pad outputs are only recorded here: nothing is put into the body controller.
 
     sudo /opt/handheld-input-extender-dev/venv/bin/python scripts/device-check-inputs.py
 """
@@ -19,9 +20,11 @@ from evdev import AbsInfo, InputDevice, UInput, ecodes as e, list_devices  # noq
 from app.devicedef import find_device, read_product_name  # noqa: E402
 from app.schemas import Output, Profile, Region, Settings, passthrough  # noqa: E402
 from app.services import virtualdev  # noqa: E402
+from app.services.inputplumber import PadEvents  # noqa: E402
 from app.services.inputs import InputEffect  # noqa: E402
 
 failures: list[str] = []
+SOUTH = "Gamepad:Button:South"
 
 
 def check(name: str, got, expected) -> None:
@@ -78,43 +81,50 @@ def main() -> None:
     def region(name, x, kind, key):
         return Region(id=name, x=x, y=0, w=0.25, h=1, output=Output(type=kind, key=key))
 
-    effect = InputEffect(fake)
+    sent: list = []
+
+    def pad_events(seconds: float = 0.4) -> list:
+        time.sleep(seconds)
+        found = list(sent)
+        sent.clear()
+        return found
+
+    effect = InputEffect(fake, virtual=virtualdev.VirtualDevices(PadEvents(fake.composite, lambda c, v: sent.append((c, v)))))
     profile = Profile(id="check", name="check",
                       regions=[region("a", 0, "gamepad", "A"), region("k", 0.25, "keyboard", "KeyA"),
                                region("p", 0.5, "gamepad", "L4"), region("q", 0.75, "gamepad", "QUICK")],
                       wheel={"up": Output(type="gamepad", key="DPAD_UP"), "click": Output(type="keyboard", key="KeyEsc")})
     try:
         effect.apply(profile, Settings())
-        pad, keyboard, out_mouse = (open_by_name(n) for n in (virtualdev.PAD_NAME, virtualdev.KEYBOARD_NAME, virtualdev.MOUSE_NAME))
-        for device in (pad, keyboard, out_mouse):
+        keyboard, out_mouse = (open_by_name(n) for n in (virtualdev.KEYBOARD_NAME, virtualdev.MOUSE_NAME))
+        for device in (keyboard, out_mouse):
             device.grab()
-        check("virtual pad identity", (pad.info.vendor, pad.info.product), (0x045E, 0x0B00))
-        check("virtual pad has the back buttons", {548, 549, 550, 551} <= set(pad.capabilities()[e.EV_KEY]), True)
+        check("no virtual game pad", [n for n in (InputDevice(p).name for p in list_devices()) if "Elite" in n], [])
 
         finger(0, 0.1, 0.5)
         finger(1, 0.35, 0.5)
-        check("touch -> pad A", drain(pad), [(e.EV_KEY, e.BTN_A, 1)])
+        check("touch -> pad A", pad_events(), [(SOUTH, True)])
         check("second finger -> keyboard A", drain(keyboard, 0.1), [(e.EV_KEY, e.KEY_A, 1)])
         lift(0)
         lift(1)
-        check("lift releases pad A", drain(pad), [(e.EV_KEY, e.BTN_A, 0)])
+        check("lift releases pad A", pad_events(), [(SOUTH, False)])
         check("lift releases keyboard A", drain(keyboard, 0.1), [(e.EV_KEY, e.KEY_A, 0)])
         finger(0, 0.6, 0.5)
-        check("L4 region -> BTN_GRIPL", drain(pad), [(e.EV_KEY, 548, 1)])
+        check("L4 region -> left paddle 1", pad_events(), [("Gamepad:Button:LeftPaddle1", True)])
         lift(0)
-        drain(pad)
+        pad_events()
         finger(0, 0.9, 0.5)
-        check("quick menu: Guide then A", drain(pad), [(e.EV_KEY, e.BTN_MODE, 1), (e.EV_KEY, e.BTN_A, 1)])
-        lift(0)
-        check("quick menu released", drain(pad), [(e.EV_KEY, e.BTN_A, 0), (e.EV_KEY, e.BTN_MODE, 0)])
+        lift(0)       # a light tap: the sequence runs whole all the same
+        check("quick menu: pressed, then released", pad_events(0.6),
+              [("Gamepad:Button:QuickAccess", True), ("Gamepad:Button:QuickAccess", False)])
 
         up = real.wheel.up_value
         mouse.write(e.EV_REL, e.REL_WHEEL, up)
         mouse.syn()
         mouse.write(e.EV_REL, e.REL_WHEEL, up)
         mouse.syn()
-        check("two notches up -> two presses", drain(pad, 0.6),
-              [(e.EV_ABS, e.ABS_HAT0Y, -1), (e.EV_ABS, e.ABS_HAT0Y, 0)] * 2)
+        check("two notches up -> two presses", pad_events(0.6),
+              [("Gamepad:Button:DPadUp", True), ("Gamepad:Button:DPadUp", False)] * 2)
         mouse.write(e.EV_REL, e.REL_WHEEL, -up)
         mouse.write(e.EV_KEY, e.BTN_LEFT, 1)
         mouse.write(e.EV_REL, e.REL_X, 5)
@@ -125,10 +135,10 @@ def main() -> None:
         check("wheel click -> Esc held", drain(keyboard), [(e.EV_KEY, e.KEY_ESC, 1)])
 
         finger(0, 0.1, 0.5)
-        drain(pad)
+        pad_events()
         effect.apply(passthrough(), Settings())
         names = [InputDevice(path).name for path in list_devices()]
-        check("passthrough removes the virtual devices", [n for n in names if n in (virtualdev.PAD_NAME, virtualdev.KEYBOARD_NAME, virtualdev.MOUSE_NAME)], [])
+        check("passthrough removes the virtual devices", [n for n in names if n in (virtualdev.KEYBOARD_NAME, virtualdev.MOUSE_NAME)], [])
         probe = open_by_name("HIX Fake Touch")
         probe.grab()          # works only when the daemon let go of it
         probe.ungrab()

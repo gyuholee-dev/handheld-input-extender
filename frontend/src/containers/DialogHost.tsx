@@ -46,7 +46,7 @@ export function DialogHost() {
   const pick = (output: Output | undefined) => { close(); dialog.done(output); };
   return (
     <Dialog onClose={close} wide>
-      <OutputPicker title={dialog.title} catalog={info!.outputs} current={dialog.current} allowOriginal={dialog.allowOriginal} pick={pick} cancel={close} />
+      <OutputPicker title={dialog.title} catalog={info!.outputs} current={dialog.current} allowOriginal={dialog.allowOriginal} forButton={dialog.forButton} pick={pick} cancel={close} />
     </Dialog>
   );
 }

@@ -44,6 +44,8 @@
 - The original behaviour of the buttons is `/usr/share/inputplumber/profiles/default.yaml`: generated profiles start from it.
 - Game mode runs a process named `gamescope-wl`. Steam's X display is `:0` (`:1` is the games' display).
 - InputPlumber's `North` is the X button and `West` the Y button, as a source and as a target.
+- InputPlumber cannot send the mouse wheel (body buttons do not offer it) and reads the keypad dot only as `KeyKpdot`. Its `Extra1` is BTN_EXTRA and `Extra2` BTN_SIDE.
 - Remapping a trigger's button leaves its analog value: the profile also maps the `trigger` event to nothing.
+- Game pad outputs of touch and wheel go through the composite device's `SendEvent` (`Gamepad:Button:*` bool, `Gamepad:Trigger:*` double, `Gamepad:Axis:*` [x, y] with up negative). They bypass the loaded profile. Do not make a virtual game pad: Steam gives a second controller its own layout, which breaks games with an official Steam Input layout.
 - Confirmed by a person: back buttons, touch regions and overlay (display `:0`), vibration, wheel direction.
 - Still to confirm by a person: game detection with a game running.
