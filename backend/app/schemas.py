@@ -68,13 +68,6 @@ class ProfileBody(Strict):
     overlay: OverlayLook = Field(default_factory=OverlayLook)
 
     @model_validator(mode="after")
-    def buttons_can_send(self) -> "ProfileBody":
-        for source, output in self.buttons.items():
-            if (output.type, output.key) in outputs.NOT_FOR_BUTTONS:
-                raise ValueError(f"button {source} cannot send {output.type}/{output.key}")
-        return self
-
-    @model_validator(mode="after")
     def regions_apart(self) -> "ProfileBody":
         seen: list[Region] = []
         for region in self.regions:

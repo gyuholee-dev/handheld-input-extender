@@ -74,7 +74,12 @@ class Watchers:
             else:
                 runner.trigger()      # an input device appeared or went
 
-        def heard(kind: str, name: str | None) -> None:
+        def heard(kind: str, name) -> None:
+            if kind == "input":       # a button, not a change: nothing to look at again
+                for effect in effects:
+                    if isinstance(effect, InputEffect):
+                        effect.special(*name)
+                return
             if any([effect.heard(kind, name) for effect in effects if hasattr(effect, "heard")]) or kind != "profile":
                 runner.trigger()
 

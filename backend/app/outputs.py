@@ -129,9 +129,10 @@ SYSTEM: dict[str, tuple[str, int, str]] = {
 }
 
 
-# Body buttons are remapped by InputPlumber, whose mouse drops the wheel (checked on the device): only touch regions and the
-# wheel, which the daemon sends itself, can have these.
-NOT_FOR_BUTTONS = {("mouse", "WheelUp"), ("mouse", "WheelDown")}
+# Special operations: InputPlumber cannot do these itself (its mouse drops the wheel button, and its wheel axis scrolls
+# sideways too and twice a press; checked on the device). A body button then sends a signal of this name, and the daemon
+# does the operation. signal name -> (output type, key)
+SPECIAL_SIGNALS = {"hix_wheel_up": ("mouse", "WheelUp"), "hix_wheel_down": ("mouse", "WheelDown")}
 # InputPlumber reads a few key names differently from how it writes them
 INPUTPLUMBER_KEY_NAMES = {"KeyKpDot": "KeyKpdot"}
 
@@ -141,6 +142,11 @@ def is_known(kind: str, key: str | None) -> bool:
         return key is None
     table = {"gamepad": GAMEPAD, "keyboard": KEYBOARD, "mouse": MOUSE, "system": SYSTEM}.get(kind)
     return table is not None and key in table
+
+
+def signal_of(kind: str, key: str | None) -> str | None:
+    """The signal a body button sends for this output, when the daemon has to do it."""
+    return next((name for name, output in SPECIAL_SIGNALS.items() if output == (kind, key)), None)
 
 
 def press_for(kind: str, key: str | None) -> Press | None:
@@ -158,6 +164,9 @@ def inputplumber_targets(kind: str, key: str | None) -> list[dict[str, Any]]:
     """The target_events of an InputPlumber mapping for this output; an empty list switches the input off."""
     if kind == "none":
         return []
+    signal = signal_of(kind, key)
+    if signal:
+        return [{"dbus": signal}]
     if kind == "keyboard":
         return [{"keyboard": INPUTPLUMBER_KEY_NAMES.get(key, key)}]
     if kind == "system":
@@ -166,10 +175,10 @@ def inputplumber_targets(kind: str, key: str | None) -> list[dict[str, Any]]:
 
 
 def catalog() -> dict[str, list[dict[str, Any]]]:
-    """For the clients' pickers. `touch_only` outputs are not offered for body buttons."""
+    """For the clients' pickers."""
     return {
         "gamepad": [{"key": key, "label": value[0]} for key, value in GAMEPAD.items()],
         "keyboard": [{"key": key, "label": key.removeprefix("Key")} for key in KEYBOARD],
-        "mouse": [{"key": key, "label": value[0], "touch_only": ("mouse", key) in NOT_FOR_BUTTONS} for key, value in MOUSE.items()],
+        "mouse": [{"key": key, "label": value[0]} for key, value in MOUSE.items()],
         "system": [{"key": key, "label": value[0]} for key, value in SYSTEM.items()],
     }

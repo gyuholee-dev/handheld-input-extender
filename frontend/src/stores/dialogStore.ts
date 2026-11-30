@@ -5,7 +5,7 @@ import type { Output } from '@/api/types';
 export type Dialog =
   | { kind: 'confirm'; text: string; done: (ok: boolean) => void }
   | { kind: 'info' }
-  | { kind: 'output'; title: string; current: Output | undefined; allowOriginal: boolean; forButton: boolean; done: (output: Output | undefined) => void };
+  | { kind: 'output'; title: string; current: Output | undefined; allowOriginal: boolean; done: (output: Output | undefined) => void };
 
 interface DialogState {
   dialog: Dialog | null;

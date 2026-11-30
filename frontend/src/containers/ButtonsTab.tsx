@@ -30,7 +30,6 @@ export function ButtonsTab() {
                     <button className="reset" onClick={() => edit((d) => { delete d.buttons[button.source]; })}>{t.buttons.reset}</button>
                   )}
                   <OutputButton
-                    forButton
                     title={button.label}
                     value={value}
                     onChange={(output) => edit((d) => {

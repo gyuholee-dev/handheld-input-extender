@@ -10,6 +10,12 @@
 
 - No periodic watchers. React to events (DBus signals, inotify, pidfd, server-sent events, Steam's notifications). Timers only for animation, a one-off delay, or retrying while something is failing or disconnected.
 
+## Design
+- Game pad goes only through InputPlumber (a second controller gets its own Steam layout).
+- Body buttons are remapped by an InputPlumber profile.
+- Keyboard and mouse outputs of what the daemon reads (touch, wheel) go to the daemon's virtual keyboard and mouse.
+- Special operations InputPlumber cannot do (mouse wheel, key combinations) are done by the daemon; body buttons hand them over by signal (`outputs.SPECIAL_SIGNALS`).
+
 ## Layout
 - `backend/` daemon and overlay (Python) · `devices/` device definition files · `electron/`, `frontend/` desktop app · `decky/` Decky plugin · `scripts/`
 - What depends on InputPlumber stays in `backend/app/services/inputplumber.py`.
@@ -44,7 +50,7 @@
 - The original behaviour of the buttons is `/usr/share/inputplumber/profiles/default.yaml`: generated profiles start from it.
 - Game mode runs a process named `gamescope-wl`. Steam's X display is `:0` (`:1` is the games' display).
 - InputPlumber's `North` is the X button and `West` the Y button, as a source and as a target.
-- InputPlumber cannot send the mouse wheel (body buttons do not offer it) and reads the keypad dot only as `KeyKpdot`. Its `Extra1` is BTN_EXTRA and `Extra2` BTN_SIDE.
+- InputPlumber cannot send the mouse wheel (the `button` form sends nothing, the `wheel` form scrolls sideways too and on release too): a body button mapped to the wheel sends a `dbus:` signal and the daemon does it. It reads the keypad dot only as `KeyKpdot`. Its `Extra1` is BTN_EXTRA and `Extra2` BTN_SIDE.
 - Remapping a trigger's button leaves its analog value: the profile also maps the `trigger` event to nothing.
 - Game pad outputs of touch and wheel go through the composite device's `SendEvent` (`Gamepad:Button:*` bool, `Gamepad:Trigger:*` double, `Gamepad:Axis:*` [x, y] with up negative). They bypass the loaded profile. Do not make a virtual game pad: Steam gives a second controller its own layout, which breaks games with an official Steam Input layout.
 - Confirmed by a person: back buttons, touch regions and overlay (display `:0`), vibration, wheel direction.

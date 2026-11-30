@@ -57,11 +57,9 @@ def test_side_buttons_are_the_same_for_body_buttons_and_touch():
     assert outputs.press_for("mouse", "Extra2").keys == (outputs.BTN_SIDE,)
 
 
-def test_what_body_buttons_cannot_send():
+def test_what_inputplumber_cannot_do_becomes_a_signal():
     wheel_up = {"type": "mouse", "key": "WheelUp"}
-    with pytest.raises(ValidationError):
-        ProfileBody.model_validate({"name": "p", "buttons": {"South": wheel_up}})
-    assert ProfileBody.model_validate({"name": "p", "wheel": {"up": wheel_up}}).wheel["up"].key == "WheelUp"
-    assert [e["key"] for e in outputs.catalog()["mouse"] if e["touch_only"]] == ["WheelUp", "WheelDown"]
+    assert ProfileBody.model_validate({"name": "p", "buttons": {"South": wheel_up}}).buttons["South"].key == "WheelUp"
+    assert outputs.inputplumber_targets("mouse", "WheelUp") == [{"dbus": "hix_wheel_up"}]
+    assert outputs.inputplumber_targets("mouse", "WheelDown") == [{"dbus": "hix_wheel_down"}]
     assert outputs.inputplumber_targets("keyboard", "KeyKpDot") == [{"keyboard": "KeyKpdot"}]
-

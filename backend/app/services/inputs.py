@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Touch regions and the wheel of the profile in use: grabs the real devices only when the profile needs them and sends
-what the mappings say to the virtual devices and to InputPlumber's controller."""
+what the mappings say to the virtual devices and to InputPlumber's controller. Also does the special operations that body
+buttons ask for by signal."""
 from __future__ import annotations
 
 import json
@@ -39,6 +40,7 @@ class InputEffect:
         self.wheel: Wheel | None = None
         self.engine: TouchEngine | None = None
         self.current: str | None = None
+        self.specials: dict[str, tuple[str, str]] = {}     # signals of body buttons the profile in use may send
         self.on_lost = lambda: None     # a grabbed device went away
 
     # ---- Effect
@@ -47,12 +49,15 @@ class InputEffect:
         self.settings = settings
         regions = profile.regions if self.device.touchscreen else []
         wheel = profile.wheel if self.device.wheel else {}
-        wanted = json.dumps([[r.model_dump() for r in regions], {k: v.model_dump() for k, v in wheel.items()}], sort_keys=True)
+        signals = sorted({s for s in (outputs.signal_of(o.type, o.key) for o in profile.buttons.values()) if s})
+        wanted = json.dumps([[r.model_dump() for r in regions], {k: v.model_dump() for k, v in wheel.items()}, signals],
+                            sort_keys=True)
         if wanted == self.current and self.healthy():
             return
         self.close()
         chosen = [region.output for region in regions] + list(wheel.values())
-        needed = devices_needed(chosen)
+        specials = {name: outputs.SPECIAL_SIGNALS[name] for name in signals}
+        needed = devices_needed(chosen) | {outputs.press_for(*output).device for output in specials.values()}
         if wheel:
             needed.add("mouse")   # whatever else the grabbed mouse sends goes out here
         try:
@@ -64,7 +69,18 @@ class InputEffect:
         except OSError:
             self.close()
             raise
+        self.specials = specials
         self.current = wanted
+
+    def special(self, name: str, pressed: bool) -> None:
+        """A body button was pressed or let go whose output the daemon does."""
+        output = self.specials.get(name)
+        if output is None:
+            return
+        try:
+            (self.emitter.press if pressed else self.emitter.release)(*output)
+        except OSError as error:      # the devices are being made anew
+            log.warning("special operation %s failed: %s", name, error)
 
     def healthy(self) -> bool:
         return all(grabber.alive for grabber in self.grabbers)
@@ -72,6 +88,7 @@ class InputEffect:
     # ----
 
     def close(self) -> None:
+        self.specials = {}
         for grabber in self.grabbers:
             grabber.close()
         self.grabbers = []

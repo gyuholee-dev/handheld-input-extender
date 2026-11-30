@@ -189,3 +189,19 @@ def test_devices_are_grabbed_only_when_needed_and_released_on_change():
     assert len(FakeGrabber.made) == count      # nothing changed
     effect.close()
     assert not sink.devices
+
+
+def test_a_body_button_signal_scrolls_one_notch_per_press():
+    sink = Sink()
+    effect = InputEffect(DEVICE, lambda pressed, touching: None, sink, FakeGrabber, lambda name, needs=None: FakeSource(name))
+    effect.special("hix_wheel_up", True)           # nothing asks for it: ignored
+    assert not sink.log
+    effect.apply(Profile(id="b", name="b", buttons={"LeftPaddle1": Output(type="mouse", key="WheelUp")}), Settings())
+    assert set(sink.devices) == {"mouse"}
+    for pressed in (True, False, True, False):
+        effect.special("hix_wheel_up", pressed)
+    assert sink.log == [("mouse", "wheel", 1)] * 2
+    effect.apply(passthrough(), Settings())
+    effect.special("hix_wheel_up", True)
+    assert len(sink.log) == 2 and not sink.devices
+

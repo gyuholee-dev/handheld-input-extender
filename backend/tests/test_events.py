@@ -18,6 +18,9 @@ def test_signals_are_understood():
     assert inputplumber_event("PropertiesChanged", composite, ["x", {"ProfileName": "Default"}, []]) == ("profile", "Default")
     assert inputplumber_event("PropertiesChanged", composite, ["x", {"InterceptMode": 0}, []]) is None
     assert inputplumber_event("NameOwnerChanged", "/", ["org.other", "", ""]) is None
+    button = IP_PATH + "/devices/target/dbus0"
+    assert inputplumber_event("InputEvent", button, ["hix_wheel_up", 1.0]) == ("input", ("hix_wheel_up", True))
+    assert inputplumber_event("InputEvent", button, ["hix_wheel_up", 0.0]) == ("input", ("hix_wheel_up", False))
 
 
 def test_only_events_make_our_profile_lost(tmp_path):

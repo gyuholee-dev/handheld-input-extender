@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Everything the daemon waits for. Nothing here asks again and again: each source tells when something happens.
 
-  InputPlumber   DBus signals: the service (re)appears, a composite device appears, a profile name changes
+  InputPlumber   DBus signals: the service (re)appears, a composite device appears, a profile name changes, a body button
+                 asks for a special operation
   game mode      inotify on the users' runtime folders, and a pidfd for the end of gamescope
   input devices  inotify on /dev/input (InputPlumber's mouse comes back after a restart)
   child process  a pidfd for its end
@@ -100,8 +101,11 @@ class ExitWatcher:
         self.fd = self.pid = None
 
 
-def inputplumber_event(member: str, path: str, body: list) -> tuple[str, str | None] | None:
-    """What a DBus signal means: ("restarted", None), ("devices", None), ("profile", name) or nothing."""
+def inputplumber_event(member: str, path: str, body: list) -> tuple | None:
+    """What a DBus signal means: ("restarted", None), ("devices", None), ("profile", name), ("input", (name, pressed))
+    or nothing."""
+    if member == "InputEvent" and path.startswith(IP_PATH + "/devices/target/dbus") and len(body) > 1:
+        return ("input", (body[0], body[1] > 0.5))
     if member == "NameOwnerChanged" and body and body[0] == IP_NAME:
         return ("restarted", None)
     if member in ("InterfacesAdded", "InterfacesRemoved") and path == IP_PATH:

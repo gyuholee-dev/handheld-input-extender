@@ -13,12 +13,11 @@ interface Props {
   catalog: Catalog;
   current: Output | undefined;
   allowOriginal: boolean;
-  forButton: boolean;
   pick: (output: Output | undefined) => void;
   cancel: () => void;
 }
 
-export function OutputPicker({ title, catalog, current, allowOriginal, forButton, pick, cancel }: Props) {
+export function OutputPicker({ title, catalog, current, allowOriginal, pick, cancel }: Props) {
   const [kind, setKind] = useState<Kind>(current && current.type !== 'none' ? current.type : 'gamepad');
   const [capturing, setCapturing] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -62,7 +61,7 @@ export function OutputPicker({ title, catalog, current, allowOriginal, forButton
         </div>
       )}
       <div className={`picker__grid picker__grid--${kind}`}>
-        {catalog[kind].filter((entry) => !(forButton && entry.touch_only)).map((entry) => (
+        {catalog[kind].map((entry) => (
           <button key={entry.key} className={is(kind, entry.key) ? 'primary' : undefined} onClick={() => pick({ type: kind, key: entry.key })}>
             {entry.label}
           </button>

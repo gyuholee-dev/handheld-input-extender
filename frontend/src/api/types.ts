@@ -27,7 +27,7 @@ export interface DeviceInfo {
   has_wheel: boolean;
   has_haptics: boolean;
 }
-export interface CatalogEntry { key: string; label: string; touch_only?: boolean }
+export interface CatalogEntry { key: string; label: string }
 export interface Catalog { gamepad: CatalogEntry[]; keyboard: CatalogEntry[]; mouse: CatalogEntry[]; system: CatalogEntry[] }
 export interface Info { version: string; device: DeviceInfo; outputs: Catalog; web_address: string | null }
 
