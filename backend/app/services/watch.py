@@ -108,7 +108,8 @@ def inputplumber_event(member: str, path: str, body: list) -> tuple | None:
         return ("input", (body[0], body[1] > 0.5))
     if member == "NameOwnerChanged" and body and body[0] == IP_NAME:
         return ("restarted", None)
-    if member in ("InterfacesAdded", "InterfacesRemoved") and path == IP_PATH:
+    # only a composite device: the others are InputPlumber noticing input devices, the daemon's own virtual ones among them
+    if member in ("InterfacesAdded", "InterfacesRemoved") and path == IP_PATH and body and str(body[0]).startswith(IP_PATH + "/CompositeDevice"):
         return ("devices", None)
     if member == "PropertiesChanged" and path.startswith(IP_PATH + "/CompositeDevice") and len(body) > 1 and "ProfileName" in body[1]:
         value = body[1]["ProfileName"]

@@ -90,3 +90,19 @@ def test_switch_needs_a_game_and_deleted_profiles_are_forgotten():
     switching.forget("b", "passthrough")
     switching.forget("a", "passthrough")
     assert switching.active({}) == "passthrough"
+
+
+def test_next_and_previous_profile_skip_the_built_in_one(tmp_path):
+    from app import config
+    from app.schemas import ProfileBody
+    from app.services.controller import Controller
+    from app.services.store import Store
+
+    store = Store(config.Paths(**{name: tmp_path / name for name in config.Paths.__dataclass_fields__}))
+    controller = Controller(store, [], lambda: True)
+    controller.cycle(1)
+    assert controller.state()["active_profile"] == "passthrough"     # nothing to go to
+    one, two = (store.create(ProfileBody(name=name)).id for name in ("a", "b"))
+    for step, expected in ((1, one), (1, two), (1, one), (-1, two)):
+        controller.cycle(step)
+        assert controller.state()["active_profile"] == expected

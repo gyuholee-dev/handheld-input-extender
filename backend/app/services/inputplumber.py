@@ -5,8 +5,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import os
-import subprocess
 import threading
 from pathlib import Path
 from typing import Any, Callable
@@ -23,21 +21,11 @@ DEFAULT_PROFILE = Path("/usr/share/inputplumber/profiles/default.yaml")
 NAME_PREFIX = "HIX "
 # a trigger is two inputs, the press and the analog value: source -> the output that means "as it is"
 TRIGGERS = {"LeftTrigger": "LT", "RightTrigger": "RT"}
-Runner = Callable[[list[str]], str]
+Loader = Callable[[str], None]
 
 
 class BackendError(Exception):
     pass
-
-
-def run_command(command: list[str]) -> str:
-    try:
-        done = subprocess.run(command, capture_output=True, text=True, timeout=10, env={**os.environ, "LC_ALL": "C"})
-    except (OSError, subprocess.TimeoutExpired) as error:
-        raise BackendError(str(error)) from error
-    if done.returncode != 0:
-        raise BackendError(f"{' '.join(command)}: {(done.stderr or done.stdout).strip()}")
-    return done.stdout
 
 
 def build_profile(profile: Profile, device: Device, original: dict[str, Any]) -> dict[str, Any]:
@@ -58,17 +46,9 @@ def build_profile(profile: Profile, device: Device, original: dict[str, Any]) ->
     return {"version": 1, "kind": "DeviceProfile", "name": NAME_PREFIX + profile.id, "mapping": mapping}
 
 
-def device_id(listing: str, composite: str) -> str | None:
-    """Reads the table of `inputplumber devices list`."""
-    for line in listing.splitlines():
-        cells = [cell.strip() for cell in line.replace("|", "│").split("│")]
-        if len(cells) >= 3 and cells[1].isdigit() and cells[2] == composite:
-            return cells[1]
-    return None
-
-
 class EventBus:
-    """`SendEvent` of the composite device over DBus, in a thread of its own so that any thread may call it."""
+    """Methods of the composite device over DBus, in a thread of its own so that any thread may call them. (The
+    `inputplumber` command line takes more than half a second a call.)"""
 
     SERVICE = "org.shadowblip.InputPlumber"
     ROOT = "/org/shadowblip/InputPlumber"
@@ -83,16 +63,22 @@ class EventBus:
         self.path: str | None = None
 
     def send(self, capability: str, value: bool | float | list[float]) -> None:
+        self._wait(self._send(capability, value), f"SendEvent {capability}")
+
+    def load_profile(self, path: str) -> None:
+        self._wait(self._method("LoadProfilePath", "s", [path]), f"LoadProfilePath {path}")
+
+    def _wait(self, call, what: str) -> None:
         with self.lock:
             if self.loop is None:
                 self.loop = asyncio.new_event_loop()
                 threading.Thread(target=self.loop.run_forever, name="InputPlumber events", daemon=True).start()
-        future = asyncio.run_coroutine_threadsafe(self._send(capability, value), self.loop)
+        future = asyncio.run_coroutine_threadsafe(call, self.loop)
         try:
             future.result(self.TIMEOUT)
         except Exception as error:      # DBus errors have no common base class
             future.cancel()
-            raise BackendError(f"SendEvent {capability}: {error or type(error).__name__}") from error
+            raise BackendError(f"{what}: {error or type(error).__name__}") from error
 
     async def _call(self, path: str, interface: str, member: str, signature: str = "", body: list | None = None):
         from dbus_fast import Message
@@ -111,10 +97,15 @@ class EventBus:
         raise BackendError(f"InputPlumber has no device named {self.composite}")
 
     async def _send(self, capability: str, value) -> None:
-        from dbus_fast import BusType, Variant
-        from dbus_fast.aio import MessageBus
+        from dbus_fast import Variant
 
         kind = "b" if isinstance(value, bool) else "ad" if isinstance(value, list) else "d"
+        await self._method("SendEvent", "sv", [capability, Variant(kind, value)])
+
+    async def _method(self, member: str, signature: str, body: list) -> None:
+        from dbus_fast import BusType
+        from dbus_fast.aio import MessageBus
+
         error = ""
         for _ in range(2):      # the path changes when InputPlumber makes the device anew: look it up once more
             if self.bus is None or not self.bus.connected:
@@ -122,7 +113,7 @@ class EventBus:
                 self.path = None
             if self.path is None:
                 self.path = await self._find()
-            reply = await self._call(self.path, self.COMPOSITE, "SendEvent", "sv", [capability, Variant(kind, value)])
+            reply = await self._call(self.path, self.COMPOSITE, member, signature, body)
             if not reply.error_name:
                 return
             error, self.path = f"{reply.error_name} {reply.body}", None
@@ -157,19 +148,13 @@ class PadEvents:
 
 
 class InputPlumber:
-    def __init__(self, device: Device, runtime: Path, original: Path = DEFAULT_PROFILE, run: Runner = run_command):
+    def __init__(self, device: Device, runtime: Path, original: Path = DEFAULT_PROFILE, load: Loader | None = None):
         self.device = device
         self.original = original
         self.file = runtime / "inputplumber-profile.yaml"
-        self.run = run
+        self.load = load or EventBus(device.composite).load_profile
         self.expected: str | None = None     # the name that should be loaded while one of our profiles is in use
         self.lost = False                    # set by InputPlumber's signals when our profile is no longer there
-
-    def _command(self, *args: str) -> str:
-        found = device_id(self.run(["inputplumber", "devices", "list"]), self.device.composite)
-        if found is None:
-            raise BackendError(f"InputPlumber has no device named {self.device.composite}")
-        return self.run(["inputplumber", "device", found, *args])
 
     def apply(self, profile: Profile) -> None:
         if not profile.buttons:
@@ -182,20 +167,22 @@ class InputPlumber:
         self.file.chmod(0o644)
         self.expected = built["name"]
         self.lost = False
-        self._command("profile", "load", str(self.file))
+        self.load(str(self.file))
         log.info("InputPlumber profile loaded: %s (%d buttons)", built["name"], len(profile.buttons))
 
     def reset(self) -> None:
         """Back to InputPlumber's own default profile."""
         self.expected = None
         self.lost = False
-        self._command("profile", "load", str(self.original))
+        self.load(str(self.original))
 
     def heard(self, kind: str, name: str | None) -> bool:
         """An event of InputPlumber. True when our profile has to be loaded again."""
         if self.expected is None:
             return False
         if kind in ("restarted", "devices") or (kind == "profile" and name != self.expected):
+            if not self.lost:
+                log.info("our InputPlumber profile may be gone (%s %s)", kind, name or "")
             self.lost = True
         return self.lost
 

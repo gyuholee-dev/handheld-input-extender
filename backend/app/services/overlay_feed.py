@@ -25,6 +25,8 @@ def label_of(output: Output) -> str:
         return ""
     if output.type == "keyboard":
         return output.key.removeprefix("Key")
+    if output.type == "app":
+        return outputs.APP[output.key]
     if output.type == "system":
         return outputs.SYSTEM[output.key][0]
     return (outputs.GAMEPAD if output.type == "gamepad" else outputs.MOUSE)[output.key][0]
@@ -79,12 +81,23 @@ class OverlayEffect:
         self.process = None
         self.wanted = False
         self.started_at = 0.0
+        self.last: tuple[Profile, Settings] | None = None
+        self.touch_off = False
+        self.hidden = False
+
+    def set_view(self, touch_off: bool, hidden: bool) -> None:
+        """Touch switched off leaves the button that switches it on again; hidden shows nothing otherwise."""
+        self.touch_off, self.hidden = touch_off, hidden
+        if self.last:
+            self.apply(*self.last)
 
     def apply(self, profile: Profile, settings: Settings) -> None:
+        self.last = (profile, settings)
         overlay = settings.overlay
         self.wanted = overlay.enabled and bool(profile.regions)
         regions = [{"id": r.id, "x": r.x, "y": r.y, "w": r.w, "h": r.h, "label": r.label or label_of(r.output)}
-                   for r in profile.regions] if self.wanted else []
+                   for r in profile.regions
+                   if ((r.output.type, r.output.key) == ("app", "TOUCH_TOGGLE") if self.touch_off else not self.hidden)] if self.wanted else []
         self.feed.change(regions=regions, color=profile.overlay.color, opacity=profile.overlay.opacity, labels=profile.overlay.labels,
                          mode=overlay.mode, hide_delay_ms=overlay.hide_delay_ms)
         self._follow()

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The shapes of the daemon's API. They mirror backend/app/schemas.py.
 
-export type OutputType = 'gamepad' | 'keyboard' | 'mouse' | 'system' | 'none';
+export type OutputType = 'gamepad' | 'keyboard' | 'mouse' | 'system' | 'app' | 'none';
 export interface Output { type: OutputType; key: string | null }
 
 export interface Region { id: string; x: number; y: number; w: number; h: number; output: Output; label: string | null }
@@ -28,7 +28,7 @@ export interface DeviceInfo {
   has_haptics: boolean;
 }
 export interface CatalogEntry { key: string; label: string }
-export interface Catalog { gamepad: CatalogEntry[]; keyboard: CatalogEntry[]; mouse: CatalogEntry[]; system: CatalogEntry[] }
+export interface Catalog { gamepad: CatalogEntry[]; keyboard: CatalogEntry[]; mouse: CatalogEntry[]; system: CatalogEntry[]; app: CatalogEntry[] }
 export interface Info { version: string; device: DeviceInfo; outputs: Catalog; web_address: string | null }
 
 export interface Settings {

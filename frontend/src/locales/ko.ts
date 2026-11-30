@@ -11,7 +11,7 @@ export const ko = {
   buttons: { original: '원래', reset: '원래대로' },
   wheel: { title: '휠', up: '휠 위', down: '휠 아래', click: '휠 클릭' },
   outputs: {
-    original: '원래 동작', none: '없음 (입력 끄기)', pick: '출력 선택', gamepad: '게임패드', keyboard: '키보드', mouse: '마우스', system: '시스템',
+    original: '원래 동작', none: '없음 (입력 끄기)', pick: '출력 선택', gamepad: '게임패드', keyboard: '키보드', mouse: '마우스', system: '시스템', app: '앱',
     capture: '키를 눌러 입력', capturing: '원하는 키를 누르세요', captureFail: '지정할 수 없는 키입니다.',
   },
   touch: {

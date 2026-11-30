@@ -18,6 +18,7 @@ def test_signals_are_understood():
     assert inputplumber_event("PropertiesChanged", composite, ["x", {"ProfileName": "Default"}, []]) == ("profile", "Default")
     assert inputplumber_event("PropertiesChanged", composite, ["x", {"InterceptMode": 0}, []]) is None
     assert inputplumber_event("NameOwnerChanged", "/", ["org.other", "", ""]) is None
+    assert inputplumber_event("InterfacesAdded", IP_PATH, [IP_PATH + "/devices/source/event30", {}]) is None
     button = IP_PATH + "/devices/target/dbus0"
     assert inputplumber_event("InputEvent", button, ["hix_wheel_up", 1.0]) == ("input", ("hix_wheel_up", True))
     assert inputplumber_event("InputEvent", button, ["hix_wheel_up", 0.0]) == ("input", ("hix_wheel_up", False))
@@ -25,7 +26,7 @@ def test_signals_are_understood():
 
 def test_only_events_make_our_profile_lost(tmp_path):
     calls = []
-    backend = InputPlumber(DEVICE, tmp_path, run=lambda command: calls.append(command) or "")
+    backend = InputPlumber(DEVICE, tmp_path, load=calls.append)
     assert not backend.heard("restarted", None) and backend.healthy()    # nothing of ours is loaded
     backend.expected = "HIX p-1"
     assert not backend.heard("profile", "HIX p-1") and backend.healthy()

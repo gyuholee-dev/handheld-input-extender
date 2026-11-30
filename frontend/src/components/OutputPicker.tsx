@@ -5,8 +5,8 @@ import type { Catalog, Output } from '@/api/types';
 import { keyFromCode } from '@/lib/keys';
 import { t } from '@/locales';
 
-type Kind = 'gamepad' | 'keyboard' | 'mouse' | 'system';
-const KINDS: Kind[] = ['gamepad', 'keyboard', 'mouse', 'system'];
+type Kind = 'gamepad' | 'keyboard' | 'mouse' | 'system' | 'app';
+const KINDS: Kind[] = ['gamepad', 'keyboard', 'mouse', 'system', 'app'];
 
 interface Props {
   title: string;

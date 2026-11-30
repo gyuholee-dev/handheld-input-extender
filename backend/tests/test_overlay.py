@@ -74,3 +74,28 @@ def test_overlay_runs_only_with_something_to_show():
     assert len(made) == 2
     effect.apply(profile, Settings(overlay={"enabled": False}))
     assert made[1].code == 0 and feed.state["regions"] == []
+
+
+def test_the_view_follows_the_app_functions():
+    from app.schemas import Output, Profile, Region, Settings
+    from app.services.overlay_feed import Feed, OverlayEffect
+
+    class Process:
+        pid = 1
+
+        def poll(self):
+            return None
+
+    feed = Feed()
+    overlay = OverlayEffect(feed, start=Process)
+    regions = [Region(id="t", x=0, y=0, w=0.2, h=0.2, output=Output(type="app", key="TOUCH_TOGGLE")),
+               Region(id="a", x=0.5, y=0, w=0.2, h=0.2, output=Output(type="gamepad", key="A"))]
+    overlay.apply(Profile(id="p", name="p", regions=regions), Settings())
+    shown = lambda: [r["id"] for r in feed.state["regions"]]
+    assert shown() == ["t", "a"] and feed.state["regions"][0]["label"] == "터치 켜기·끄기"
+    overlay.set_view(False, True)
+    assert shown() == []
+    overlay.set_view(True, True)
+    assert shown() == ["t"]                      # the way back is always shown
+    overlay.set_view(False, False)
+    assert shown() == ["t", "a"]

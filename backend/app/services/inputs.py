@@ -1,11 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """What the daemon reads itself: touch regions, the wheel and the buttons InputPlumber does not handle. The real devices
 are grabbed only when the profile needs them, and what the mappings say goes to the virtual devices and to InputPlumber's
-controller. Also does the special operations that body buttons ask for by signal."""
+controller. Also does the special operations that body buttons ask for by signal, and the app's own functions.
+
+While touch is switched off the touchscreen is not grabbed, only read along for the regions that switch it on again."""
 from __future__ import annotations
 
 import json
 import logging
+import threading
 from typing import Callable
 
 from app import outputs
@@ -32,7 +35,7 @@ class InputEffect:
         self.device = device
         self.on_touch = on_touch
         self.virtual = virtual or VirtualDevices(PadEvents(device.composite))
-        self.emitter = Emitter(self.virtual)
+        self.emitter = Emitter(self.virtual, on_app=self._ask)
         self.grabber, self.finder = grabber, finder
         self.haptics = haptics or (Haptics(device.haptics.device, device.haptics.left_right) if device.haptics else None)
         self.settings = Settings()
@@ -42,12 +45,29 @@ class InputEffect:
         self.current: str | None = None
         self.specials: dict[str, tuple[str, str]] = {}     # signals of body buttons the profile in use may send
         self.on_lost = lambda: None     # a grabbed device went away
+        self.on_profile = lambda step: None                 # "next / previous profile"
+        self.on_view = lambda touch_off, hidden: None       # what the overlay may show
+        self.lock = threading.RLock()
+        self.profile: Profile | None = None
+        self.touch_off = False
+        self.overlay_hidden = False
+        self.closing = False
 
     # ---- Effect
 
     def apply(self, profile: Profile, settings: Settings) -> None:
+        with self.lock:
+            self._apply(profile, settings)
+
+    def _apply(self, profile: Profile, settings: Settings) -> None:
         self.settings = settings
+        if self.profile is None or profile.id != self.profile.id:     # another profile starts with everything on
+            self.touch_off = self.overlay_hidden = False
+            self.on_view(False, False)
+        self.profile = profile
         regions = profile.regions if self.device.touchscreen else []
+        if self.touch_off:
+            regions = [r for r in regions if (r.output.type, r.output.key) == ("app", "TOUCH_TOGGLE")]
         wheel = profile.wheel if self.device.wheel else {}
         signals = sorted({s for s in (outputs.signal_of(o.type, o.key) for o in profile.buttons.values()) if s})
         keys: dict[str, dict[int, Output]] = {}     # device name -> key code -> output
@@ -56,8 +76,8 @@ class InputEffect:
             if button and button.key:
                 keys.setdefault(button.key.device, {})[button.key.code] = output
         wanted = json.dumps([[r.model_dump() for r in regions], {k: v.model_dump() for k, v in wheel.items()}, signals,
-                             {name: {code: o.model_dump() for code, o in mapping.items()} for name, mapping in keys.items()}],
-                            sort_keys=True)
+                             {name: {code: o.model_dump() for code, o in mapping.items()} for name, mapping in keys.items()},
+                             self.touch_off], sort_keys=True)
         if wanted == self.current and self.healthy():
             return
         self.close()
@@ -73,7 +93,7 @@ class InputEffect:
             if wheel:
                 self._grab_wheel(wheel)
             if regions:
-                self._grab_touch(regions)
+                self._grab_touch(regions, grab=not self.touch_off)
             for name, mapping in keys.items():
                 self._grab_keys(name, mapping)
         except OSError:
@@ -92,12 +112,44 @@ class InputEffect:
         except OSError as error:      # the devices are being made anew
             log.warning("special operation %s failed: %s", name, error)
 
+    # ---- the app's own functions
+
+    def _ask(self, key: str) -> None:
+        """Runs in a thread of its own: the caller may be a reading thread that the function ends."""
+        if not self.closing:
+            threading.Thread(target=self.run_app, args=(key,), name="app function", daemon=True).start()
+
+    def run_app(self, key: str) -> None:
+        try:
+            if key in ("NEXT_PROFILE", "PREV_PROFILE"):
+                self.on_profile(1 if key == "NEXT_PROFILE" else -1)
+                return
+            with self.lock:
+                if self.profile is None:
+                    return
+                if key == "TOUCH_TOGGLE":
+                    self.touch_off = not self.touch_off
+                    self._apply(self.profile, self.settings)
+                    log.info("touch %s", "off" if self.touch_off else "on")
+                elif key == "OVERLAY_TOGGLE":
+                    self.overlay_hidden = not self.overlay_hidden
+                self.on_view(self.touch_off, self.overlay_hidden)
+        except Exception:      # the daemon keeps running
+            log.exception("app function %s failed", key)
+
     def healthy(self) -> bool:
         return all(grabber.alive for grabber in self.grabbers)
 
     # ----
 
     def close(self) -> None:
+        self.closing = True      # letting go of everything is not the user asking for anything
+        try:
+            self._close()
+        finally:
+            self.closing = False
+
+    def _close(self) -> None:
         self.specials = {}
         for grabber in self.grabbers:
             grabber.close()
@@ -113,7 +165,7 @@ class InputEffect:
         self.current = None
         self.on_touch([], False)
 
-    def _grab_touch(self, regions: list[Region]) -> None:
+    def _grab_touch(self, regions: list[Region], grab: bool = True) -> None:
         source = self.finder(self.device.touchscreen.name, ABS_MT_POSITION_X)
         limits_x, limits_y = source.absinfo(ABS_MT_POSITION_X), source.absinfo(ABS_MT_POSITION_Y)
 
@@ -151,8 +203,8 @@ class InputEffect:
             self.on_lost()
 
         self.engine = engine
-        self.grabbers.append(self.grabber(source, handle, lost))
-        log.info("touchscreen grabbed (%d regions)", len(regions))
+        self.grabbers.append(self.grabber(source, handle, lost, grab=grab))
+        log.info("touchscreen %s (%d regions)", "grabbed" if grab else "read along", len(regions))
 
     def _grab_keys(self, name: str, mapping: dict[int, Output]) -> None:
         source = self.finder(name)

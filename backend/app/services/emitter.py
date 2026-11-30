@@ -33,7 +33,8 @@ class Sink(Protocol):
 
 
 class Emitter:
-    def __init__(self, sink: Sink, sleep=time.sleep):
+    def __init__(self, sink: Sink, sleep=time.sleep, on_app=lambda key: None):
+        self.on_app = on_app      # an app function was asked for
         self.sink = sink
         self.sleep = sleep
         self.lock = threading.RLock()
@@ -45,7 +46,7 @@ class Emitter:
 
     def press(self, kind: str, key: str | None) -> None:
         action = outputs.press_for(kind, key)
-        if action is None:
+        if action is None or action.device == "app":      # app functions act on the release: no finger is left behind
             return
         if action.once:
             self._run(action, None)
@@ -68,6 +69,9 @@ class Emitter:
 
     def release(self, kind: str, key: str | None) -> None:
         action = outputs.press_for(kind, key)
+        if action is not None and action.device == "app":
+            self.on_app(key)
+            return
         if action is None or action.once:
             return
         if action.chord:

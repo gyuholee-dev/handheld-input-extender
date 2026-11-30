@@ -151,8 +151,8 @@ class FakeSource:
 class FakeGrabber:
     made: list = []
 
-    def __init__(self, source, handle, lost=lambda: None):
-        self.source, self.handle, self.alive, self.closed = source, handle, True, False
+    def __init__(self, source, handle, lost=lambda: None, grab=True):
+        self.source, self.handle, self.alive, self.closed, self.grabbed = source, handle, True, False, grab
         FakeGrabber.made.append(self)
 
     def close(self):
@@ -284,3 +284,54 @@ def test_force_quit_stays_held_with_the_input():
     emitter.release("gamepad", "FORCE_QUIT")
     emitter.settle()
     assert [(entry[2], entry[3]) for entry in sink.log[2:]] == [(EAST, False), (GUIDE, False)]
+
+
+def touch(handle, x, y, down=True):
+    items = [event(3, 47, 0), event(3, 57, 1 if down else -1)]
+    if down:
+        items += [event(3, 53, int(x * 19200)), event(3, 54, int(y * 12000))]
+    for item in (*items, event(0, 0)):
+        handle(item)
+
+
+def test_touch_switched_off_is_read_along_until_its_button_switches_it_on():
+    FakeGrabber.made = []
+    sink, views = Sink(), []
+    effect = InputEffect(DEVICE, lambda pressed, touching: None, sink, FakeGrabber, lambda name, needs=None: FakeSource(name),
+                         SimpleNamespace(click=lambda strength, side: None))
+    effect.on_view = lambda off, hidden: views.append((off, hidden))
+    effect._ask = effect.run_app                    # no thread in the test
+    effect.emitter.on_app = effect._ask
+    toggle = region("t", 0, output=Output(type="app", key="TOUCH_TOGGLE"))
+    profile = Profile(id="p", name="p", regions=[toggle, region("a", 0.5)])
+    effect.apply(profile, Settings())
+    first = FakeGrabber.made[-1]
+    assert first.grabbed
+    touch(first.handle, 0.1, 0.5)
+    assert len(FakeGrabber.made) == 1               # nothing happens while the finger is down
+    touch(first.handle, 0.1, 0.5, down=False)
+    second = FakeGrabber.made[-1]
+    assert not second.grabbed and first.closed and views[-1] == (True, False)
+    sink.log.clear()
+    touch(second.handle, 0.6, 0.5)                  # the other region is gone: the screen has the touch to itself
+    touch(second.handle, 0.6, 0.5, down=False)
+    assert not sink.log
+    touch(second.handle, 0.1, 0.5)
+    touch(second.handle, 0.1, 0.5, down=False)
+    assert FakeGrabber.made[-1].grabbed and views[-1] == (False, False)
+    effect.run_app("TOUCH_TOGGLE")
+    effect.apply(Profile(id="q", name="q", regions=[region("a", 0)]), Settings())     # another profile: on again
+    assert FakeGrabber.made[-1].grabbed and not effect.touch_off
+
+
+def test_letting_go_of_everything_asks_for_nothing():
+    FakeGrabber.made = []
+    asked = []
+    effect = InputEffect(DEVICE, lambda pressed, touching: None, Sink(), FakeGrabber, lambda name, needs=None: FakeSource(name),
+                         SimpleNamespace(click=lambda strength, side: None))
+    effect.on_profile = asked.append
+    effect.apply(Profile(id="p", name="p", regions=[region("n", 0, output=Output(type="app", key="NEXT_PROFILE"))]), Settings())
+    touch(FakeGrabber.made[-1].handle, 0.1, 0.5)
+    effect.apply(passthrough(), Settings())          # the profile changes under the finger
+    time.sleep(0.05)
+    assert not asked

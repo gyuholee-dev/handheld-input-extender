@@ -126,6 +126,19 @@ class Controller:
                 raise StoreError(str(error), 409) from error
             self._changed()
 
+    def cycle(self, step: int) -> None:
+        """The next or previous stored profile. The built-in one is skipped: nothing in it could lead back."""
+        with self.lock:
+            ids = [profile.id for profile in self.store.profiles() if not profile.builtin]
+            if not ids:
+                return
+            active = self.switching.active(self.store.settings().game_profiles)
+            index = (ids.index(active) + step) % len(ids) if active in ids else (0 if step > 0 else -1)
+            try:
+                self.activate(ids[index])
+            except StoreError as error:
+                log.info("profile not changed: %s", error)
+
     def report_game(self, app_id: str | None, name: str, running: list[str]) -> None:
         with self.lock:
             if not self.reported or app_id != self.switching.game:

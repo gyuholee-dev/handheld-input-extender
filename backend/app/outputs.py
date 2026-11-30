@@ -106,13 +106,19 @@ GAMEPAD: dict[str, tuple[str, Press, dict[str, Any]]] = {
     "R5": _button("R5", "RightPaddle2"),
 }
 
+# the app's own functions: done by the daemon, when the input is let go. id -> label
+APP = {"TOUCH_TOGGLE": "터치 켜기·끄기", "OVERLAY_TOGGLE": "영역 표시 켜기·끄기", "NEXT_PROFILE": "다음 프로필",
+       "PREV_PROFILE": "이전 프로필"}
+
+
 # Special operations: InputPlumber cannot do these itself (its mouse drops the wheel button, and its wheel axis scrolls
 # sideways too and twice a press; checked on the device). A body button then sends a signal of this name, and the daemon
 # does the operation. So do Steam's shortcuts (Guide + a button), which need Guide down first.
 # signal name -> (output type, key)
 SPECIAL_SIGNALS = {"hix_wheel_up": ("mouse", "WheelUp"), "hix_wheel_down": ("mouse", "WheelDown"),
                    "hix_brightness_up": ("system", "BrightnessUp"), "hix_brightness_down": ("system", "BrightnessDown"),
-                   **{target["dbus"]: ("gamepad", key) for key, (_, _, target) in GAMEPAD.items() if "dbus" in target}}
+                   **{target["dbus"]: ("gamepad", key) for key, (_, _, target) in GAMEPAD.items() if "dbus" in target},
+                   **{f"hix_app_{key.lower()}": ("app", key) for key in APP}}
 
 # InputPlumber reads a few key names differently from how it writes them
 INPUTPLUMBER_KEY_NAMES = {"KeyKpDot": "KeyKpdot"}
@@ -170,7 +176,7 @@ SYSTEM: dict[str, tuple[str, int, str]] = {
 def is_known(kind: str, key: str | None) -> bool:
     if kind == "none":
         return key is None
-    table = {"gamepad": GAMEPAD, "keyboard": KEYBOARD, "mouse": MOUSE, "system": SYSTEM}.get(kind)
+    table = {"gamepad": GAMEPAD, "keyboard": KEYBOARD, "mouse": MOUSE, "system": SYSTEM, "app": APP}.get(kind)
     return table is not None and key in table
 
 
@@ -183,6 +189,8 @@ def press_for(kind: str, key: str | None) -> Press | None:
     """What the daemon sends for this output; None for "none"."""
     if kind == "none":
         return None
+    if kind == "app":
+        return Press("app", keys=(key,))
     if kind == "keyboard":
         return Press("keyboard", keys=(KEYBOARD[key],))
     if kind == "system":
@@ -211,4 +219,5 @@ def catalog() -> dict[str, list[dict[str, Any]]]:
         "keyboard": [{"key": key, "label": key.removeprefix("Key")} for key in KEYBOARD],
         "mouse": [{"key": key, "label": value[0]} for key, value in MOUSE.items()],
         "system": [{"key": key, "label": value[0]} for key, value in SYSTEM.items()],
+        "app": [{"key": key, "label": label} for key, label in APP.items()],
     }

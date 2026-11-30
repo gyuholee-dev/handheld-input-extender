@@ -32,14 +32,18 @@ def find(name: str, needs_abs: int | None = None):
 
 
 class Grabber:
-    def __init__(self, device, handle: Callable, lost: Callable[[], None] = lambda: None):
+    """With grab=False the device is only read along: the system keeps receiving what it sends."""
+
+    def __init__(self, device, handle: Callable, lost: Callable[[], None] = lambda: None, grab: bool = True):
         self.device = device
         self.handle = handle
         self.lost = lost
         self.stopping = threading.Event()
         self.wake_read, self.wake_write = os.pipe()     # lets close() end the wait without a time limit
         self.alive = True
-        device.grab()
+        self.grabbed = grab
+        if grab:
+            device.grab()
         self.thread = threading.Thread(target=self._run, name=f"grab {device.name}", daemon=True)
         self.thread.start()
 
@@ -58,7 +62,7 @@ class Grabber:
             self.alive = False
             self.lost()
         finally:
-            for release in (self.device.ungrab, self.device.close):
+            for release in (self.device.ungrab, self.device.close) if self.grabbed else (self.device.close,):
                 try:
                     release()
                 except OSError:

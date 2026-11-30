@@ -162,6 +162,11 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
     game = {"on": True if is_fake() else False}
     controller = Controller(store, effects, game_mode or (lambda: game["on"]))
     controller.listener = lambda state: states.change(state=state)
+    overlays = [effect for effect in effects if isinstance(effect, OverlayEffect)]
+    for effect in effects:
+        if isinstance(effect, InputEffect):
+            effect.on_profile = controller.cycle
+            effect.on_view = lambda off, hidden: [overlay.set_view(off, hidden) for overlay in overlays]
 
     def look_for_game_mode(watchers: Watchers) -> None:
         found = session.game_mode_process()

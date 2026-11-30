@@ -15,6 +15,7 @@
 - Body buttons are remapped by an InputPlumber profile.
 - Keyboard and mouse outputs of what the daemon reads (touch, wheel) go to the daemon's virtual keyboard and mouse.
 - Special operations InputPlumber cannot do (mouse wheel, key combinations) are done by the daemon; body buttons hand them over by signal (`outputs.SPECIAL_SIGNALS`).
+- App functions (touch on/off, show/hide regions, next/previous profile) are outputs of type `app`, done when the input is let go. With touch off the touchscreen is read without a grab (the system gets the touches) for the button that switches it on; touches are not re-sent through a virtual touchscreen.
 
 ## Layout
 - `backend/` daemon and overlay (Python) · `devices/` device definition files · `electron/`, `frontend/` desktop app · `decky/` Decky plugin · `scripts/`
@@ -58,5 +59,6 @@
 - Game mode ignores the brightness keys. Brightness is Steam's shortcut (Guide, then left stick up/down; one step a push, repeating while held), done by the daemon; body buttons reach it by signal.
 - `SendEvent` of `Gamepad:Button:Screenshot` makes Steam + RB by itself and a screenshot is saved; `Gamepad:Button:Keyboard` does nothing on the deck target, so the on-screen keyboard is Guide then X.
 - Steam's Guide shortcuts (see its list when Guide is held: B hold force quit, View screen reader, LB magnifier, X keyboard, Y marker, A recording, DPad up clip) are done by the daemon, Guide first; body buttons hand them over by signal.
+- Load InputPlumber profiles over DBus (`LoadProfilePath`, a few ms; the command line takes over half a second a call). Only composite devices appearing or going mean our profile may be gone: InputPlumber also announces every input device, the daemon's virtual ones included.
 - Confirmed by a person: back buttons, touch regions and overlay (display `:0`), vibration, wheel direction.
 - Still to confirm by a person: game detection with a game running.

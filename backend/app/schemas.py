@@ -19,7 +19,7 @@ class Strict(BaseModel):
 
 
 class Output(Strict):
-    type: Literal["gamepad", "keyboard", "mouse", "system", "none"]
+    type: Literal["gamepad", "keyboard", "mouse", "system", "app", "none"]
     key: str | None = None
 
     @model_validator(mode="after")
