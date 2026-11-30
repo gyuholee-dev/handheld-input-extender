@@ -2,7 +2,8 @@
 """Sends outputs to the sink (virtual devices, InputPlumber's controller). Several inputs may hold the same key or axis: it stays held until all let go.
 
 Two kinds of output are sequences, run one after another in a thread of their own so that other inputs are not kept
-waiting: a special action (the quick access menu) is not held, pressing it sends one short press; a shortcut (brightness)
+waiting: a special action (the quick access menu) is not held, pressing it sends one short press, of several keys one
+after another when it is a shortcut (on-screen keyboard); a shortcut held as long as the input (brightness)
 puts its keys down, then pushes its axes, and stays so while the input is held.
 """
 from __future__ import annotations
@@ -19,7 +20,7 @@ ONCE_HOLD = 0.1      # how long a special action stays down; Steam acts when it 
 ONCE_GAP = 0.05      # a pause before the next one
 CHORD_LEAD = 0.1     # Guide is down this long before the stick moves, and stays this long after it
 CHORD_PUSH = 0.08    # the shortest push of the stick: a light tap still counts
-CHORD_LIMIT = 10.0   # a shortcut is let go after this even if the release never comes
+CHORD_LIMIT = 60.0   # a shortcut is let go after this even if the release never comes
 
 log = logging.getLogger(__name__)
 
@@ -112,8 +113,16 @@ class Emitter:
         while True:
             action, released = self.sequences.get()
             try:
-                self._keys(action, self._down)
-                if action.chord:
+                for index, code in enumerate(action.keys):
+                    if index:
+                        self.sleep(CHORD_LEAD)     # Guide has to be down before the other button
+                    with self.lock:
+                        self._down(action.device, code)
+                        self.sink.sync(action.device)
+                if action.chord and not action.axes:      # buttons only (magnifier, force quit): held with the input
+                    self.sleep(CHORD_PUSH)
+                    released.wait(CHORD_LIMIT)
+                elif action.chord:
                     self.sleep(CHORD_LEAD)
                     self._push(action, True)
                     self.sleep(CHORD_PUSH)
@@ -122,18 +131,15 @@ class Emitter:
                     self.sleep(CHORD_LEAD)
                 else:
                     self.sleep(ONCE_HOLD)
-                self._keys(action, self._up)
+                with self.lock:
+                    for code in reversed(action.keys):
+                        self._up(action.device, code)
+                    self.sink.sync(action.device)
                 self.sleep(ONCE_GAP)
             except OSError as error:
                 log.warning("sequence failed: %s", error)
             finally:
                 self.sequences.task_done()
-
-    def _keys(self, action, change) -> None:
-        with self.lock:
-            for code in action.keys:
-                change(action.device, code)
-            self.sink.sync(action.device)
 
     def _push(self, action, on: bool) -> None:
         with self.lock:

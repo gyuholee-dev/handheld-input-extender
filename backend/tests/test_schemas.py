@@ -68,3 +68,9 @@ def test_what_inputplumber_cannot_do_becomes_a_signal():
 def test_stick_touch_can_be_sent():
     assert outputs.press_for("gamepad", "L3_TOUCH").keys == ("Gamepad:Button:LeftStickTouch",)
     assert outputs.inputplumber_targets("gamepad", "R3_TOUCH") == [{"gamepad": {"button": "RightStickTouch"}}]
+
+
+def test_screenshot_is_one_press_of_the_controller_button():
+    press = outputs.press_for("gamepad", "SCREENSHOT")
+    assert press.once and press.keys == ("Gamepad:Button:Screenshot",)
+    assert outputs.inputplumber_targets("gamepad", "SCREENSHOT") == [{"gamepad": {"button": "Screenshot"}}]

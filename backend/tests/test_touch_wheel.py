@@ -247,3 +247,40 @@ def test_brightness_is_guide_and_then_the_stick_held_with_the_input():
     assert sink.log == [("gamepad", "key", GUIDE, True), ("gamepad", "axis", stick, -1.0)]   # held
     emitter.release_all()                                # a profile change lets go of it
     assert sink.log[-2:] == [("gamepad", "axis", stick, 0), ("gamepad", "key", GUIDE, False)]
+
+
+def test_on_screen_keyboard_is_guide_and_then_x_once():
+    sink, waits = Sink(), []
+    emitter = Emitter(sink, sleep=waits.append)
+    emitter.press("gamepad", "KEYBOARD")
+    emitter.release("gamepad", "KEYBOARD")
+    emitter.settle()
+    north = "Gamepad:Button:North"
+    assert [(entry[2], entry[3]) for entry in sink.log] == [(GUIDE, True), (north, True), (north, False), (GUIDE, False)]
+    assert waits[:2] == [0.1, 0.1]
+    assert outputs.inputplumber_targets("gamepad", "KEYBOARD") == [{"dbus": "hix_keyboard"}]
+
+
+def test_steam_shortcuts_are_done_by_the_daemon_from_body_buttons_too():
+    expected = {"KEYBOARD": "North", "SCREEN_READER": "Select", "MAGNIFIER": "LeftBumper", "TIMELINE_MARKER": "West",
+                "RECORD": "South", "CLIP": "DPadUp", "FORCE_QUIT": "East"}
+    for key, name in expected.items():
+        press = outputs.press_for("gamepad", key)
+        assert press.keys == (GUIDE, f"Gamepad:Button:{name}")
+        assert press.chord == (key in ("MAGNIFIER", "FORCE_QUIT")) and press.once != press.chord     # which are held
+        signal = outputs.inputplumber_targets("gamepad", key)[0]["dbus"]
+        assert outputs.SPECIAL_SIGNALS[signal] == ("gamepad", key)
+
+
+def test_force_quit_stays_held_with_the_input():
+    sink = Sink()
+    emitter = Emitter(sink, sleep=lambda seconds: None)
+    emitter.press("gamepad", "FORCE_QUIT")
+    deadline = time.time() + 2
+    while len(sink.log) < 2 and time.time() < deadline:
+        time.sleep(0.01)
+    time.sleep(0.05)
+    assert [(entry[2], entry[3]) for entry in sink.log] == [(GUIDE, True), (EAST, True)]
+    emitter.release("gamepad", "FORCE_QUIT")
+    emitter.settle()
+    assert [(entry[2], entry[3]) for entry in sink.log[2:]] == [(EAST, False), (GUIDE, False)]

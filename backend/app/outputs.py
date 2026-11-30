@@ -55,6 +55,11 @@ def _stick(label: str, stick: str, direction: str) -> tuple[str, Press, dict[str
     return label, press, {"gamepad": {"axis": {"name": stick, "direction": direction}}}
 
 
+def _shortcut(label: str, signal: str, name: str, held: bool = False) -> tuple[str, Press, dict[str, Any]]:
+    press = Press("gamepad", keys=("Gamepad:Button:Guide", f"Gamepad:Button:{name}"), once=not held, chord=held)
+    return label, press, {"dbus": signal}
+
+
 # id -> (label, Press, InputPlumber target event)
 GAMEPAD: dict[str, tuple[str, Press, dict[str, Any]]] = {
     "A": _button("A", "South"),
@@ -69,6 +74,16 @@ GAMEPAD: dict[str, tuple[str, Press, dict[str, Any]]] = {
     "MENU": _button("Menu", "Start"),
     "GUIDE": _button("Guide", "Guide"),
     "QUICK": _button("퀵메뉴", "QuickAccess", once=True),
+    # InputPlumber's controller makes Steam's shortcut (Steam + RB) of it by itself
+    "SCREENSHOT": _button("스크린샷", "Screenshot", once=True),
+    # Steam's shortcuts, Guide + another button: there is no button of their own, the daemon presses them in order
+    "KEYBOARD": _shortcut("화상 키보드", "hix_keyboard", "North"),
+    "SCREEN_READER": _shortcut("화면 읽기", "hix_screen_reader", "Select"),
+    "MAGNIFIER": _shortcut("돋보기", "hix_magnifier", "LeftBumper", held=True),      # zoomed while held
+    "TIMELINE_MARKER": _shortcut("타임라인 마커", "hix_timeline_marker", "West"),
+    "RECORD": _shortcut("녹화 시작·정지", "hix_record", "South"),
+    "CLIP": _shortcut("클립 만들기", "hix_clip", "DPadUp"),
+    "FORCE_QUIT": _shortcut("게임 강제 종료", "hix_force_quit", "East", held=True),      # Steam wants it held
     "L3": _button("L3", "LeftStick"),
     "R3": _button("R3", "RightStick"),
     "L3_TOUCH": _button("왼스틱 터치", "LeftStickTouch"),      # the touch sensor of a stick (Steam Deck controller)
@@ -90,6 +105,17 @@ GAMEPAD: dict[str, tuple[str, Press, dict[str, Any]]] = {
     "L5": _button("L5", "LeftPaddle2"),
     "R5": _button("R5", "RightPaddle2"),
 }
+
+# Special operations: InputPlumber cannot do these itself (its mouse drops the wheel button, and its wheel axis scrolls
+# sideways too and twice a press; checked on the device). A body button then sends a signal of this name, and the daemon
+# does the operation. So do Steam's shortcuts (Guide + a button), which need Guide down first.
+# signal name -> (output type, key)
+SPECIAL_SIGNALS = {"hix_wheel_up": ("mouse", "WheelUp"), "hix_wheel_down": ("mouse", "WheelDown"),
+                   "hix_brightness_up": ("system", "BrightnessUp"), "hix_brightness_down": ("system", "BrightnessDown"),
+                   **{target["dbus"]: ("gamepad", key) for key, (_, _, target) in GAMEPAD.items() if "dbus" in target}}
+
+# InputPlumber reads a few key names differently from how it writes them
+INPUTPLUMBER_KEY_NAMES = {"KeyKpDot": "KeyKpdot"}
 
 # InputPlumber key name -> Linux key code. Media, volume, brightness and power keys are left out on purpose.
 KEYBOARD: dict[str, int] = {
@@ -139,14 +165,6 @@ SYSTEM: dict[str, tuple[str, int, str]] = {
     "BrightnessDown": ("밝기 ↓", 224, "KeyBrightnessDown"),
 }
 
-
-# Special operations: InputPlumber cannot do these itself (its mouse drops the wheel button, and its wheel axis scrolls
-# sideways too and twice a press; checked on the device). A body button then sends a signal of this name, and the daemon
-# does the operation. signal name -> (output type, key)
-SPECIAL_SIGNALS = {"hix_wheel_up": ("mouse", "WheelUp"), "hix_wheel_down": ("mouse", "WheelDown"),
-                   "hix_brightness_up": ("system", "BrightnessUp"), "hix_brightness_down": ("system", "BrightnessDown")}
-# InputPlumber reads a few key names differently from how it writes them
-INPUTPLUMBER_KEY_NAMES = {"KeyKpDot": "KeyKpdot"}
 
 
 def is_known(kind: str, key: str | None) -> bool:

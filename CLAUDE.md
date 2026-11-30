@@ -56,5 +56,7 @@
 - The volume buttons come from `AT Translated Set 2 keyboard`, which InputPlumber does not handle (a tap is a 6 ms pulse, holding repeats). The daemon grabs it only while a profile maps them and passes its other keys on. The power button is a different device (`Power Button`).
 - The sticks have no touch sensor: InputPlumber's `LeftStickTouch`/`RightStickTouch` sources are M1/M2.
 - Game mode ignores the brightness keys. Brightness is Steam's shortcut (Guide, then left stick up/down; one step a push, repeating while held), done by the daemon; body buttons reach it by signal.
+- `SendEvent` of `Gamepad:Button:Screenshot` makes Steam + RB by itself and a screenshot is saved; `Gamepad:Button:Keyboard` does nothing on the deck target, so the on-screen keyboard is Guide then X.
+- Steam's Guide shortcuts (see its list when Guide is held: B hold force quit, View screen reader, LB magnifier, X keyboard, Y marker, A recording, DPad up clip) are done by the daemon, Guide first; body buttons hand them over by signal.
 - Confirmed by a person: back buttons, touch regions and overlay (display `:0`), vibration, wheel direction.
 - Still to confirm by a person: game detection with a game running.
