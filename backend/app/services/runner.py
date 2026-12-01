@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Applies the profile again whenever an event says that something may have changed. After a failure it tries again a few
-times with growing pauses; nothing runs while all is well and nothing happens."""
+times with growing pauses, and events do not shorten a pause: a failing attempt may itself cause events. Nothing runs
+while all is well and nothing happens."""
 from __future__ import annotations
 
 import asyncio
@@ -19,6 +20,7 @@ class Runner:
         self.loop = asyncio.get_running_loop()
         self.dirty = asyncio.Event()
         self.failures = 0
+        self.not_before = 0.0      # after a failure: no further attempt until then
         self.timer: asyncio.TimerHandle | None = None
         self.task = self.loop.create_task(self._run())
 
@@ -32,6 +34,9 @@ class Runner:
     async def _run(self) -> None:
         while True:
             await self.dirty.wait()
+            pause = self.not_before - self.loop.time()
+            if pause > 0:
+                await asyncio.sleep(pause)
             self.dirty.clear()
             if self.timer:
                 self.timer.cancel()
@@ -43,9 +48,12 @@ class Runner:
                 log.exception("refresh failed")
                 failed = True
             if not failed:
-                self.failures = 0
-            elif self.failures < len(self.retries):
-                self.timer = self.loop.call_later(self.retries[self.failures], self.dirty.set)
+                self.failures, self.not_before = 0, 0.0
+                continue
+            pause = self.retries[min(self.failures, len(self.retries) - 1)]
+            self.not_before = self.loop.time() + pause
+            if self.failures < len(self.retries):
+                self.timer = self.loop.call_later(pause, self.dirty.set)
                 self.failures += 1
 
     def close(self) -> None:

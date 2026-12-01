@@ -33,16 +33,16 @@ class Press:
     keys: tuple[int | str, ...] = ()             # pressed in order, released in reverse order
     axes: tuple[tuple, ...] = ()                 # (axis, value while pressed); released = 0
     wheel: int = 0                               # +1 up, -1 down; sent once on press
-    once: bool = False                           # a special action: the whole sequence runs once, however long the input is held
-    chord: bool = False                          # a shortcut: the keys go down first, then the axes; held as long as the input
+    timed: bool = False                          # a shortcut or a menu: keys one after another, then the axes; held like any
+                                                 # other output, but never so short that Steam misses it
 
 
 def _ip_button(name: str) -> dict[str, Any]:
     return {"gamepad": {"button": name}}
 
 
-def _button(label: str, name: str, once: bool = False) -> tuple[str, Press, dict[str, Any]]:
-    return label, Press("gamepad", keys=(f"Gamepad:Button:{name}",), once=once), _ip_button(name)
+def _button(label: str, name: str, timed: bool = False) -> tuple[str, Press, dict[str, Any]]:
+    return label, Press("gamepad", keys=(f"Gamepad:Button:{name}",), timed=timed), _ip_button(name)
 
 
 def _trigger(label: str, name: str) -> tuple[str, Press, dict[str, Any]]:
@@ -55,8 +55,8 @@ def _stick(label: str, stick: str, direction: str) -> tuple[str, Press, dict[str
     return label, press, {"gamepad": {"axis": {"name": stick, "direction": direction}}}
 
 
-def _shortcut(label: str, signal: str, name: str, held: bool = False) -> tuple[str, Press, dict[str, Any]]:
-    press = Press("gamepad", keys=("Gamepad:Button:Guide", f"Gamepad:Button:{name}"), once=not held, chord=held)
+def _shortcut(label: str, signal: str, name: str) -> tuple[str, Press, dict[str, Any]]:
+    press = Press("gamepad", keys=("Gamepad:Button:Guide", f"Gamepad:Button:{name}"), timed=True)
     return label, press, {"dbus": signal}
 
 
@@ -73,17 +73,17 @@ GAMEPAD: dict[str, tuple[str, Press, dict[str, Any]]] = {
     "VIEW": _button("View", "Select"),
     "MENU": _button("Menu", "Start"),
     "GUIDE": _button("Guide", "Guide"),
-    "QUICK": _button("퀵메뉴", "QuickAccess", once=True),
+    "QUICK": _button("퀵메뉴", "QuickAccess", timed=True),
     # InputPlumber's controller makes Steam's shortcut (Steam + RB) of it by itself
-    "SCREENSHOT": _button("스크린샷", "Screenshot", once=True),
+    "SCREENSHOT": _button("스크린샷", "Screenshot", timed=True),
     # Steam's shortcuts, Guide + another button: there is no button of their own, the daemon presses them in order
     "KEYBOARD": _shortcut("화상 키보드", "hix_keyboard", "North"),
     "SCREEN_READER": _shortcut("화면 읽기", "hix_screen_reader", "Select"),
-    "MAGNIFIER": _shortcut("돋보기", "hix_magnifier", "LeftBumper", held=True),      # zoomed while held
+    "MAGNIFIER": _shortcut("돋보기", "hix_magnifier", "LeftBumper"),
     "TIMELINE_MARKER": _shortcut("타임라인 마커", "hix_timeline_marker", "West"),
     "RECORD": _shortcut("녹화 시작·정지", "hix_record", "South"),
     "CLIP": _shortcut("클립 만들기", "hix_clip", "DPadUp"),
-    "FORCE_QUIT": _shortcut("게임 강제 종료", "hix_force_quit", "East", held=True),      # Steam wants it held
+    "FORCE_QUIT": _shortcut("게임 강제 종료", "hix_force_quit", "East"),      # Steam wants it held long
     "L3": _button("L3", "LeftStick"),
     "R3": _button("R3", "RightStick"),
     "L3_TOUCH": _button("왼스틱 터치", "LeftStickTouch"),      # the touch sensor of a stick (Steam Deck controller)
@@ -156,7 +156,7 @@ MOUSE: dict[str, tuple[str, Press, dict[str, Any]]] = {
 
 
 def _guide_and_left_stick(y: float) -> Press:
-    return Press("gamepad", keys=("Gamepad:Button:Guide",), axes=((("Gamepad:Axis:LeftStick", 1), y),), chord=True)
+    return Press("gamepad", keys=("Gamepad:Button:Guide",), axes=((("Gamepad:Axis:LeftStick", 1), y),), timed=True)
 
 
 # Game mode does nothing with the brightness keys (checked on the device): brightness is Steam's shortcut on the controller,

@@ -88,14 +88,19 @@ class InputEffect:
             needed.add("mouse")   # whatever else the grabbed mouse sends goes out here
         if keys:
             needed.add("keyboard")   # likewise the other keys of a grabbed keyboard
+        # every source is looked up before a virtual device is made: a failure then changes nothing in /dev/input, whose
+        # changes would make the daemon try again at once, over and over
+        wheel_source = self.finder(self.device.wheel.source_device) if wheel else None
+        touch_source = self.finder(self.device.touchscreen.name, ABS_MT_POSITION_X) if regions else None
+        key_sources = {name: self.finder(name) for name in keys}
         try:
             self.virtual.ensure(needed)
             if wheel:
-                self._grab_wheel(wheel)
+                self._grab_wheel(wheel_source, wheel)
             if regions:
-                self._grab_touch(regions, grab=not self.touch_off)
+                self._grab_touch(touch_source, regions, grab=not self.touch_off)
             for name, mapping in keys.items():
-                self._grab_keys(name, mapping)
+                self._grab_keys(key_sources[name], name, mapping)
         except OSError:
             self.close()
             raise
@@ -165,8 +170,7 @@ class InputEffect:
         self.current = None
         self.on_touch([], False)
 
-    def _grab_touch(self, regions: list[Region], grab: bool = True) -> None:
-        source = self.finder(self.device.touchscreen.name, ABS_MT_POSITION_X)
+    def _grab_touch(self, source, regions: list[Region], grab: bool = True) -> None:
         limits_x, limits_y = source.absinfo(ABS_MT_POSITION_X), source.absinfo(ABS_MT_POSITION_Y)
 
         def press(region: Region) -> None:
@@ -206,8 +210,7 @@ class InputEffect:
         self.grabbers.append(self.grabber(source, handle, lost, grab=grab))
         log.info("touchscreen %s (%d regions)", "grabbed" if grab else "read along", len(regions))
 
-    def _grab_keys(self, name: str, mapping: dict[int, Output]) -> None:
-        source = self.finder(name)
+    def _grab_keys(self, source, name: str, mapping: dict[int, Output]) -> None:
         virtual, emitter = self.virtual, self.emitter
         held: set[int] = set()
 
@@ -228,8 +231,7 @@ class InputEffect:
         self.grabbers.append(self.grabber(source, handle, lambda: self.on_lost()))
         log.info("%s grabbed (%d buttons)", name, len(mapping))
 
-    def _grab_wheel(self, mapping) -> None:
-        source = self.finder(self.device.wheel.source_device)
+    def _grab_wheel(self, source, mapping) -> None:
         wheel = Wheel(mapping, self.emitter, self.device.wheel.up_value)
         virtual = self.virtual
 

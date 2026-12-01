@@ -46,7 +46,7 @@ def test_passthrough_changes_nothing():
 
 def test_volume_and_brightness_go_out_as_keyboard_keys():
     assert outputs.inputplumber_targets("system", "VolumeUp") == [{"keyboard": "KeyVolumeUp"}]
-    assert outputs.press_for("system", "BrightnessDown").chord
+    assert outputs.press_for("system", "BrightnessDown").timed
     chosen = [Output(type="system", key="VolumeDown"), Output(type="gamepad", key="A")]
     assert devices_needed(chosen) == {"keyboard", "gamepad"}
 
@@ -72,5 +72,5 @@ def test_stick_touch_can_be_sent():
 
 def test_screenshot_is_one_press_of_the_controller_button():
     press = outputs.press_for("gamepad", "SCREENSHOT")
-    assert press.once and press.keys == ("Gamepad:Button:Screenshot",)
+    assert press.timed and press.keys == ("Gamepad:Button:Screenshot",)
     assert outputs.inputplumber_targets("gamepad", "SCREENSHOT") == [{"gamepad": {"button": "Screenshot"}}]

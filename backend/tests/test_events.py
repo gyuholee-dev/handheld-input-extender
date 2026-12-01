@@ -58,3 +58,21 @@ def test_refreshes_on_events_only_and_retries_failures():
         runner.close()
 
     asyncio.run(scenario())
+
+
+def test_events_do_not_shorten_the_pause_after_a_failure():
+    async def scenario():
+        controller = Controller(["boom"])
+        runner = Runner(controller, retries=(0.2, 0.2))
+
+        def storm(count=0):        # events like those a failing attempt causes itself
+            runner.dirty.set()
+            if count < 100:
+                runner.loop.call_later(0.005, storm, count + 1)
+
+        storm()
+        await asyncio.sleep(0.5)
+        assert controller.calls <= 4      # the first and one per pause, not one per event
+        runner.close()
+
+    asyncio.run(scenario())

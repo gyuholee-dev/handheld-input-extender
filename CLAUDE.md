@@ -16,6 +16,7 @@
 - Keyboard and mouse outputs of what the daemon reads (touch, wheel) go to the daemon's virtual keyboard and mouse.
 - Special operations InputPlumber cannot do (mouse wheel, key combinations) are done by the daemon; body buttons hand them over by signal (`outputs.SPECIAL_SIGNALS`).
 - App functions (touch on/off, show/hide regions, next/previous profile) are outputs of type `app`, done when the input is let go. With touch off the touchscreen is read without a grab (the system gets the touches) for the button that switches it on; touches are not re-sent through a virtual touchscreen.
+- Every output is held as long as its input, like a real button. Shortcuts and menus are `timed` (own thread, Guide first, a shortest press). Exceptions: the wheel (one notch), app functions (on release). Make a further exception only for an output that proves to be a problem.
 
 ## Layout
 - `backend/` daemon and overlay (Python) · `devices/` device definition files · `electron/`, `frontend/` desktop app · `decky/` Decky plugin · `scripts/`

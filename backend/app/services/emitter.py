@@ -1,26 +1,24 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Sends outputs to the sink (virtual devices, InputPlumber's controller). Several inputs may hold the same key or axis: it stays held until all let go.
+"""Sends outputs to the sink (virtual devices, InputPlumber's controller). Several inputs may hold the same key or axis: it
+stays held until all let go.
 
-Two kinds of output are sequences, run one after another in a thread of their own so that other inputs are not kept
-waiting: a special action (the quick access menu) is not held, pressing it sends one short press, of several keys one
-after another when it is a shortcut (on-screen keyboard); a shortcut held as long as the input (brightness)
-puts its keys down, then pushes its axes, and stays so while the input is held.
+Every output is held as long as its input, as a real button is: Steam tells short from long by itself. Menus and shortcuts
+are "timed": they are sent from a thread of their own, the keys one after another (Guide first) and then the axes, and
+they stay down for a shortest time even when the input is let go at once. Different outputs do not wait for each other.
 """
 from __future__ import annotations
 
 import logging
-import queue
 import threading
 import time
 from typing import Protocol
 
 from app import outputs
 
-ONCE_HOLD = 0.1      # how long a special action stays down; Steam acts when it is let go
-ONCE_GAP = 0.05      # a pause before the next one
-CHORD_LEAD = 0.1     # Guide is down this long before the stick moves, and stays this long after it
-CHORD_PUSH = 0.08    # the shortest push of the stick: a light tap still counts
-CHORD_LIMIT = 60.0   # a shortcut is let go after this even if the release never comes
+LEAD = 0.1          # Guide is down this long before the next button or the stick, and stays this long after the stick
+SHORTEST = 0.1      # how long a timed output stays down at least
+GAP = 0.05          # a pause before the same output again
+LIMIT = 60.0        # a timed output is let go after this even if the release never comes
 
 log = logging.getLogger(__name__)
 
@@ -40,22 +38,16 @@ class Emitter:
         self.lock = threading.RLock()
         self.keys: dict[tuple, int] = {}                          # (device, code) -> holders
         self.axes: dict[tuple, list[float]] = {}                 # (device, axis) -> values held, the last one wins
-        self.sequences: queue.Queue = queue.Queue()                   # (action, released) waiting to run
-        self.chords: dict[tuple[str, str | None], list[threading.Event]] = {}   # shortcuts whose input is still held
-        self.worker: threading.Thread | None = None
+        self.held: dict[tuple, list[threading.Event]] = {}       # timed outputs whose input is still held
+        self.turns: dict[tuple, threading.Lock] = {}             # the same timed output runs one at a time
+        self.running: set[threading.Thread] = set()
 
     def press(self, kind: str, key: str | None) -> None:
         action = outputs.press_for(kind, key)
         if action is None or action.device == "app":      # app functions act on the release: no finger is left behind
             return
-        if action.once:
-            self._run(action, None)
-            return
-        if action.chord:
-            released = threading.Event()
-            with self.lock:
-                self.chords.setdefault((kind, key), []).append(released)
-            self._run(action, released)
+        if action.timed:
+            self._start((kind, key), action)
             return
         with self.lock:
             for code in action.keys:
@@ -72,11 +64,11 @@ class Emitter:
         if action is not None and action.device == "app":
             self.on_app(key)
             return
-        if action is None or action.once:
+        if action is None:
             return
-        if action.chord:
+        if action.timed:
             with self.lock:
-                held = self.chords.get((kind, key))
+                held = self.held.get((kind, key))
                 if held:
                     held.pop(0).set()
             return
@@ -104,46 +96,44 @@ class Emitter:
         elif holders > 1:
             self.keys[(device, code)] = holders - 1
 
-    # ---- sequences
+    # ---- timed outputs
 
-    def _run(self, action, released: threading.Event | None) -> None:
-        self.sequences.put((action, released))
+    def _start(self, identity: tuple, action) -> None:
+        released = threading.Event()
         with self.lock:
-            if self.worker is None:
-                self.worker = threading.Thread(target=self._sequence, name="sequences", daemon=True)
-                self.worker.start()
+            self.held.setdefault(identity, []).append(released)
+            turn = self.turns.setdefault(identity, threading.Lock())
+            thread = threading.Thread(target=self._timed, args=(action, turn, released), name="timed output", daemon=True)
+            self.running.add(thread)
+            thread.start()
 
-    def _sequence(self) -> None:
-        while True:
-            action, released = self.sequences.get()
-            try:
+    def _timed(self, action, turn: threading.Lock, released: threading.Event) -> None:
+        try:
+            with turn:
                 for index, code in enumerate(action.keys):
                     if index:
-                        self.sleep(CHORD_LEAD)     # Guide has to be down before the other button
+                        self.sleep(LEAD)
                     with self.lock:
                         self._down(action.device, code)
                         self.sink.sync(action.device)
-                if action.chord and not action.axes:      # buttons only (magnifier, force quit): held with the input
-                    self.sleep(CHORD_PUSH)
-                    released.wait(CHORD_LIMIT)
-                elif action.chord:
-                    self.sleep(CHORD_LEAD)
+                if action.axes:
+                    self.sleep(LEAD)
                     self._push(action, True)
-                    self.sleep(CHORD_PUSH)
-                    released.wait(CHORD_LIMIT)
+                self.sleep(SHORTEST)
+                released.wait(LIMIT)
+                if action.axes:
                     self._push(action, False)
-                    self.sleep(CHORD_LEAD)
-                else:
-                    self.sleep(ONCE_HOLD)
+                    self.sleep(LEAD)
                 with self.lock:
                     for code in reversed(action.keys):
                         self._up(action.device, code)
                     self.sink.sync(action.device)
-                self.sleep(ONCE_GAP)
-            except OSError as error:
-                log.warning("sequence failed: %s", error)
-            finally:
-                self.sequences.task_done()
+                self.sleep(GAP)
+        except OSError as error:
+            log.warning("timed output failed: %s", error)
+        finally:
+            with self.lock:
+                self.running.discard(threading.current_thread())
 
     def _push(self, action, on: bool) -> None:
         with self.lock:
@@ -157,15 +147,20 @@ class Emitter:
             self.sink.sync(action.device)
 
     def settle(self) -> None:
-        """Waits until every sequence asked for has run."""
-        self.sequences.join()
+        """Waits until every timed output asked for has been let go (their inputs must have been released)."""
+        while True:
+            with self.lock:
+                thread = next(iter(self.running), None)
+            if thread is None:
+                return
+            thread.join()
 
     def release_all(self) -> None:
         with self.lock:
-            for held in self.chords.values():
+            for held in self.held.values():
                 for released in held:
                     released.set()
-            self.chords.clear()
+            self.held.clear()
         self.settle()
         with self.lock:
             devices = set()

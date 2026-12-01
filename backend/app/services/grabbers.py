@@ -22,7 +22,10 @@ def find(name: str, needs_abs: int | None = None):
     import evdev
 
     for path in evdev.list_devices():
-        device = evdev.InputDevice(path)
+        try:
+            device = evdev.InputDevice(path)
+        except OSError:      # a node without a device behind it (seen on the handheld), or one just gone
+            continue
         if device.name == name:
             codes = [code for code, _ in device.capabilities().get(evdev.ecodes.EV_ABS, [])]
             if needs_abs is None or needs_abs in codes:

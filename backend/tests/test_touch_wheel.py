@@ -2,6 +2,8 @@
 import time
 from types import SimpleNamespace
 
+import pytest
+
 from app import config, outputs
 from app.devicedef import find_device
 from app.schemas import Output, Profile, Region, Settings, passthrough
@@ -101,14 +103,38 @@ def test_shared_keys_stay_down_until_everyone_lets_go():
     assert sink.log[-1] == ("gamepad", "axis", LEFT_X, 0)
 
 
-def test_a_light_tap_still_runs_the_whole_quick_menu_press():
+def test_a_light_tap_still_presses_the_quick_menu_long_enough():
     sink, waits = Sink(), []
     emitter = Emitter(sink, sleep=waits.append)
     emitter.press("gamepad", "QUICK")
     emitter.release("gamepad", "QUICK")    # lifted at once
     emitter.settle()
     assert [(entry[2], entry[3]) for entry in sink.log] == [(QUICK, True), (QUICK, False)]
-    assert waits[0] == 0.1                 # held long enough to be seen
+    assert waits[0] == 0.1
+
+
+def wait_for(sink, count):
+    deadline = time.time() + 2
+    while len(sink.log) < count and time.time() < deadline:
+        time.sleep(0.01)
+
+
+def test_timed_outputs_are_held_with_their_input_and_do_not_wait_for_each_other():
+    sink = Sink()
+    emitter = Emitter(sink, sleep=lambda seconds: None)
+    emitter.press("gamepad", "QUICK")
+    wait_for(sink, 1)
+    emitter.press("gamepad", "SCREENSHOT")          # while the quick menu is still held
+    wait_for(sink, 2)
+    time.sleep(0.05)
+    shot = "Gamepad:Button:Screenshot"
+    assert [(entry[2], entry[3]) for entry in sink.log] == [(QUICK, True), (shot, True)]
+    emitter.release("gamepad", "SCREENSHOT")
+    wait_for(sink, 3)
+    assert sink.log[-1][2:] == (shot, False)        # the quick menu stays down
+    emitter.release("gamepad", "QUICK")
+    emitter.settle()
+    assert sink.log[-1][2:] == (QUICK, False)
 
 
 def test_game_pad_outputs_become_events_of_the_controller():
@@ -238,7 +264,7 @@ def test_brightness_is_guide_and_then_the_stick_held_with_the_input():
     stick = ("Gamepad:Axis:LeftStick", 1)
     assert sink.log == [("gamepad", "key", GUIDE, True), ("gamepad", "axis", stick, 1.0),
                         ("gamepad", "axis", stick, 0), ("gamepad", "key", GUIDE, False)]
-    assert waits[:3] == [0.1, 0.08, 0.1]
+    assert waits[:3] == [0.1, 0.1, 0.1]
     sink.log.clear()
     emitter.press("system", "BrightnessUp")
     deadline = time.time() + 2
@@ -249,7 +275,7 @@ def test_brightness_is_guide_and_then_the_stick_held_with_the_input():
     assert sink.log[-2:] == [("gamepad", "axis", stick, 0), ("gamepad", "key", GUIDE, False)]
 
 
-def test_on_screen_keyboard_is_guide_and_then_x_once():
+def test_on_screen_keyboard_is_guide_and_then_x():
     sink, waits = Sink(), []
     emitter = Emitter(sink, sleep=waits.append)
     emitter.press("gamepad", "KEYBOARD")
@@ -267,7 +293,7 @@ def test_steam_shortcuts_are_done_by_the_daemon_from_body_buttons_too():
     for key, name in expected.items():
         press = outputs.press_for("gamepad", key)
         assert press.keys == (GUIDE, f"Gamepad:Button:{name}")
-        assert press.chord == (key in ("MAGNIFIER", "FORCE_QUIT")) and press.once != press.chord     # which are held
+        assert press.timed
         signal = outputs.inputplumber_targets("gamepad", key)[0]["dbus"]
         assert outputs.SPECIAL_SIGNALS[signal] == ("gamepad", key)
 
@@ -335,3 +361,37 @@ def test_letting_go_of_everything_asks_for_nothing():
     effect.apply(passthrough(), Settings())          # the profile changes under the finger
     time.sleep(0.05)
     assert not asked
+
+
+def test_a_node_without_a_device_does_not_hide_the_others(monkeypatch):
+    import sys
+
+    from app.services.grabbers import find
+
+    def open_device(path):
+        if path == "/dev/input/event17":
+            raise OSError(6, "No such device or address")
+        return SimpleNamespace(name="screen", close=lambda: None, path=path, capabilities=lambda: {})
+
+    fake = SimpleNamespace(list_devices=lambda: ["/dev/input/event17", "/dev/input/event14"], InputDevice=open_device,
+                           ecodes=SimpleNamespace(EV_ABS=3))
+    monkeypatch.setitem(sys.modules, "evdev", fake)
+    assert find("screen").path == "/dev/input/event14"
+
+
+def test_a_missing_source_makes_no_virtual_device():
+    made = []
+
+    class Recording(Sink):
+        def ensure(self, needed):
+            made.extend(needed)
+            super().ensure(needed)
+
+    def missing(name, needs=None):
+        raise OSError("not found")
+
+    effect = InputEffect(DEVICE, lambda pressed, touching: None, Recording(), FakeGrabber, missing,
+                         SimpleNamespace(click=lambda strength, side: None))
+    with pytest.raises(OSError):
+        effect.apply(Profile(id="p", name="p", regions=[region("a", 0, output=Output(type="keyboard", key="KeyA"))]), Settings())
+    assert not made
