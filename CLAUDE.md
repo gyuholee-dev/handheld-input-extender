@@ -61,5 +61,6 @@
 - `SendEvent` of `Gamepad:Button:Screenshot` makes Steam + RB by itself and a screenshot is saved; `Gamepad:Button:Keyboard` does nothing on the deck target, so the on-screen keyboard is Guide then X.
 - Steam's Guide shortcuts (see its list when Guide is held: B hold force quit, View screen reader, LB magnifier, X keyboard, Y marker, A recording, DPad up clip) are done by the daemon, Guide first; body buttons hand them over by signal.
 - Load InputPlumber profiles over DBus (`LoadProfilePath`, a few ms; the command line takes over half a second a call). Only composite devices appearing or going mean our profile may be gone: InputPlumber also announces every input device, the daemon's virtual ones included.
+- `/run/user/<uid>` appears first and its tmpfs is mounted over it a moment later: watch again on mount changes (`MountWatcher`). A report of the plugin also makes the daemon look at the mode. The daemon does not depend on Decky for game mode.
 - Confirmed by a person: back buttons, touch regions and overlay (display `:0`), vibration, wheel direction.
 - Still to confirm by a person: game detection with a game running.

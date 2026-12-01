@@ -75,7 +75,8 @@ def game_switch(body: GameSwitch, control: Controller = Depends(controller)) -> 
 
 
 @router.put("/state/game")
-def game(body: GameReport, control: Controller = Depends(controller)) -> dict[str, Any]:
+def game(body: GameReport, request: Request, control: Controller = Depends(controller)) -> dict[str, Any]:
+    request.app.state.look_again()      # the report comes from Steam's game mode screens: they are up now
     control.report_game(body.app_id, body.name, body.running)
     return control.state()
 

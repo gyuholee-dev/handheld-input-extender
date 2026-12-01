@@ -3,7 +3,9 @@
 
   InputPlumber   DBus signals: the service (re)appears, a composite device appears, a profile name changes, a body button
                  asks for a special operation
-  game mode      inotify on the users' runtime folders, and a pidfd for the end of gamescope
+  game mode      inotify on the users' runtime folders, changes of the mount table (a user's folder gets its own file
+                 system mounted over it only after it appears, and has to be watched again then), a pidfd for the end of
+                 gamescope, and the plugin reporting from Steam
   input devices  inotify on /dev/input (InputPlumber's mouse comes back after a restart)
   child process  a pidfd for its end
 
@@ -15,7 +17,9 @@ import asyncio
 import ctypes
 import logging
 import os
+import select
 import struct
+import threading
 from pathlib import Path
 from typing import Callable
 
@@ -40,12 +44,18 @@ class FileWatcher:
         self.folders: dict[int, Path] = {}
         asyncio.get_running_loop().add_reader(self.fd, self._read)
 
-    def watch(self, folder: Path) -> None:
-        if folder in self.folders.values() or not folder.is_dir():
-            return
+    def watch(self, folder: Path) -> bool:
+        """True when this began a watch: the folder is new, or something else is mounted at its path by now."""
+        if not folder.is_dir():
+            return False
         identifier = self.libc.inotify_add_watch(self.fd, os.fsencode(folder), IN_CREATE | IN_DELETE | IN_MOVED_TO | IN_MOVED_FROM)
-        if identifier >= 0:
-            self.folders[identifier] = folder
+        if identifier < 0 or self.folders.get(identifier) == folder:
+            return False      # an error, or the same file system as before
+        for old in [key for key, path in self.folders.items() if path == folder]:
+            self.libc.inotify_rm_watch(self.fd, old)
+            del self.folders[old]
+        self.folders[identifier] = folder
+        return True
 
     def _read(self) -> None:
         try:
@@ -66,6 +76,36 @@ class FileWatcher:
     def close(self) -> None:
         asyncio.get_running_loop().remove_reader(self.fd)
         os.close(self.fd)
+
+
+class MountWatcher:
+    """`changed()` when something is mounted or unmounted. The kernel flags /proc/self/mountinfo for poll(); the wait is a
+    thread of its own because the event loop only waits for readability, which that file always has."""
+
+    def __init__(self, changed: Callable[[], None], table: str = "/proc/self/mountinfo"):
+        self.changed = changed
+        self.loop = asyncio.get_running_loop()
+        self.file = open(table, "rb")
+        self.wake_read, self.wake_write = os.pipe()
+        self.thread = threading.Thread(target=self._run, name="mounts", daemon=True)
+        self.thread.start()
+
+    def _run(self) -> None:
+        waiting = select.poll()
+        waiting.register(self.file.fileno(), select.POLLPRI | select.POLLERR)
+        waiting.register(self.wake_read, select.POLLIN)
+        while True:
+            for fd, _ in waiting.poll():
+                if fd == self.wake_read:
+                    return
+                self.loop.call_soon_threadsafe(self.changed)
+
+    def close(self) -> None:
+        os.write(self.wake_write, b"x")
+        self.thread.join(timeout=2)
+        self.file.close()
+        os.close(self.wake_read)
+        os.close(self.wake_write)
 
 
 class ExitWatcher:

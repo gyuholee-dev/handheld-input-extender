@@ -23,7 +23,7 @@ from app.services.inputs import InputEffect
 from app.services.overlay_feed import RETRY_SECONDS, Feed, OverlayEffect
 from app.services.runner import Runner
 from app.services.store import Store, StoreError
-from app.services.watch import ExitWatcher, FileWatcher, watch_inputplumber
+from app.services.watch import ExitWatcher, FileWatcher, MountWatcher, watch_inputplumber
 from app.web import WebGate
 
 log = logging.getLogger(__name__)
@@ -83,8 +83,14 @@ class Watchers:
             if any([effect.heard(kind, name) for effect in effects if hasattr(effect, "heard")]) or kind != "profile":
                 runner.trigger()
 
+        def mounts_changed() -> None:
+            if any([self.files.watch(folder) for folder in self.RUNTIME.glob("*")]):
+                mode_changed()
+
+        self.look_again = mode_changed
         self.session = ExitWatcher(mode_changed)
         self.files = FileWatcher(files_changed)
+        self.mounts = MountWatcher(mounts_changed)      # before the folders are looked at, so that no mount is missed
         self.files.watch(self.RUNTIME)
         for folder in self.RUNTIME.glob("*"):
             self.files.watch(folder)
@@ -106,6 +112,7 @@ class Watchers:
         return self
 
     def close(self) -> None:
+        self.mounts.close()
         self.session.close()
         self.overlay.close()
         self.files.close()
@@ -182,6 +189,8 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
         try:
             if watching:
                 watchers = await Watchers.start(runner, effects, look_for_game_mode)
+                loop = asyncio.get_running_loop()
+                app.state.look_again = lambda: loop.call_soon_threadsafe(watchers.look_again)
             runner.trigger()      # only now is it known whether game mode runs
             controller.publish()
             log.info("daemon %s started for %s", __version__, device.name)
@@ -200,6 +209,7 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
     app.state.device = device
     app.state.feed = feed
     app.state.states = states
+    app.state.look_again = lambda: None      # "is it game mode now?", asked when the plugin reports from Steam
     app.include_router(router)
     if config.web_port():
         app.add_middleware(WebGate, port=config.web_port(), folder=config.web_folder())

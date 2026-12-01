@@ -104,3 +104,11 @@ def test_daemon_restores_nothing_mapped_when_it_stops(paths, monkeypatch):
     with TestClient(create_app(paths, effects=[effect], game_mode=lambda: True)):
         pass
     assert effect.applied[-1] == "passthrough"
+
+
+def test_a_report_of_the_plugin_makes_the_daemon_look_at_the_mode_again(world):
+    client = world[0]
+    looked = []
+    client.app.state.look_again = lambda: looked.append(1)
+    assert client.put("/api/state/game", json={"app_id": None, "running": []}).status_code == 200
+    assert looked == [1]
