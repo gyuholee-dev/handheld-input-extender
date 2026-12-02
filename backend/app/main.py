@@ -204,7 +204,7 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
             await asyncio.to_thread(controller.stop)
             log.info("daemon stopped")
 
-    app = FastAPI(title="Handheld Input Extender", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="Input Extender", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.controller = controller
     app.state.device = device
     app.state.feed = feed

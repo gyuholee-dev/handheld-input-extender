@@ -19,7 +19,7 @@ function createWindow() {
     minWidth: 640,
     minHeight: 480,
     show: false,
-    title: 'Handheld Input Extender',
+    title: 'Input Extender',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c1c1c' : '#ebebeb',
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(import.meta.dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false },

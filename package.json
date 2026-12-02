@@ -1,6 +1,6 @@
 {
   "name": "handheld-input-extender",
-  "productName": "Handheld Input Extender",
+  "productName": "Input Extender",
   "version": "0.1.0",
   "description": "Remap buttons, touchscreen and wheel in Steam game mode on Linux",
   "private": true,
@@ -36,7 +36,7 @@
   },
   "build": {
     "appId": "dev.gyuholee.handheld-input-extender",
-    "productName": "Handheld Input Extender",
+    "productName": "Input Extender",
     "directories": {
       "output": "dist"
     },

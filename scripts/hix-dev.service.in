@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Development service, written by scripts/dev.sh. Not enabled: it does not start at boot.
 [Unit]
-Description=Handheld Input Extender daemon (development)
+Description=Input Extender daemon (development)
 After=inputplumber.service
 
 [Service]

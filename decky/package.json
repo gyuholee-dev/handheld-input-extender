@@ -1,7 +1,7 @@
 {
   "name": "handheld-input-extender-decky",
   "version": "0.1.0",
-  "description": "Decky plugin for Handheld Input Extender",
+  "description": "Decky plugin for Input Extender",
   "private": true,
   "type": "module",
   "author": "GyuhoLee",

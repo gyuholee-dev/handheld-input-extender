@@ -8,7 +8,7 @@ import { Panel } from "./panel";
 export default definePlugin(() => {
   const stopWatching = watchGames();
   return {
-    name: "Handheld Input Extender",
+    name: "Input Extender",
     content: <Panel />,
     icon: <TouchIcon />,
     onDismount: stopWatching,

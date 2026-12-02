@@ -33,7 +33,7 @@ function Preview() {
   return (
     <div className="page">
       <div className="qam">
-        <div className="qam-title">Handheld Input Extender</div>
+        <div className="qam-title">Input Extender</div>
         {plugin.content}
       </div>
       <aside className="dev">

@@ -43,8 +43,8 @@ class Plugin:
 
         # its own thread: it blocks for as long as the plugin is loaded
         threading.Thread(target=self.client.follow, args=(tell, self.stopping), daemon=True).start()
-        decky.logger.info("Handheld Input Extender plugin loaded")
+        decky.logger.info("Input Extender plugin loaded")
 
     async def _unload(self):
         self.stopping.set()
-        decky.logger.info("Handheld Input Extender plugin unloaded")
+        decky.logger.info("Input Extender plugin unloaded")

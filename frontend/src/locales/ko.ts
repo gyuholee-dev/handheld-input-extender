@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 export const ko = {
-  app: { title: 'Handheld Input Extender', loading: '불러오는 중' },
+  app: { title: 'Input Extender', loading: '불러오는 중' },
   profiles: {
     title: '프로필', new: '새 프로필', import: '가져오기', export: '내보내기', duplicate: '복제', delete: '삭제',
     makeDefault: '기본으로 지정', isDefault: '기본', builtin: '내장', name: '이름', copySuffix: '복사본', untitled: '새 프로필',

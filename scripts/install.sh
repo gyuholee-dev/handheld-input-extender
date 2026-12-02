@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# Installs Handheld Input Extender on the handheld, from a clone of this repository. Run it there as your own user:
+# Installs Input Extender on the handheld, from a clone of this repository. Run it there as your own user:
 #
 #   sh scripts/install.sh              daemon, Decky plugin and desktop app
 #   sh scripts/install.sh uninstall    remove them again (profiles and settings are kept)
@@ -75,7 +75,7 @@ sudo chmod -R a+rX "$target"
 sudo tee "$desktop" >/dev/null <<ENTRY
 [Desktop Entry]
 Type=Application
-Name=Handheld Input Extender
+Name=Input Extender
 Comment=Remap buttons, touchscreen and wheel
 Exec=$target/desktop/$name
 Icon=$target/icon.png

@@ -1,10 +1,10 @@
 {
-  "name": "Handheld Input Extender",
+  "name": "Input Extender",
   "author": "GyuhoLee",
   "flags": [],
   "api_version": 1,
   "publish": {
     "tags": ["input", "controller", "remap"],
-    "description": "Switch Handheld Input Extender profiles and settings in game mode."
+    "description": "Switch Input Extender profiles and settings in game mode."
   }
 }

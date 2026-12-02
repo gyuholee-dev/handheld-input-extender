@@ -22,7 +22,7 @@ class OverlayWindow:
                                                 override_redirect=True, event_mask=X.ExposureMask)
         atom = self.display.intern_atom("GAMESCOPE_EXTERNAL_OVERLAY")
         self.window.change_property(atom, Xatom.CARDINAL, 32, [1])
-        self.window.set_wm_name("Handheld Input Extender overlay")
+        self.window.set_wm_name("Input Extender overlay")
         self.window.map()
         self.gc = self.window.create_gc()
         self.drawn: dict[str, tuple] = {}         # region id -> (what was drawn, its rectangle)
