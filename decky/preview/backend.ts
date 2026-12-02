@@ -24,7 +24,6 @@ let base = "passthrough";
 let manual: string | null = null;
 let wasRunning = false;
 let replaced = false; // the assigned profile took another one's place by itself when the game started
-let wasRunning = false;
 
 function state(): State {
   const game = knobs.game ? GAME : null;
@@ -34,12 +33,6 @@ function state(): State {
   if (wasRunning && !game) {
     const used = here ?? manual;
     if (used && !(here && replaced)) base = used;
-    manual = null;
-  }
-  wasRunning = !!game;
-  // a game that ends without the switch leaves the profile it was using
-  if (wasRunning && !game) {
-    if (manual && !settings.game_profiles[GAME.app_id]) base = manual;
     manual = null;
   }
   wasRunning = !!game;
