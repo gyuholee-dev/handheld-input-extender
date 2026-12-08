@@ -91,7 +91,7 @@ def test_game_switch_locks_and_deleting_cleans_up(world):
     assert state["locked"] and state["settings"]["game_profiles"] == {"10": profile}
     assert client.post("/api/state/activate", json={"profile_id": "passthrough"}).status_code == 409
     client.patch("/api/settings", json={"default_profile": profile, "overlay": {"mode": "touch"}})
-    assert client.get("/api/settings").json()["overlay"] == {"enabled": True, "mode": "touch", "hide_delay_ms": 2000}
+    assert client.get("/api/settings").json()["overlay"] == {"enabled": True, "mode": "touch", "hide_delay_ms": 300}
     assert client.delete(f"/api/profiles/{profile}").status_code == 204
     state = client.get("/api/state").json()
     assert state["settings"]["default_profile"] == "passthrough" and state["settings"]["game_profiles"] == {}

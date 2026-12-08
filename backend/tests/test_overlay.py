@@ -22,14 +22,16 @@ def test_pressed_region_glows_then_fades():
     assert model.boxes(2 + FADE_SECONDS)[0].glow == 0
 
 
-def test_touch_mode_hides_after_the_delay():
+def test_touch_mode_shows_only_the_regions_being_pressed():
     model = OverlayModel()
-    model.update(state("touch"), 0)
+    both = {"regions": [REGION, {**REGION, "id": "b", "x": 0.5}], "mode": "touch", "hide_delay_ms": 1000, "touching": False}
+    model.update({**both, "pressed": []}, 0)
     assert model.boxes(0) == []
-    model.update(state("touch", touching=True), 1)
-    assert model.boxes(1)
-    model.update(state("touch"), 2)
-    assert model.boxes(2.9) and model.boxes(3.1) == []
+    model.update({**both, "pressed": ["a"], "touching": True}, 1)
+    assert [box.id for box in model.boxes(1)] == ["a"]                    # the one under the finger, not b
+    model.update({**both, "pressed": []}, 2)
+    assert [box.id for box in model.boxes(2.9)] == ["a"] and model.boxes(3.1) == []
+    assert model.next_change(2.5) is not None
 
 
 def test_picture_is_premultiplied():

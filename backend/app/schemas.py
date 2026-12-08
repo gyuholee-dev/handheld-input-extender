@@ -96,7 +96,7 @@ def passthrough() -> Profile:
 class OverlaySettings(Strict):
     enabled: bool = True
     mode: Literal["always", "touch"] = "always"
-    hide_delay_ms: int = Field(default=2000, ge=0, le=60000)
+    hide_delay_ms: int = Field(default=300, ge=0, le=60000)
 
 
 class HapticsSettings(Strict):

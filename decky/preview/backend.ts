@@ -15,7 +15,7 @@ const profiles = [
 ];
 const settings: Settings = {
   default_profile: "passthrough",
-  overlay: { enabled: true, mode: "always", hide_delay_ms: 2000 },
+  overlay: { enabled: true, mode: "always", hide_delay_ms: 300 },
   haptics: { enabled: true, strength: "mid" },
   game_profiles: {},
 };
