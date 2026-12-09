@@ -31,6 +31,7 @@ interface AppState {
   create: (body?: ProfileBody) => Promise<void>;
   remove: (id: string) => Promise<void>;
   makeDefault: (id: string) => Promise<void>;
+  setTouchPanel: (enabled: boolean) => Promise<void>;
 }
 
 export const isDirty = (s: Pick<AppState, 'draft' | 'profiles'>) =>
@@ -118,6 +119,7 @@ export const useAppStore = create<AppState>((set, get) => {
       set({ profiles, settings, ...open(PASSTHROUGH_ID, profiles) });
     }),
     makeDefault: (id) => request(async (api) => set({ settings: await api.setDefaultProfile(id) })),
+    setTouchPanel: (enabled) => request(async (api) => set({ settings: await api.setTouchPanel(enabled) })),
   };
 });
 

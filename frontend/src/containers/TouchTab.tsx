@@ -49,6 +49,7 @@ export function TouchTab() {
   const regions = useAppStore((s) => s.draft!.regions);
   const catalog = useAppStore((s) => s.info!.outputs);
   const edit = useAppStore((s) => s.edit);
+  const panelOn = useAppStore((s) => s.settings?.touch_panel.enabled ?? false);
   const [selected, setSelected] = useState<string | null>(null);
   const [grid, setGrid] = useState(16);
   const [parts, setParts] = useState({ columns: 2, rows: 1 });
@@ -130,6 +131,13 @@ export function TouchTab() {
 
   return (
     <div className={full ? 'touch touch--full' : 'touch'}>
+      {!full && (
+        <label className="touch__panel" title={t.touch.panelNote}>
+          <input type="checkbox" className="sw" checked={panelOn} onChange={(e) => useAppStore.getState().setTouchPanel(e.target.checked)} />
+          <span>{t.touch.panel}</span>
+          <span className="sub">{t.touch.panelNote}</span>
+        </label>
+      )}
       <div className="touch__tools">
         <label>
           {t.touch.grid}

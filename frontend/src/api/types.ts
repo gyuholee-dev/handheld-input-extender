@@ -61,6 +61,7 @@ export interface Settings {
   default_profile: string;
   overlay: { enabled: boolean; mode: 'always' | 'touch'; hide_delay_ms: number };
   haptics: { enabled: boolean; strength: 'low' | 'mid' | 'high' };
+  touch_panel: { enabled: boolean };
   game_profiles: Record<string, string>;
 }
 

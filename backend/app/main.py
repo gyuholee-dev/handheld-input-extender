@@ -20,6 +20,7 @@ from app.services import session
 from app.services.controller import Controller, Effect
 from app.services.inputplumber import InputPlumber, holders, taken_over, uses_profile
 from app.services.inputs import InputEffect
+from app.services.panel import PanelEffect
 from app.services.overlay_feed import RETRY_SECONDS, Feed, OverlayEffect, display_lit
 from app.services.runner import Runner
 from app.services.store import Store, StoreError
@@ -111,10 +112,13 @@ class Watchers:
 
         self.displays = DisplayWatcher(display_changed)
         self.overlay = ExitWatcher(overlay_ended)
+        self.panel = ExitWatcher(overlay_ended)      # the panel process ends: look again, and try again later
         loop = asyncio.get_running_loop()
         for effect in effects:
             if isinstance(effect, OverlayEffect):
                 effect.on_start = lambda pid: loop.call_soon_threadsafe(self.overlay.watch, pid)
+            if isinstance(effect, PanelEffect):
+                effect.on_start = lambda pid: loop.call_soon_threadsafe(self.panel.watch, pid)
             if isinstance(effect, InputEffect):
                 effect.on_lost = runner.trigger
         mode_changed()
@@ -124,6 +128,7 @@ class Watchers:
         self.mounts.close()
         self.session.close()
         self.overlay.close()
+        self.panel.close()
         self.displays.close()
         self.files.close()
         self.bus.disconnect()
@@ -154,7 +159,8 @@ def build_effects(device: Device, paths: config.Paths, feed: Feed) -> list[Effec
     overlay = OverlayEffect(feed, lit=lambda: display_lit(device.touchscreen.display if device.touchscreen else None))
     inputs = InputEffect(device, on_touch=overlay.touch)
     inputs.on_values = overlay.values
-    return [RemapEffect(InputPlumber(device, paths.runtime)), inputs, overlay]
+    return [RemapEffect(InputPlumber(device, paths.runtime)), inputs, overlay,
+            PanelEffect(device.touchscreen.display if device.touchscreen else None)]
 
 
 def write_token(paths: config.Paths) -> str:

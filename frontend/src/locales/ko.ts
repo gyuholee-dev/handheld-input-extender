@@ -34,6 +34,7 @@ export const ko = {
     capture: '키를 눌러 입력', capturing: '원하는 키를 누르세요', captureFail: '지정할 수 없는 키입니다.',
   },
   touch: {
+    panel: '외장 모니터 터치 컨트롤러', panelNote: '외장 모니터로 게임을 할 때 이 기기의 화면과 터치스크린을 터치 컨트롤러로 씁니다. 처음 켠 뒤에는 게임 모드를 한 번 다시 시작해야 합니다.',
     hint: '빈 곳을 끌어 영역을 만듭니다. 영역을 끌면 이동하고, 오른쪽 아래 모서리를 끌면 크기가 바뀝니다.',
     grid: '격자', gridOff: '끔', split: '분할', columns: '가로', rows: '세로', full: '전체 화면 편집', exitFull: '전체 화면 끝내기',
     clear: '모두 삭제', remove: '영역 삭제', output: '출력', label: '라벨', labelAuto: '자동', none: '선택한 영역이 없습니다.', count: '영역',

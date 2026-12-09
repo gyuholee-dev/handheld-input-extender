@@ -30,6 +30,7 @@ export function createHttpApi(bridge: Bridge): Api {
     deleteProfile: (id) => call<void>('DELETE', `/api/profiles/${id}`),
     settings: () => call<Settings>('GET', '/api/settings'),
     setDefaultProfile: (id) => call<Settings>('PATCH', '/api/settings', { default_profile: id }),
+    setTouchPanel: (enabled) => call<Settings>('PATCH', '/api/settings', { touch_panel: { enabled } }),
     subscribe: (changed) => bridge.subscribe((state) => changed(state !== null)),
   };
 }

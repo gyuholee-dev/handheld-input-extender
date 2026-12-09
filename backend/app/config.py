@@ -58,3 +58,8 @@ def web_folder() -> Path:
     """The built screens of the app: HIX_WEB_DIR, else web/ beside the sources (installed), else frontend/dist."""
     installed = REPOSITORY_ROOT / "web"
     return _path("HIX_WEB_DIR", installed if installed.is_dir() else REPOSITORY_ROOT / "frontend" / "dist")
+
+
+def panel_binary() -> Path:
+    """hix-panel, built from native/ (HIX_PANEL_BIN moves it)."""
+    return _path("HIX_PANEL_BIN", REPOSITORY_ROOT / "native" / "hix-panel")

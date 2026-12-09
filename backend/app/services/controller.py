@@ -70,7 +70,7 @@ class Controller:
         with self.lock:
             self.game_mode = bool(self.is_game_mode())
             profile, settings = self.effective(), self.store.settings()
-            wanted = json.dumps([profile.model_dump(), settings.overlay.model_dump(), settings.haptics.model_dump()], sort_keys=True)
+            wanted = json.dumps([profile.model_dump(), settings.overlay.model_dump(), settings.haptics.model_dump(), settings.touch_panel.model_dump()], sort_keys=True)
             if not force and wanted == self.applied and all(effect.healthy() for effect in self.effects):
                 self.publish()      # the mode may have changed without changing what is in effect
                 return
@@ -99,6 +99,8 @@ class Controller:
             for effect in self.effects:
                 try:
                     effect.apply(passthrough(), self.store.settings())
+                    if hasattr(effect, "close"):
+                        effect.close()
                 except (BackendError, OSError) as error:
                     log.error("restoring failed: %s", error)
 
@@ -123,6 +125,7 @@ class Controller:
                 "game_mode": self.game_mode,
                 "profiles": [{"id": profile.id, "name": profile.name} for profile in self.store.profiles()],
                 "settings": settings.model_dump(),
+                "panel": next((effect.status() for effect in self.effects if hasattr(effect, "status")), "off"),
                 "error": self.error,
             }
 
@@ -171,7 +174,7 @@ class Controller:
         with self.lock:
             data = self.store.settings().model_dump()
             for key, value in patch.items():
-                if key in ("overlay", "haptics") and isinstance(value, dict):
+                if key in ("overlay", "haptics", "touch_panel") and isinstance(value, dict):
                     data[key] = {**data[key], **value}
                 else:
                     data[key] = value
