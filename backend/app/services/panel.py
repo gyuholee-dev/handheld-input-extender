@@ -141,7 +141,11 @@ class PanelEffect:
     # what should be
     def target(self) -> int | None:
         """The gamescope to light the panel beside, or None when the panel is not wanted now."""
-        if not self.enabled or not self.internal or not self.binary.exists():
+        return self.candidate() if self.enabled else None
+
+    def candidate(self) -> int | None:
+        """Like target, whatever the switch says: where the panel could be lit now."""
+        if not self.internal or not self.binary.exists():
             return None
         game = self.find_game()
         if game is None or not external_active(self.internal, self.drm):

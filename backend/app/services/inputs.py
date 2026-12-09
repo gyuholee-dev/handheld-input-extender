@@ -52,6 +52,8 @@ class InputEffect:
         self.on_layer = lambda layer, pressed: None         # the button of a layer
         self.on_view = lambda touch_off, hidden: None       # what the overlay may show
         self.on_values = lambda values: None                # what the sticks and sliders of the screen send
+        self.panel_possible = lambda: False                 # the built-in screen could be lit beside a monitor that has the game
+        self.exclusive = False                              # the touchscreen is the app's alone, with or without regions
         self.lock = threading.RLock()
         self.profile: Profile | None = None
         self.touch_off = False
@@ -71,6 +73,7 @@ class InputEffect:
             self.on_view(False, False)
         self.profile = profile
         regions = list(profile.regions) if self.device.touchscreen else []
+        self.exclusive = bool(self.device.touchscreen) and settings.touch_panel.enabled and self.panel_possible()
         if self.touch_off:
             regions = [r for r in regions if r.type == "button" and any((o.type, o.key) == ("app", "TOUCH_TOGGLE") for o in r.outputs)]
         wheel = profile.wheel if self.device.wheel else {}
@@ -90,7 +93,7 @@ class InputEffect:
         dump = lambda chosen: [o.model_dump() for o in chosen]
         wanted = json.dumps([[r.model_dump() for r in regions], {k: dump(v) for k, v in wheel.items()}, {k: dump(v) for k, v in specials.items()},
                              {name: {code: dump(o) for code, o in mapping.items()} for name, mapping in keys.items()},
-                             self.touch_off, {k: v.model_dump() for k, v in analogs.items()},
+                             self.touch_off, self.exclusive, {k: v.model_dump() for k, v in analogs.items()},
                              {k: v.model_dump() for k, v in converted.items()}], sort_keys=True)
         if wanted == self.current and self.healthy():
             return
@@ -107,15 +110,15 @@ class InputEffect:
         # every source is looked up before a virtual device is made: a failure then changes nothing in /dev/input, whose
         # changes would make the daemon try again at once, over and over
         wheel_source = self.finder(self.device.wheel.source_device) if wheel else None
-        touch_source = self.finder(self.device.touchscreen.name, ABS_MT_POSITION_X) if regions else None
+        touch_source = self.finder(self.device.touchscreen.name, ABS_MT_POSITION_X) if regions or self.exclusive else None
         key_sources = {name: self.finder(name) for name in keys}
         analog_source = self.hidraw(self.device.analog) if analogs or converted else None
         try:
             self.virtual.ensure(needed)
             if wheel:
                 self._grab_wheel(wheel_source, wheel)
-            if regions:
-                self._grab_touch(touch_source, regions, grab=not self.touch_off)
+            if regions or self.exclusive:
+                self._grab_touch(touch_source, regions, grab=self.exclusive or not self.touch_off)
             for name, mapping in keys.items():
                 self._grab_keys(key_sources[name], name, mapping)
             if analog_source:
@@ -165,6 +168,9 @@ class InputEffect:
             log.exception("app function %s failed", key)
 
     def healthy(self) -> bool:
+        settings = getattr(self, "settings", None)
+        if settings and self.device.touchscreen and self.exclusive != (settings.touch_panel.enabled and self.panel_possible()):
+            return False      # a monitor came or went: the touchscreen is to be grabbed, or let go
         return all(grabber.alive for grabber in self.grabbers)
 
     # ----
