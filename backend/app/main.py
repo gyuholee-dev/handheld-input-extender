@@ -18,7 +18,7 @@ from app.api.routes import router
 from app.devicedef import Device, find_device, read_product_name
 from app.services import session
 from app.services.controller import Controller, Effect
-from app.services.inputplumber import InputPlumber, taken_over, uses_profile
+from app.services.inputplumber import InputPlumber, holders, taken_over, uses_profile
 from app.services.inputs import InputEffect
 from app.services.overlay_feed import RETRY_SECONDS, Feed, OverlayEffect
 from app.services.runner import Runner
@@ -38,7 +38,8 @@ class RemapEffect:
 
     def apply(self, profile, settings) -> None:
         wanted = (profile.id, tuple(sorted((s, tuple((o.type, o.key, o.value) for o in chosen)) for s, chosen in profile.buttons.items())),
-                  tuple(sorted(taken_over(profile, self.backend.device)))) if uses_profile(profile, self.backend.device) else ()
+                  tuple(sorted(taken_over(profile, self.backend.device))),
+                  tuple(sorted(holders(profile, self.backend.device).items()))) if uses_profile(profile, self.backend.device) else ()
         if wanted == self.loaded and self.backend.healthy():
             return
         self.loaded = None
@@ -192,6 +193,9 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
                 watchers = await Watchers.start(runner, effects, look_for_game_mode)
                 loop = asyncio.get_running_loop()
                 app.state.look_again = lambda: loop.call_soon_threadsafe(watchers.look_again)
+            for effect in effects:
+                if isinstance(effect, InputEffect):
+                    effect.on_layer = lambda layer, pressed: controller.hold(layer, pressed) and runner.trigger()
             runner.trigger()      # only now is it known whether game mode runs
             controller.publish()
             log.info("daemon %s started for %s", __version__, device.name)

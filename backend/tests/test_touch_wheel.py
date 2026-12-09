@@ -248,6 +248,15 @@ def test_an_input_with_several_outputs_sends_them_all_at_once_and_lets_go_in_rev
     assert [entry[0] for entry in sink.log if entry[1] == "key"][:6] == ["keyboard", "mouse", "gamepad", "gamepad", "mouse", "keyboard"]
 
 
+def test_the_signal_of_a_layer_button_is_passed_on_with_the_layer_and_whether_it_is_held():
+    effect = InputEffect(DEVICE, lambda pressed, touching: None, Sink(), FakeGrabber, lambda name, needs=None: FakeSource(name))
+    heard = []
+    effect.on_layer = lambda layer, pressed: heard.append((layer, pressed))
+    effect.special("hix_layer_shift", True)
+    effect.special("hix_layer_shift", False)
+    assert heard == [("shift", True), ("shift", False)]
+
+
 def test_buttons_inputplumber_does_not_handle_are_read_by_the_daemon():
     FakeGrabber.made = []
     sink = Sink()

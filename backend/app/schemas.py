@@ -266,6 +266,16 @@ class Profile(ProfileBody):
     def builtin(self) -> bool:
         return self.id == PASSTHROUGH_ID
 
+    def in_effect(self, held: str | None = None) -> "Profile":
+        """The mappings to use while the layer `held` is held (none: the profile's own). The layer's mappings are put over
+        the profile's, input by input."""
+        layer = next((layer for layer in self.layers if layer.id == held), None)
+        if layer is None:
+            return self
+        merged = {field: {**getattr(self, field), **getattr(layer, field)}
+                  for field in ("buttons", "wheel", "analogs", "analog_buttons")}
+        return self.model_copy(update=merged)      # not validated again: a layer may use an output that the profile does too
+
 
 def passthrough() -> Profile:
     """The built-in profile that changes nothing."""

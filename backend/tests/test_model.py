@@ -191,3 +191,46 @@ def test_the_daemon_pushes_a_body_buttons_stick_part_of_the_way():
     effect.special("hix_value_ls_up_50", True)
     effect.special("hix_value_ls_up_50", False)
     assert [(e[2], e[3]) for e in sink.log if e[1] == "axis"] == [(("Gamepad:Axis:LeftStick", 1), -0.5), (("Gamepad:Axis:LeftStick", 1), 0)]
+
+
+LAYERED = {"id": "p-1", "name": "p", "buttons": {"South": A, "East": B},
+           "layers": [{"id": "shift", "name": "쉬프트", "hold": "LeftPaddle2", "buttons": {"South": B, "North": A}}]}
+
+
+def test_a_held_layer_is_put_over_the_mappings_of_the_profile_input_by_input():
+    profile = Profile.model_validate(LAYERED)
+    assert profile.in_effect() is profile and profile.in_effect("other") is profile
+    held = profile.in_effect("shift")
+    assert {source: chosen[0].key for source, chosen in held.buttons.items()} == {"South": "B", "East": "B", "North": "A"}
+    assert profile.buttons["South"][0].key == "A"            # the profile itself is not changed
+
+
+def test_the_button_that_holds_a_layer_sends_a_signal_and_nothing_else():
+    profile = Profile.model_validate({**LAYERED, "buttons": {"South": A}})
+    for held in (profile, profile.in_effect("shift")):
+        entry = next(e for e in build_profile(held, DEVICE, ORIGINAL)["mapping"] if e["name"] == "LeftPaddle2 holds layer (hix)")
+        assert entry["source_event"] == {"gamepad": {"button": "LeftPaddle2"}}
+        assert entry["target_events"] == [{"dbus": "hix_layer_shift"}]
+    original = [e for e in ORIGINAL["mapping"] if e["source_event"].get("gamepad", {}).get("button") == "LeftPaddle2"]
+    built = [e for e in build_profile(profile, DEVICE, ORIGINAL)["mapping"] if e["source_event"].get("gamepad", {}).get("button") == "LeftPaddle2"]
+    assert len(built) == 1 and len(original) <= 1
+
+
+def test_the_layer_in_use_follows_its_button(paths):
+    from app.services.controller import Controller
+    store = Store(paths)
+    profile = store.create(ProfileBody.model_validate({k: v for k, v in LAYERED.items() if k != "id"}))
+    seen = []
+    class Effect:
+        def apply(self, profile, settings): seen.append({s: c[0].key for s, c in profile.buttons.items()})
+        def healthy(self): return True
+    controller = Controller(store, [Effect()], lambda: True)
+    controller.activate(profile.id)
+    assert seen[-1] == {"South": "A", "East": "B"}
+    assert controller.hold("shift", True) and not controller.hold("shift", True)      # nothing new the second time
+    controller.refresh()
+    assert seen[-1] == {"South": "B", "East": "B", "North": "A"}
+    assert not controller.hold("other", False)                                       # not the layer in use: ignored
+    assert controller.hold("shift", False)
+    controller.refresh()
+    assert seen[-1] == {"South": "A", "East": "B"}

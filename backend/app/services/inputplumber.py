@@ -36,14 +36,24 @@ def taken_over(profile: Profile, device: Device) -> set[str]:
 
 def uses_profile(profile: Profile, device: Device) -> bool:
     """Whether InputPlumber needs a profile of ours for this one."""
-    return bool(profile.buttons or taken_over(profile, device))
+    return bool(profile.buttons or profile.layers or taken_over(profile, device))
+
+
+def holders(profile: Profile, device: Device) -> dict[str, str]:
+    """The body buttons that hold a layer: button -> layer id. Only those InputPlumber handles: the daemon cannot hold a
+    layer by a key it reads itself."""
+    return {layer.hold: layer.id for layer in profile.layers if device.button(layer.hold) and not device.button(layer.hold).key}
 
 
 def build_profile(profile: Profile, device: Device, original: dict[str, Any]) -> dict[str, Any]:
     """The default profile with the mappings of this profile put over it."""
     changed = {source: chosen for source, chosen in profile.buttons.items() if device.button(source) and not device.button(source).key}
+    held_by = holders(profile, device)
     mapping = [entry for entry in original.get("mapping", [])
-               if entry.get("source_event", {}).get("gamepad", {}).get("button") not in changed]
+               if entry.get("source_event", {}).get("gamepad", {}).get("button") not in changed | held_by.keys()]
+    for source, layer_id in held_by.items():
+        mapping.append({"name": f"{source} holds layer (hix)", "source_event": {"gamepad": {"button": source}},
+                        "target_events": [{"dbus": outputs.layer_signal(layer_id)}]})
     for source, chosen in changed.items():
         mapping.append({
             "name": f"{source} (hix)",

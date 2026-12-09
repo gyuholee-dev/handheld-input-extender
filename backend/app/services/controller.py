@@ -35,6 +35,7 @@ class Controller:
         self.applied: str | None = None     # what is in effect now, as text, to apply only on a change
         self.error: str | None = None
         self.reported = False               # whether the plugin has told about games at all
+        self.held: str | None = None        # the layer whose button is held now
         self.listener = lambda state: None  # told after every change, with the new state
 
     def _restore(self) -> Switching:
@@ -53,9 +54,16 @@ class Controller:
             return passthrough()
         profile_id = self.switching.active(self.store.settings().game_profiles)
         try:
-            return self.store.profile(profile_id)
+            return self.store.profile(profile_id).in_effect(self.held)
         except StoreError:
             return passthrough()
+
+    def hold(self, layer_id: str, pressed: bool) -> bool:
+        """The button of a layer was pressed or let go. True when the layer in use changed: the runner has to look again."""
+        with self.lock:
+            held = layer_id if pressed else (None if self.held == layer_id else self.held)
+            changed, self.held = held != self.held, held
+            return changed
 
     def refresh(self, force: bool = False) -> None:
         """Looks at the mode and the effects, and applies again when something changed."""
@@ -95,6 +103,7 @@ class Controller:
                     log.error("restoring failed: %s", error)
 
     def _changed(self) -> None:
+        self.held = None      # another profile has other layers
         write_json(self.state_file, {"base": self.switching.base})
         self.refresh()
         self.publish()      # also when nothing had to be applied again (the switch, the list of profiles)

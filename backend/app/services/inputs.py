@@ -49,6 +49,7 @@ class InputEffect:
         self.specials: dict[str, list[Output]] = {}     # signals of body buttons the profile in use may send -> what they do
         self.on_lost = lambda: None     # a grabbed device went away
         self.on_profile = lambda step: None                 # "next / previous profile"
+        self.on_layer = lambda layer, pressed: None         # the button of a layer
         self.on_view = lambda touch_off, hidden: None       # what the overlay may show
         self.lock = threading.RLock()
         self.profile: Profile | None = None
@@ -126,6 +127,9 @@ class InputEffect:
 
     def special(self, name: str, pressed: bool) -> None:
         """A body button was pressed or let go whose output the daemon does."""
+        if name.startswith(outputs.layer_signal("")):
+            self.on_layer(name.removeprefix(outputs.layer_signal("")), pressed)
+            return
         chosen = self.specials.get(name)
         if chosen is None:
             return

@@ -198,6 +198,11 @@ def signal_of(kind: str, key: str | None, value: float | None = None) -> str | N
     return next((name for name, output in SPECIAL_SIGNALS.items() if output == (kind, key)), None)
 
 
+def layer_signal(layer_id: str) -> str:
+    """The signal of the button that holds a layer: pressed and let go."""
+    return f"hix_layer_{layer_id}"
+
+
 def many_signal(source: str) -> str:
     """The signal of an input with several outputs: InputPlumber sends the targets of one mapping one after the other, 80 ms
     apart, and presses and releases that follow each other fast get mixed up. The daemon sends them all at once."""
