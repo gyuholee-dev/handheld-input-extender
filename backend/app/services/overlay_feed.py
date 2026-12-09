@@ -121,7 +121,7 @@ class OverlayEffect:
                  if (r.type == "button" and any((o.type, o.key) == ("app", "TOUCH_TOGGLE") for o in r.outputs) if self.touch_off else not self.hidden)]
         regions = [{"id": r.id, "kind": r.type, "x": r.x, "y": r.y, "w": r.w, "h": r.h, "label": r.label or region_label(r),
                     "horizontal": r.type == "slider" and r.orientation == "horizontal"}
-                   for r in shown] if self.wanted else []
+                   for r in shown] if overlay.enabled else []      # the built-in panel draws them too, when the game is elsewhere
         self.feed.change(regions=regions, color=profile.overlay.color, opacity=profile.overlay.opacity, labels=profile.overlay.labels,
                          mode=overlay.mode, hide_delay_ms=overlay.hide_delay_ms)
         self._follow()

@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import logging
 import os
+import pwd
 import secrets
 from pathlib import Path
 
@@ -156,11 +157,13 @@ def build_effects(device: Device, paths: config.Paths, feed: Feed) -> list[Effec
     if is_fake():
         return [FakeEffect()]
     # the buttons first: the wheel grab takes InputPlumber's mouse, which a new profile does not replace
-    overlay = OverlayEffect(feed, lit=lambda: display_lit(device.touchscreen.display if device.touchscreen else None))
+    panel = PanelEffect(device.touchscreen.display if device.touchscreen else None, feed=feed, frame=paths.runtime / "panel.raw",
+                        home=lambda: Path(pwd.getpwuid(session.desktop_uid()).pw_dir))
+    # the built-in panel lit by hix-panel is not Steam's screen: the overlay window would land on the monitor of the game
+    overlay = OverlayEffect(feed, lit=lambda: display_lit(device.touchscreen.display if device.touchscreen else None) and panel.status() != "on")
     inputs = InputEffect(device, on_touch=overlay.touch)
     inputs.on_values = overlay.values
-    return [RemapEffect(InputPlumber(device, paths.runtime)), inputs, overlay,
-            PanelEffect(device.touchscreen.display if device.touchscreen else None)]
+    return [RemapEffect(InputPlumber(device, paths.runtime)), inputs, overlay, panel]
 
 
 def write_token(paths: config.Paths) -> str:
@@ -186,7 +189,11 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
     watching = game_mode is None and not is_fake()
     game = {"on": True if is_fake() else False}
     controller = Controller(store, effects, game_mode or (lambda: game["on"]))
-    controller.listener = lambda state: states.change(state=state)
+    def publish(state: dict) -> None:
+        states.change(state=state)
+        feed.change(game=state["game"]["app_id"] if state["game"] else None)      # the built-in panel shows its picture
+
+    controller.listener = publish
     overlays = [effect for effect in effects if isinstance(effect, OverlayEffect)]
     for effect in effects:
         if isinstance(effect, InputEffect):
