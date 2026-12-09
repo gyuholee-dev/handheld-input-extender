@@ -24,7 +24,7 @@ sync_sources() {
     (cd "$root" && yarn -s build:frontend >/dev/null)      # the screens the daemon serves for web access
     on_device "test -d '$remote' || sudo install -d -m 755 -o \$(id -un) -g \$(id -gn) '$remote'"
     rsync -az --delete --exclude .venv --exclude __pycache__ --exclude .pytest_cache \
-        "$root/backend" "$root/devices" "$root/scripts" "$host:$remote/"
+        "$root/backend" "$root/devices" "$root/scripts" "$root/native" "$host:$remote/"
     rsync -az --delete "$root/frontend/dist/" "$host:$remote/web/"
 }
 
