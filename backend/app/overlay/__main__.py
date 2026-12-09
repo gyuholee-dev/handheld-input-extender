@@ -11,6 +11,8 @@ import threading
 import time
 import urllib.request
 
+from Xlib.error import DisplayError
+
 from app import config
 from app.logsetup import setup_logging
 from app.overlay.model import OverlayModel
@@ -43,7 +45,12 @@ def main() -> None:
     updates: queue.Queue = queue.Queue()
     woken, wake = os.pipe()
     threading.Thread(target=follow, args=(updates, wake), daemon=True).start()
-    window, model = OverlayWindow(), OverlayModel()
+    try:
+        window = OverlayWindow()
+    except DisplayError as error:      # the screen is not there (game mode is ending or has not begun): the daemon tries again
+        log.warning("no screen to draw on: %s", error)
+        return
+    model = OverlayModel()
     log.info("overlay on a %dx%d screen", window.width, window.height)
     try:
         while True:
