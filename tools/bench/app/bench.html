@@ -1,0 +1,77 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<title>hix bench</title>
+<style>
+  html, body { margin: 0; width: 1920px; height: 1200px; overflow: hidden; background: #181a20; font-family: "Noto Sans CJK KR", sans-serif; }
+  canvas { position: absolute; left: 0; top: 0; }
+  #grid { position: absolute; left: 24px; top: 24px; right: 24px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+  .cell { height: 120px; border-radius: 14px; background: rgba(74, 123, 208, .35); border: 2px solid rgba(74, 123, 208, .6);
+          color: #fff; display: flex; align-items: center; justify-content: center; font-size: 28px; transition: box-shadow .12s, background .12s; }
+  .cell.on { background: rgba(120, 170, 255, .75); box-shadow: 0 0 28px 6px rgba(150, 190, 255, .9); }
+  #badge { position: absolute; right: 24px; bottom: 24px; padding: 8px 28px; border-radius: 16px; font: 700 72px/1.2 sans-serif; color: #fff; letter-spacing: 4px; }
+  #marker { position: absolute; left: 8px; bottom: 8px; width: 64px; height: 64px; background: rgb(0, 0, 0); }
+</style>
+<canvas id="c" width="1920" height="1200"></canvas>
+<div id="grid"></div>
+<div id="badge"></div>
+<div id="marker"></div>
+<script>
+  // What is drawn: N shapes redrawn from nothing every frame (circles, rounded rectangles with a shadow, gradients, text), above
+  // them a grid of buttons like the touch regions whose glow comes and goes, and a marker that the host colours to time the
+  // way from "something happened" to "it is on the panel".
+  const params = new URLSearchParams(location.search);
+  const count = +(params.get('shapes') || 400);
+  const mode = (params.get('mode') || '?').toUpperCase();
+  const badge = document.getElementById('badge');
+  badge.textContent = `${mode} ${count}`;      // which way the page is drawn and how much there is, so that it can be read off the panel
+  badge.style.background = mode === 'GPU' ? '#1f8f4a' : '#c0392b';
+  const canvas = document.getElementById('c'), g = canvas.getContext('2d');
+  let seed = 12345;
+  const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const things = Array.from({ length: count }, (_, i) => ({
+    kind: i % 4, x: random() * 1920, y: random() * 1200, vx: (random() - .5) * 6, vy: (random() - .5) * 6,
+    size: 20 + random() * 90, hue: random() * 360, spin: random() * 0.05,
+  }));
+  const grid = document.getElementById('grid');
+  const cells = Array.from({ length: 24 }, (_, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.textContent = ['터치 켜기·끄기', '퀵메뉴', '다음 프로필', 'A', 'B', 'X'][i % 6];
+    grid.appendChild(cell);
+    return cell;
+  });
+  setInterval(() => { const cell = cells[Math.floor(Math.random() * cells.length)]; cell.classList.add('on'); setTimeout(() => cell.classList.remove('on'), 260); }, 90);
+
+  let frame = 0;
+  function draw() {
+    frame++;
+    g.clearRect(0, 0, 1920, 1200);
+    for (const t of things) {
+      t.x += t.vx; t.y += t.vy;
+      if (t.x < 0 || t.x > 1920) t.vx = -t.vx;
+      if (t.y < 0 || t.y > 1200) t.vy = -t.vy;
+      const hue = (t.hue + frame * 0.5) % 360;
+      if (t.kind === 0) {
+        g.fillStyle = `hsla(${hue}, 70%, 60%, .55)`;
+        g.beginPath(); g.arc(t.x, t.y, t.size / 2, 0, 6.2832); g.fill();
+      } else if (t.kind === 1) {
+        g.save(); g.shadowColor = `hsla(${hue}, 80%, 70%, .8)`; g.shadowBlur = 18;
+        g.fillStyle = `hsla(${hue}, 60%, 50%, .6)`;
+        g.beginPath(); g.roundRect(t.x, t.y, t.size, t.size * .6, 12); g.fill(); g.restore();
+      } else if (t.kind === 2) {
+        const gradient = g.createLinearGradient(t.x, t.y, t.x + t.size, t.y + t.size);
+        gradient.addColorStop(0, `hsla(${hue}, 80%, 60%, .7)`); gradient.addColorStop(1, `hsla(${(hue + 90) % 360}, 80%, 40%, .1)`);
+        g.fillStyle = gradient; g.fillRect(t.x, t.y, t.size, t.size);
+      } else {
+        g.fillStyle = `hsla(${hue}, 30%, 90%, .8)`; g.font = `${14 + t.size / 4}px sans-serif`;
+        g.fillText('HIX ' + (frame % 100), t.x, t.y);
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+
+  // the host calls mark(n): a colour that says n, with blue at full as the sign that it is a marker
+  window.mark = (n) => { document.getElementById('marker').style.background = `rgb(${n & 255}, ${(n >> 8) & 255}, 255)`; };
+</script>
