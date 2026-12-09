@@ -6,7 +6,7 @@ describe('http api', () => {
   it('sends the profile without its id', async () => {
     const calls: unknown[][] = [];
     const api = createHttpApi({ request: async (...args) => { calls.push(args); return { status: 200, data: {} }; }, subscribe: () => () => {} });
-    await api.saveProfile({ id: 'p-1', name: 'a', buttons: {}, wheel: {}, analogs: {}, regions: [], layers: [], overlay: { color: '#000000', opacity: 1, labels: true } });
+    await api.saveProfile({ id: 'p-1', name: 'a', buttons: {}, wheel: {}, analogs: {}, analog_buttons: {}, regions: [], layers: [], overlay: { color: '#000000', opacity: 1, labels: true } });
     expect(calls[0][0]).toBe('PUT');
     expect(calls[0][1]).toBe('/api/profiles/p-1');
     expect(calls[0][2]).not.toHaveProperty('id');

@@ -43,7 +43,7 @@ class InputEffect:
         self.wheel: Wheel | None = None
         self.engine: TouchEngine | None = None
         self.current: str | None = None
-        self.specials: dict[str, tuple[str, str]] = {}     # signals of body buttons the profile in use may send
+        self.specials: dict[str, tuple] = {}     # signals of body buttons the profile in use may send
         self.on_lost = lambda: None     # a grabbed device went away
         self.on_profile = lambda step: None                 # "next / previous profile"
         self.on_view = lambda touch_off, hidden: None       # what the overlay may show
@@ -69,7 +69,10 @@ class InputEffect:
         if self.touch_off:
             regions = [r for r in regions if any((o.type, o.key) == ("app", "TOUCH_TOGGLE") for o in r.outputs)]
         wheel = profile.wheel if self.device.wheel else {}
-        signals = sorted({s for chosen in profile.buttons.values() for s in (outputs.signal_of(o.type, o.key) for o in chosen) if s})
+        # signal -> (type, key, value) of the outputs InputPlumber leaves to the daemon
+        specials = {signal: (o.type, o.key, o.value) for chosen in profile.buttons.values() for o in chosen
+                    if (signal := outputs.signal_of(o.type, o.key, o.value))}
+        signals = sorted(specials)
         keys: dict[str, dict[int, list[Output]]] = {}     # device name -> key code -> outputs
         for source, chosen in profile.buttons.items():
             button = self.device.button(source)
@@ -84,7 +87,6 @@ class InputEffect:
         self.close()
         chosen = [o for region in regions for o in region.outputs] + [o for v in wheel.values() for o in v] \
             + [o for m in keys.values() for v in m.values() for o in v]
-        specials = {name: outputs.SPECIAL_SIGNALS[name] for name in signals}
         needed = devices_needed(chosen) | {outputs.press_for(*output).device for output in specials.values()}
         if wheel:
             needed.add("mouse")   # whatever else the grabbed mouse sends goes out here

@@ -9,7 +9,7 @@ Codes are plain numbers so that this module imports on a machine without python-
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 EV_KEY = 1
@@ -184,13 +184,22 @@ def is_known(kind: str, key: str | None) -> bool:
     return table is not None and key in table
 
 
-def signal_of(kind: str, key: str | None) -> str | None:
-    """The signal a body button sends for this output, when the daemon has to do it."""
+def can_have_value(kind: str, key: str | None) -> bool:
+    """An output that pushes a stick direction or a trigger can be pushed less than all the way."""
+    press = press_for(kind, key) if is_known(kind, key) else None
+    return kind == "gamepad" and press is not None and bool(press.axes) and not press.timed
+
+
+def signal_of(kind: str, key: str | None, value: float | None = None) -> str | None:
+    """The signal a body button sends for this output, when the daemon has to do it. InputPlumber cannot push an axis less
+    than all the way, so an output with a value is always done by the daemon, and its signal says the value."""
+    if value is not None:
+        return f"hix_value_{key.lower()}_{round(value * 100)}"
     return next((name for name, output in SPECIAL_SIGNALS.items() if output == (kind, key)), None)
 
 
-def press_for(kind: str, key: str | None) -> Press | None:
-    """What the daemon sends for this output; None for "none"."""
+def press_for(kind: str, key: str | None, value: float | None = None) -> Press | None:
+    """What the daemon sends for this output; None for "none". value (0..1) is how far an axis is pushed."""
     if kind == "none":
         return None
     if kind == "app":
@@ -199,14 +208,17 @@ def press_for(kind: str, key: str | None) -> Press | None:
         return Press("keyboard", keys=(KEYBOARD[key],))
     if kind == "system":
         return SHORTCUTS.get(key) or Press("keyboard", keys=(SYSTEM[key][1],))
-    return (GAMEPAD if kind == "gamepad" else MOUSE)[key][1]
+    press = (GAMEPAD if kind == "gamepad" else MOUSE)[key][1]
+    if value is not None:
+        press = replace(press, axes=tuple((axis, pushed * value) for axis, pushed in press.axes))
+    return press
 
 
-def inputplumber_targets(kind: str, key: str | None) -> list[dict[str, Any]]:
+def inputplumber_targets(kind: str, key: str | None, value: float | None = None) -> list[dict[str, Any]]:
     """The target_events of an InputPlumber mapping for this output; an empty list switches the input off."""
     if kind == "none":
         return []
-    signal = signal_of(kind, key)
+    signal = signal_of(kind, key, value)
     if signal:
         return [{"dbus": signal}]
     if kind == "keyboard":

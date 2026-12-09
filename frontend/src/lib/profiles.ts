@@ -4,7 +4,7 @@ import { t } from '@/locales';
 import type { Catalog, Output, Profile, ProfileBody, Region } from '@/api/types';
 
 export const emptyBody = (name: string): ProfileBody => ({
-  name, buttons: {}, wheel: {}, analogs: {}, regions: [], layers: [], overlay: { color: '#5c8df6', opacity: 0.35, labels: true },
+  name, buttons: {}, wheel: {}, analogs: {}, analog_buttons: {}, regions: [], layers: [], overlay: { color: '#5c8df6', opacity: 0.35, labels: true },
 });
 
 export const bodyOf = ({ id: _id, ...body }: Profile): ProfileBody => body;
@@ -43,8 +43,8 @@ export function parseProfileFile(text: string): ProfileBody {
     return (output ? { type: 'button', ...rest, outputs: listed(output as Output) } : { type: 'button', ...rest }) as unknown as Region;
   });
   return {
-    ...base, buttons: lists(data.buttons), wheel: lists(data.wheel), analogs: data.analogs ?? {}, regions,
-    layers: (data.layers ?? []).map((layer) => ({ ...layer, buttons: lists(layer.buttons), wheel: lists(layer.wheel), analogs: layer.analogs ?? {} })),
+    ...base, buttons: lists(data.buttons), wheel: lists(data.wheel), analogs: data.analogs ?? {}, analog_buttons: data.analog_buttons ?? {}, regions,
+    layers: (data.layers ?? []).map((layer) => ({ ...layer, buttons: lists(layer.buttons), wheel: lists(layer.wheel), analogs: layer.analogs ?? {}, analog_buttons: layer.analog_buttons ?? {} })),
     overlay: data.overlay ?? base.overlay,
   };
 }

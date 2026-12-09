@@ -32,13 +32,20 @@ class Strict(BaseModel):
 
 
 class Output(Strict):
+    """One output. value is how far a stick direction or a trigger is pushed (0.05 to 1, absent = all the way)."""
+
     type: Literal["gamepad", "keyboard", "mouse", "system", "app", "none"]
     key: str | None = None
+    value: float | None = Field(default=None, ge=0.05, le=1)
 
     @model_validator(mode="after")
     def known(self) -> "Output":
         if not outputs.is_known(self.type, self.key):
             raise ValueError(f"unknown output: {self.type}/{self.key}")
+        if self.value == 1:
+            self.value = None
+        if self.value is not None and not outputs.can_have_value(self.type, self.key):
+            raise ValueError(f"{self.type}/{self.key} cannot be pushed part of the way")
         return self
 
 
@@ -62,12 +69,21 @@ def _listed(value: Any) -> Any:
 class Analog(Strict):
     """An analog input (a stick or a trigger) sent to an analog output of the same kind.
 
-    sensitivity is the factor the deflection is multiplied by, the result held within the range of the output. 1 changes
-    nothing, and InputPlumber's own profile does the mapping; any other value is done by the daemon.
+    sensitivity is the factor the deflection is multiplied by, the result held within the range of the output. The daemon
+    does every analog mapping: the input's own value is taken out of InputPlumber's profile and sent again from here.
     """
 
     output: AnalogName
     sensitivity: float = Field(default=1.0, ge=0.1, le=4.0)
+
+
+class AnalogButtons(Strict):
+    """An analog input used as buttons: a stick has a button for each direction, a trigger one for being pulled. A button is
+    held while the deflection is past `threshold` (a share of the full range). The daemon does it; the input's own analog
+    value goes nowhere unless `analogs` maps it as well."""
+
+    threshold: float = Field(default=0.5, ge=0.05, le=0.95)
+    outputs: dict[Literal["up", "down", "left", "right", "pull"], Outputs] = Field(min_length=1)
 
 
 class Mappings(Strict):
@@ -76,6 +92,7 @@ class Mappings(Strict):
     buttons: dict[str, Outputs] = Field(default_factory=dict)
     wheel: dict[Literal["up", "down", "click"], Outputs] = Field(default_factory=dict)
     analogs: dict[AnalogName, Analog] = Field(default_factory=dict)       # source -> where it goes
+    analog_buttons: dict[AnalogName, AnalogButtons] = Field(default_factory=dict)
 
     @model_validator(mode="before")
     @classmethod
@@ -94,6 +111,10 @@ class Mappings(Strict):
         for source, analog in self.analogs.items():
             if outputs.ANALOG[source] != outputs.ANALOG[analog.output]:
                 raise ValueError(f"{source} cannot go to {analog.output}: a stick goes to a stick, a trigger to a trigger")
+        for source, converted in self.analog_buttons.items():
+            wanted = {"up", "down", "left", "right"} if outputs.ANALOG[source] == "stick" else {"pull"}
+            if set(converted.outputs) - wanted:
+                raise ValueError(f"{source} has buttons {sorted(wanted)}, not {sorted(set(converted.outputs) - wanted)}")
         targets = [analog.output for analog in self.analogs.values()]
         if len(targets) != len(set(targets)):
             raise ValueError("two analog inputs go to the same output")

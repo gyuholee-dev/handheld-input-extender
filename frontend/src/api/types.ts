@@ -2,7 +2,8 @@
 // The shapes of the daemon's API. They mirror backend/app/schemas.py.
 
 export type OutputType = 'gamepad' | 'keyboard' | 'mouse' | 'system' | 'app' | 'none';
-export interface Output { type: OutputType; key: string | null }
+/** value: how far a stick direction or trigger is pushed (0.05 to 1); absent = all the way. */
+export interface Output { type: OutputType; key: string | null; value?: number | null }
 
 export type Stick = 'LeftStick' | 'RightStick';
 export type Trigger = 'LeftTrigger' | 'RightTrigger';
@@ -20,11 +21,15 @@ export type WheelInput = 'up' | 'down' | 'click';
 /** An analog input sent to an analog output of the same kind; sensitivity 1 changes nothing. */
 export interface Analog { output: AnalogName; sensitivity: number }
 
+/** An analog input used as buttons: held while the deflection is past the threshold (a share of the full range). */
+export interface AnalogButtons { threshold: number; outputs: Partial<Record<'up' | 'down' | 'left' | 'right' | 'pull', Output[]>> }
+
 /** Every digital input has a list of outputs, all sent together. */
 export interface Mappings {
   buttons: Record<string, Output[]>;
   wheel: Partial<Record<WheelInput, Output[]>>;
   analogs: Partial<Record<AnalogName, Analog>>;
+  analog_buttons: Partial<Record<AnalogName, AnalogButtons>>;
 }
 /** Used over the profile's mappings while the body button `hold` is held. */
 export interface Layer extends Mappings { id: string; name: string; hold: string }

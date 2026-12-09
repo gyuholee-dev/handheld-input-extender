@@ -42,8 +42,8 @@ class Emitter:
         self.turns: dict[tuple, threading.Lock] = {}             # the same timed output runs one at a time
         self.running: set[threading.Thread] = set()
 
-    def press(self, kind: str, key: str | None) -> None:
-        action = outputs.press_for(kind, key)
+    def press(self, kind: str, key: str | None, value: float | None = None) -> None:
+        action = outputs.press_for(kind, key, value)
         if action is None or action.device == "app":      # app functions act on the release: no finger is left behind
             return
         if action.timed:
@@ -63,13 +63,13 @@ class Emitter:
         """Presses or releases everything an input is mapped to: all together, released in reverse order."""
         if down:
             for output in chosen:
-                self.press(output.type, output.key)
+                self.press(output.type, output.key, output.value)
         else:
             for output in reversed(chosen):
-                self.release(output.type, output.key)
+                self.release(output.type, output.key, output.value)
 
-    def release(self, kind: str, key: str | None) -> None:
-        action = outputs.press_for(kind, key)
+    def release(self, kind: str, key: str | None, value: float | None = None) -> None:
+        action = outputs.press_for(kind, key, value)
         if action is not None and action.device == "app":
             self.on_app(key)
             return

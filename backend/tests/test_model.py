@@ -129,3 +129,62 @@ def test_regions_are_buttons_sticks_or_sliders_and_never_overlap():
                   {"type": "stick"}, {"type": "stick", "stick": "LeftStick", "outputs": [A]}):
         with pytest.raises(ValidationError):
             ProfileBody.model_validate({"name": "p", "regions": [{"id": "r", "x": 0, "y": 0, "w": 0.2, "h": 0.2, **wrong}]})
+
+
+def test_an_analog_input_can_be_used_as_buttons_with_or_without_its_analog_value():
+    body = ProfileBody.model_validate({"name": "p", "analog_buttons": {
+        "LeftStick": {"threshold": 0.3, "outputs": {"up": [A], "left": [A, B]}}, "RightTrigger": {"outputs": {"pull": [B]}}},
+        "analogs": {"LeftStick": {"output": "RightStick"}}})
+    assert body.analog_buttons["LeftStick"].outputs["left"][1].key == "B" and body.analog_buttons["RightTrigger"].threshold == 0.5
+    for wrong in ({"LeftStick": {"outputs": {"pull": [A]}}}, {"LeftTrigger": {"outputs": {"up": [A]}}}, {"LeftStick": {"outputs": {}}},
+                  {"LeftStick": {"threshold": 0, "outputs": {"up": [A]}}}, {"LeftStick": {"threshold": 1, "outputs": {"up": [A]}}}):
+        with pytest.raises(ValidationError):
+            ProfileBody.model_validate({"name": "p", "analog_buttons": wrong})
+    layered = ProfileBody.model_validate({"name": "p", "layers": [
+        {"id": "l", "name": "l", "hold": "LeftPaddle1", "analog_buttons": {"LeftTrigger": {"outputs": {"pull": [A]}}}}]})
+    assert layered.layers[0].analog_buttons["LeftTrigger"].outputs["pull"][0].key == "A"
+
+
+def test_a_stick_or_trigger_output_can_be_pushed_part_of_the_way():
+    from app import outputs
+    half = Output(type="gamepad", key="LS_UP", value=0.5)
+    assert outputs.press_for("gamepad", "LS_UP", 0.5).axes == ((("Gamepad:Axis:LeftStick", 1), -0.5),)
+    assert outputs.press_for("gamepad", "RT", 0.25).axes == ((("Gamepad:Trigger:RightTrigger", None), 0.25),)
+    assert outputs.press_for("gamepad", "LS_UP").axes[0][1] == -1.0 and Output(type="gamepad", key="LT", value=1).value is None
+    assert half.value == 0.5 and outputs.catalog()      # an output list may hold the same key with another value
+    for wrong in ({"type": "gamepad", "key": "A", "value": 0.5}, {"type": "keyboard", "key": "KeyA", "value": 0.5},
+                  {"type": "system", "key": "BrightnessUp", "value": 0.5}, {"type": "gamepad", "key": "LT", "value": 0},
+                  {"type": "gamepad", "key": "LT", "value": 1.5}):
+        with pytest.raises(ValidationError):
+            Output(**wrong)
+
+
+def test_a_part_of_the_way_output_is_released_to_what_the_others_hold():
+    sink = Sink()
+    emitter = Emitter(sink, sleep=lambda s: None)
+    full, half = [Output(type="gamepad", key="LS_RIGHT")], [Output(type="gamepad", key="LS_RIGHT", value=0.5)]
+    emitter.send(full, True)
+    emitter.send(half, True)
+    emitter.send(half, False)
+    emitter.send(full, False)
+    axis = [entry[3] for entry in sink.log if entry[1] == "axis"]
+    assert axis == [1.0, 0.5, 1.0, 0]
+
+
+def test_inputplumber_leaves_a_part_of_the_way_output_to_the_daemon_with_its_value_in_the_signal():
+    from app import outputs
+    assert outputs.inputplumber_targets("gamepad", "LS_UP", 0.5) == [{"dbus": "hix_value_ls_up_50"}]
+    assert outputs.inputplumber_targets("gamepad", "LS_UP") == [{"gamepad": {"axis": {"name": "LeftStick", "direction": "up"}}}]
+
+
+def test_the_daemon_pushes_a_body_buttons_stick_part_of_the_way():
+    from app.schemas import Settings
+    from app.services.inputs import InputEffect
+    from test_touch_wheel import FakeGrabber, FakeSource
+    sink = Sink()
+    effect = InputEffect(DEVICE, lambda pressed, touching: None, sink, FakeGrabber, lambda name, needs=None: FakeSource(name))
+    effect.apply(Profile.model_validate({"id": "p-1", "name": "p", "buttons": {"LeftPaddle1": [{"type": "gamepad", "key": "LS_UP", "value": 0.5}]}}),
+                 Settings())
+    effect.special("hix_value_ls_up_50", True)
+    effect.special("hix_value_ls_up_50", False)
+    assert [(e[2], e[3]) for e in sink.log if e[1] == "axis"] == [(("Gamepad:Axis:LeftStick", 1), -0.5), (("Gamepad:Axis:LeftStick", 1), 0)]

@@ -39,7 +39,7 @@ def build_profile(profile: Profile, device: Device, original: dict[str, Any]) ->
         mapping.append({
             "name": f"{source} (hix)",
             "source_event": {"gamepad": {"button": source}},
-            "target_events": [target for output in chosen for target in outputs.inputplumber_targets(output.type, output.key)],
+            "target_events": [target for output in chosen for target in outputs.inputplumber_targets(output.type, output.key, output.value)],
         })
         if source in TRIGGERS:   # or the analog value would still reach the game next to the new output
             mapping.append({"name": f"{source} analog (hix)", "source_event": {"gamepad": {"trigger": {"name": source}}},
