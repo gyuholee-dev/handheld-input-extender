@@ -6,7 +6,6 @@ import asyncio
 import contextlib
 import logging
 import os
-import pwd
 import secrets
 from pathlib import Path
 
@@ -157,8 +156,7 @@ def build_effects(device: Device, paths: config.Paths, feed: Feed) -> list[Effec
     if is_fake():
         return [FakeEffect()]
     # the buttons first: the wheel grab takes InputPlumber's mouse, which a new profile does not replace
-    panel = PanelEffect(device.touchscreen.display if device.touchscreen else None, feed=feed, frame=paths.runtime / "panel.raw",
-                        home=lambda: Path(pwd.getpwuid(session.desktop_uid()).pw_dir))
+    panel = PanelEffect(device.touchscreen.display if device.touchscreen else None, frames=paths.runtime / "panel-frames")
     # the built-in panel lit by hix-panel is not Steam's screen: the overlay window would land on the monitor of the game
     overlay = OverlayEffect(feed, lit=lambda: display_lit(device.touchscreen.display if device.touchscreen else None) and panel.status() != "on")
     inputs = InputEffect(device, on_touch=overlay.touch)
@@ -237,6 +235,7 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
     app.state.controller = controller
     app.state.device = device
     app.state.feed = feed
+    app.state.home = session.desktop_home
     app.state.states = states
     app.state.look_again = lambda: None      # "is it game mode now?", asked when the plugin reports from Steam
     app.include_router(router)

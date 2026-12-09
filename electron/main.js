@@ -4,6 +4,7 @@
 //   HIX_API_URL      the daemon's address (default http://127.0.0.1:9475)
 //   HIX_TOKEN_FILE   where its token is (default /run/handheld-input-extender/token)
 //   HIX_SMOKE=1      a self check: the window is not shown, the page's text is printed after loading and the app quits
+//   --panel          not the app: the page of the built-in panel drawn offscreen for the daemon (panel.js)
 import path from 'node:path';
 import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron';
 import { createDaemonClient, followDaemon } from './daemon-client.js';
@@ -44,7 +45,9 @@ function createWindow() {
   return win;
 }
 
-if (!app.requestSingleInstanceLock()) {
+if (process.argv.includes('--panel')) {
+  (await import('./panel.js')).runPanel();
+} else if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   const request = createDaemonClient();

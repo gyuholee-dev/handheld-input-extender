@@ -7,6 +7,7 @@ After=inputplumber.service
 [Service]
 WorkingDirectory=@ROOT@/backend
 Environment=HIX_DEVICES_DIR=@ROOT@/devices
+Environment=HIX_DESKTOP=@ROOT@/desktop/handheld-input-extender
 Environment=PYTHONUNBUFFERED=1
 Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStart=@ROOT@/venv/bin/python -m app

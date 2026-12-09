@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { createFrameSink, parseArguments } from '../../electron/panel-frames.js';
+
+const image = (width, height, fill) => ({ getSize: () => ({ width, height }), toBitmap: () => Buffer.alloc(width * height * 4, fill) });
+
+test('reads its arguments', () => {
+  assert.deepEqual(parseArguments(['x', '--panel', '--url=http://a/#panel', '--size=800x600', '--fps=20', '--dir=/d']),
+    { url: 'http://a/#panel', width: 800, height: 600, fps: 20, dir: '/d' });
+  assert.equal(parseArguments(['--dir=/d']).width, 1920);
+});
+
+test('writes the frames to files that take turns and says which', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hix-'));
+  const said = [];
+  const sink = createFrameSink({ dir, width: 2, height: 1, say: (line) => said.push(line), slots: 2 });
+  sink.paint(image(2, 1, 1));
+  sink.paint(image(2, 1, 2));
+  sink.paint(image(2, 1, 3));
+  sink.close();
+  assert.deepEqual(said, ['F 0', 'F 1', 'F 0']);
+  assert.deepEqual([...fs.readFileSync(path.join(dir, 'frame0.raw'))], [3, 3, 3, 3, 3, 3, 3, 3]);
+  assert.deepEqual([...fs.readFileSync(path.join(dir, 'frame1.raw'))], [2, 2, 2, 2, 2, 2, 2, 2]);
+});
+
+test('does not pass on a frame of another size, and says so once', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hix-'));
+  const said = [];
+  const sink = createFrameSink({ dir, width: 2, height: 1, say: (line) => said.push(line) });
+  sink.paint(image(1, 1, 1));
+  sink.paint(image(3, 1, 1));
+  sink.close();
+  assert.deepEqual(said, ['SIZE 1x1']);
+});

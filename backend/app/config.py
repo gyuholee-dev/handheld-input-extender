@@ -63,3 +63,8 @@ def web_folder() -> Path:
 def panel_binary() -> Path:
     """hix-panel, built from native/ (HIX_PANEL_BIN moves it)."""
     return _path("HIX_PANEL_BIN", REPOSITORY_ROOT / "native" / "hix-panel")
+
+
+def desktop_binary() -> Path:
+    """The desktop app (an Electron with this app inside); it draws the page of the built-in panel too (HIX_DESKTOP moves it)."""
+    return _path("HIX_DESKTOP", Path("/opt") / APP_NAME / "desktop" / APP_NAME)

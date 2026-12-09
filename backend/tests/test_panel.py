@@ -1,6 +1,45 @@
 # SPDX-License-Identifier: GPL-3.0-only
+import io
+import os
+import threading
+import time
+
 from app.schemas import Settings, passthrough
-from app.services.panel import GUARD, Panel, PanelEffect, external_active, guard_loaded
+from app.services.panel import GUARD, Panel, PanelEffect, Renderer, external_active, guard_loaded
+
+
+def until(condition, seconds=2.0):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end and not condition():
+        time.sleep(0.01)
+    return condition()
+
+
+class FakeRender:
+    """Stands for the desktop app that draws the page: a process whose output is a pipe the test writes the frames to."""
+
+    def __init__(self):
+        self.calls = []
+        self.writers = []
+
+    def __call__(self, binary, url, frames, size):
+        self.calls.append((url, size))
+        read, write = os.pipe()
+        writer = os.fdopen(write, "w")
+        self.writers.append(writer)
+
+        class Process:
+            stdout = os.fdopen(read)
+            stdin = io.StringIO()
+
+            def wait(self, timeout=None):
+                writer.close()          # the process ends: its output ends
+                return 0
+
+            def kill(self):
+                pass
+
+        return Process()
 
 
 class Fake:
@@ -24,25 +63,31 @@ class Fake:
             def wait(self, timeout=None):
                 fake.alive = False
 
-        panel = Panel(Process(), gamescope)
-        panel.stop = lambda: setattr(fake, "alive", False)
+            def terminate(self):
+                fake.alive = False
+
         self.alive = True
-        return panel
+        return Panel(Process(), gamescope)
 
 
 def screens(tmp_path, **states):
     for name, enabled in states.items():
         node = tmp_path / f"card1-{name.replace('_', '-')}"
         node.mkdir()
-        (node / "enabled").write_text(enabled + "\n")
+        stale = enabled == "stale"        # what a pulled cable leaves: the output is still "enabled" but no longer connected
+        (node / "enabled").write_text(("enabled" if stale else enabled) + "\n")
+        (node / "status").write_text(("disconnected" if stale else "connected") + "\n")
     return tmp_path
 
 
 def effect(tmp_path, fake, game=(500, 1000), guard=True, clock=lambda: 1000.0, **states):
     binary = tmp_path / "hix-panel"
     binary.write_text("")
+    desktop = tmp_path / "desktop"
+    desktop.write_text("")
     drm = screens(tmp_path / "drm", **states) if (tmp_path / "drm").mkdir() is None else None
-    return PanelEffect("eDP-1", binary, drm, lambda: game, fake.start, lambda pid: guard, clock)
+    return PanelEffect("eDP-1", binary, drm, lambda: game, fake.start, lambda pid: guard, clock, desktop=desktop, frames=tmp_path / "frames",
+                       render=FakeRender(), url=lambda: "http://127.0.0.1:9476/#panel")
 
 
 def apply(e, on=True):
@@ -53,6 +98,11 @@ def test_external_screen_is_recognized(tmp_path):
     screens(tmp_path, eDP_1="disabled", DP_2="enabled", Writeback_1="disabled")
     assert external_active("eDP-1", tmp_path)
     assert not external_active("DP-2", tmp_path)       # then the panel is the other one: DP-2 is "internal", eDP-1 is off
+
+
+def test_a_pulled_cable_is_not_an_external_screen(tmp_path):
+    screens(tmp_path, eDP_1="enabled", DP_1="stale")
+    assert not external_active("eDP-1", tmp_path)
 
 
 def test_off_by_default(tmp_path):
@@ -68,6 +118,16 @@ def test_lights_the_panel_while_a_monitor_shows_the_game(tmp_path):
     e = effect(tmp_path, fake, eDP_1="disabled", DP_2="enabled")
     apply(e)
     assert fake.started == [(500, "eDP-1")] and e.status() == "on" and e.healthy()
+
+
+def test_gives_the_panel_back_when_the_cable_leaves_a_stale_output(tmp_path):
+    fake = Fake()
+    e = effect(tmp_path, fake, eDP_1="disabled", DP_2="enabled")
+    apply(e)
+    assert e.status() == "on"
+    (e.drm / "card1-DP-2" / "status").write_text("disconnected\n")        # "enabled" stays, as after a sleep or a pulled cable
+    apply(e)
+    assert not fake.alive and e.status() != "on"
 
 
 def test_not_without_a_monitor_or_game_mode_or_the_guard(tmp_path):
@@ -112,7 +172,8 @@ def test_a_new_gamescope_gets_a_new_panel_and_a_failed_start_waits(tmp_path):
     binary.write_text("")
     (tmp_path / "drm").mkdir()
     drm = screens(tmp_path / "drm", eDP_1="disabled", DP_2="enabled")
-    e = PanelEffect("eDP-1", binary, drm, lambda: game[0], fake.start, lambda pid: True, lambda: now[0])
+    e = PanelEffect("eDP-1", binary, drm, lambda: game[0], fake.start, lambda pid: True, lambda: now[0], desktop=binary,
+                    frames=tmp_path / "frames", render=FakeRender(), url=lambda: "http://127.0.0.1:9476/#panel")
     apply(e)
     game[0] = (600, 1000)
     assert not e.healthy()
@@ -149,7 +210,7 @@ def test_a_real_process_is_started_and_stopped(tmp_path):
 
 
 def test_game_picture_is_looked_up_in_the_library_cache(tmp_path):
-    from app.services.panel_draw import game_picture
+    from app.services.picture import game_picture
     folder = tmp_path / ".local/share/Steam/appcache/librarycache/123/abcdef"
     folder.mkdir(parents=True)
     (folder / "header.jpg").write_bytes(b"x")
@@ -159,30 +220,56 @@ def test_game_picture_is_looked_up_in_the_library_cache(tmp_path):
     assert game_picture(tmp_path, "999") is None and game_picture(tmp_path, None) is None and game_picture(tmp_path, "../x") is None
 
 
-def test_the_screen_is_a_picture_with_the_regions_on_it(tmp_path):
-    from PIL import Image
-    from app.overlay.model import Box
-    from app.services.panel_draw import EMPTY, render
-    picture = tmp_path / "hero.jpg"
-    Image.new("RGB", (310, 62), (200, 0, 0)).save(picture)
-    data = render(192, 120, [Box("a", 0.0, 0.0, 0.5, 0.5, "A", 0)], {"color": "#00ff00", "opacity": 1.0, "labels": False}, picture)
-    assert len(data) == 192 * 120 * 4
-    pixel = lambda x, y: tuple(data[(y * 192 + x) * 4:(y * 192 + x) * 4 + 3][::-1])      # BGRX -> RGB
-    assert pixel(150, 100)[0] > 50 and pixel(150, 100)[1] == 0          # the dimmed red of the picture
-    assert pixel(40, 30)[1] > 200                                      # the green region
-    empty = render(8, 8, [], {}, None)
-    assert tuple(empty[:3][::-1]) == EMPTY
+def test_the_page_is_drawn_while_the_panel_is_lit_and_given_up_with_it(tmp_path):
+    fake = Fake()
+    e = effect(tmp_path, fake, eDP_1="disabled", DP_2="enabled")
+    apply(e)
+    assert e.render.calls == [("http://127.0.0.1:9476/#panel", (1920, 1200))] and e.panel.renderer is not None
+    renderer = e.panel.renderer
+    apply(e, on=False)
+    assert e.panel is None and renderer.stopped and not fake.alive
 
 
-def test_the_painter_draws_again_only_when_something_changed(tmp_path):
-    from app.services.overlay_feed import Feed
-    from app.services.panel_draw import Painter
-    feed, shown = Feed(), []
-    painter = Painter(feed, lambda file: shown.append(file.read_bytes()[:4]) or True, (16, 10), tmp_path / "frame", tmp_path)
-    region = {"id": "a", "kind": "button", "x": 0, "y": 0, "w": 0.5, "h": 0.5, "label": ""}
-    feed.change(regions=[region], pressed=[], mode="always", hide_delay_ms=300)
-    painter.model.update(feed.state, 0.0)
-    assert painter.paint(0.0) and len(shown) == 1
-    assert painter.paint(0.0) and len(shown) == 1                      # nothing changed: nothing is sent
-    painter.model.update({**feed.state, "pressed": ["a"]}, 1.0)
-    assert painter.paint(1.0) and len(shown) == 2
+def test_no_panel_without_the_desktop_app_or_the_web_page(tmp_path):
+    fake = Fake()
+    e = effect(tmp_path, fake, eDP_1="disabled", DP_2="enabled")
+    e.url = lambda: None                                     # web access is switched off: there is no page
+    apply(e)
+    assert fake.started == []
+    e.url = lambda: "http://127.0.0.1:9476/#panel"
+    e.desktop.unlink()
+    apply(e)
+    assert fake.started == [] and e.candidate() is None
+
+
+def test_the_renderer_passes_on_only_the_newest_frame(tmp_path):
+    gate, shown = threading.Event(), []
+
+    def show(file):
+        shown.append(file.name)
+        gate.wait(2)
+        return True
+
+    render = FakeRender()
+    renderer = Renderer(render(None, "", tmp_path, (1, 1)), tmp_path, show, lambda: None)
+    renderer.start()
+    render.writers[0].write("F 0\n")
+    render.writers[0].flush()
+    assert until(lambda: shown == ["frame0.raw"])
+    render.writers[0].write("F 1\nF 2\n")                   # two more while the panel is busy with the first: only the last counts
+    render.writers[0].flush()
+    time.sleep(0.1)
+    gate.set()
+    assert until(lambda: shown == ["frame0.raw", "frame2.raw"])
+    render.writers[0].close()
+    renderer.stop()
+    assert shown == ["frame0.raw", "frame2.raw"]
+
+
+def test_a_renderer_that_ends_lets_go_of_the_panel(tmp_path):
+    ended = []
+    render = FakeRender()
+    renderer = Renderer(render(None, "", tmp_path, (1, 1)), tmp_path, lambda file: True, lambda: ended.append(True))
+    renderer.start()
+    render.writers[0].close()                                # the process is gone
+    assert until(lambda: ended == [True])

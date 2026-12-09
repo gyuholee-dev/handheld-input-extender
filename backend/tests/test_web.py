@@ -40,8 +40,22 @@ def test_only_what_the_screens_need(web):
     client, _ = web
     assert client.get("/api/state").status_code == 403
     assert client.post("/api/state/activate", json={"profile_id": "passthrough"}).status_code == 403
-    assert client.get("/api/overlay/stream").status_code == 403
+    assert client.get("/api/overlay").status_code == 403
     assert client.get("/api/profiles/../state").status_code in (403, 404)
+
+
+def test_the_page_of_the_panel_gets_the_picture_of_the_game(web, tmp_path, monkeypatch):
+    client, app = web
+    monkeypatch.setattr(app.state, "home", lambda: tmp_path)
+    assert client.get("/api/panel/picture").status_code == 404           # no game on the screen
+    folder = tmp_path / ".local/share/Steam/appcache/librarycache/123"
+    folder.mkdir(parents=True)
+    (folder / "library_hero.jpg").write_bytes(b"jpeg")
+    app.state.feed.change(game="123")
+    picture = client.get("/api/panel/picture")
+    assert picture.status_code == 200 and picture.content == b"jpeg"
+    app.state.feed.change(game="../etc")                                  # an id that is no number names no file
+    assert client.get("/api/panel/picture").status_code == 404
 
 
 def test_other_sites_cannot_use_it(web):
