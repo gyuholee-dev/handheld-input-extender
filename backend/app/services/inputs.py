@@ -46,7 +46,7 @@ class InputEffect:
         self.wheel: Wheel | None = None
         self.engine: TouchEngine | None = None
         self.current: str | None = None
-        self.specials: dict[str, tuple] = {}     # signals of body buttons the profile in use may send
+        self.specials: dict[str, list[Output]] = {}     # signals of body buttons the profile in use may send -> what they do
         self.on_lost = lambda: None     # a grabbed device went away
         self.on_profile = lambda step: None                 # "next / previous profile"
         self.on_view = lambda touch_off, hidden: None       # what the overlay may show
@@ -72,19 +72,21 @@ class InputEffect:
         if self.touch_off:
             regions = [r for r in regions if any((o.type, o.key) == ("app", "TOUCH_TOGGLE") for o in r.outputs)]
         wheel = profile.wheel if self.device.wheel else {}
-        # signal -> (type, key, value) of the outputs InputPlumber leaves to the daemon
-        specials = {signal: (o.type, o.key, o.value) for chosen in profile.buttons.values() for o in chosen
-                    if (signal := outputs.signal_of(o.type, o.key, o.value))}
-        signals = sorted(specials)
+        # signal -> the outputs InputPlumber leaves to the daemon: all of an input with several, else those it cannot do
+        specials: dict[str, list[Output]] = {}
         keys: dict[str, dict[int, list[Output]]] = {}     # device name -> key code -> outputs
         for source, chosen in profile.buttons.items():
             button = self.device.button(source)
             if button and button.key:
                 keys.setdefault(button.key.device, {})[button.key.code] = chosen
+            elif len(chosen) > 1:
+                specials[outputs.many_signal(source)] = chosen
+            elif (signal := outputs.signal_of(chosen[0].type, chosen[0].key, chosen[0].value)):
+                specials[signal] = chosen
         analogs = profile.analogs if self.device.analog else {}
         converted = profile.analog_buttons if self.device.analog else {}
         dump = lambda chosen: [o.model_dump() for o in chosen]
-        wanted = json.dumps([[r.model_dump() for r in regions], {k: dump(v) for k, v in wheel.items()}, signals,
+        wanted = json.dumps([[r.model_dump() for r in regions], {k: dump(v) for k, v in wheel.items()}, {k: dump(v) for k, v in specials.items()},
                              {name: {code: dump(o) for code, o in mapping.items()} for name, mapping in keys.items()},
                              self.touch_off, {k: v.model_dump() for k, v in analogs.items()},
                              {k: v.model_dump() for k, v in converted.items()}], sort_keys=True)
@@ -93,7 +95,7 @@ class InputEffect:
         self.close()
         chosen = [o for region in regions for o in region.outputs] + [o for v in wheel.values() for o in v] \
             + [o for m in keys.values() for v in m.values() for o in v] + [o for c in converted.values() for v in c.outputs.values() for o in v]
-        needed = devices_needed(chosen) | {outputs.press_for(*output).device for output in specials.values()}
+        needed = devices_needed(chosen + [o for many in specials.values() for o in many])
         if wheel:
             needed.add("mouse")   # whatever else the grabbed mouse sends goes out here
         if keys:
@@ -124,11 +126,11 @@ class InputEffect:
 
     def special(self, name: str, pressed: bool) -> None:
         """A body button was pressed or let go whose output the daemon does."""
-        output = self.specials.get(name)
-        if output is None:
+        chosen = self.specials.get(name)
+        if chosen is None:
             return
         try:
-            (self.emitter.press if pressed else self.emitter.release)(*output)
+            self.emitter.send(chosen, pressed)
         except OSError as error:      # the devices are being made anew
             log.warning("special operation %s failed: %s", name, error)
 

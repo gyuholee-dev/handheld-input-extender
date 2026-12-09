@@ -48,7 +48,8 @@ def build_profile(profile: Profile, device: Device, original: dict[str, Any]) ->
         mapping.append({
             "name": f"{source} (hix)",
             "source_event": {"gamepad": {"button": source}},
-            "target_events": [target for output in chosen for target in outputs.inputplumber_targets(output.type, output.key, output.value)],
+            "target_events": [{"dbus": outputs.many_signal(source)}] if len(chosen) > 1 else
+                             [target for output in chosen for target in outputs.inputplumber_targets(output.type, output.key, output.value)],
         })
     for source in sorted(taken_over(profile, device)):     # the daemon sends these, or they go nowhere
         kind = "axis" if outputs.ANALOG[source] == "stick" else "trigger"

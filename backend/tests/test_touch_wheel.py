@@ -235,6 +235,19 @@ def test_a_body_button_signal_scrolls_one_notch_per_press():
     assert len(sink.log) == 2 and not sink.devices
 
 
+def test_an_input_with_several_outputs_sends_them_all_at_once_and_lets_go_in_reverse():
+    sink = Sink()
+    effect = InputEffect(DEVICE, lambda pressed, touching: None, sink, FakeGrabber, lambda name, needs=None: FakeSource(name))
+    chosen = [Output(type="keyboard", key="KeyEsc"), Output(type="mouse", key="Extra1"), A]
+    effect.apply(Profile(id="m", name="m", buttons={"LeftPaddle1": chosen}), Settings())
+    assert set(sink.devices) == {"keyboard", "mouse", "gamepad"}
+    for pressed in (True, False, True, False):         # taps close together: every press has its release
+        effect.special("hix_many_leftpaddle1", pressed)
+    down = [entry[-1] for entry in sink.log if entry[1] == "key"]
+    assert down == [True] * 3 + [False] * 3 + [True] * 3 + [False] * 3
+    assert [entry[0] for entry in sink.log if entry[1] == "key"][:6] == ["keyboard", "mouse", "gamepad", "gamepad", "mouse", "keyboard"]
+
+
 def test_buttons_inputplumber_does_not_handle_are_read_by_the_daemon():
     FakeGrabber.made = []
     sink = Sink()

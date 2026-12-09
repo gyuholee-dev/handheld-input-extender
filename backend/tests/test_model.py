@@ -70,11 +70,14 @@ def test_all_the_outputs_of_an_input_are_pressed_and_released_together():
     assert pressed + [(SOUTH, False)] == [(entry[2], entry[3]) for entry in sink.log]
 
 
-def test_inputplumber_gets_every_output_of_a_body_button():
-    profile = Profile.model_validate({"id": "p-1", "name": "p", "buttons": {"Keyboard": [{"type": "keyboard", "key": "KeyEsc"}, A]}})
+def test_inputplumber_gets_one_signal_for_an_input_with_several_outputs():
+    profile = Profile.model_validate({"id": "p-1", "name": "p", "buttons": {"Keyboard": [{"type": "keyboard", "key": "KeyEsc"}, A],
+                                                                          "QuickAccess2": A}})
     built = build_profile(profile, DEVICE, ORIGINAL)
     entry = next(entry for entry in built["mapping"] if entry["name"] == "Keyboard (hix)")
-    assert entry["target_events"] == [{"keyboard": "KeyEsc"}, {"gamepad": {"button": "South"}}]
+    assert entry["target_events"] == [{"dbus": "hix_many_keyboard"}]      # InputPlumber would send them 80 ms apart
+    entry = next(entry for entry in built["mapping"] if entry["name"] == "QuickAccess2 (hix)")
+    assert entry["target_events"] == [{"gamepad": {"button": "South"}}]
 
 
 def test_analog_inputs_go_to_outputs_of_the_same_kind_only():

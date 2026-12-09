@@ -198,6 +198,12 @@ def signal_of(kind: str, key: str | None, value: float | None = None) -> str | N
     return next((name for name, output in SPECIAL_SIGNALS.items() if output == (kind, key)), None)
 
 
+def many_signal(source: str) -> str:
+    """The signal of an input with several outputs: InputPlumber sends the targets of one mapping one after the other, 80 ms
+    apart, and presses and releases that follow each other fast get mixed up. The daemon sends them all at once."""
+    return f"hix_many_{source.lower()}"
+
+
 def press_for(kind: str, key: str | None, value: float | None = None) -> Press | None:
     """What the daemon sends for this output; None for "none". value (0..1) is how far an axis is pushed."""
     if kind == "none":
