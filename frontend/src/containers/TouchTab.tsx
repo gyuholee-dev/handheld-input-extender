@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Drawing the touch regions on a picture of the screen.
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import type { Region } from '@/api/types';
+import type { ButtonRegion, Region } from '@/api/types';
 import { Icon } from '@/components/common/Icon';
 import { OutputButton } from '@/components/OutputButton';
 import { free, fromDrag, moved, resized, split, type Rect } from '@/lib/regions';
-import { shortLabel } from '@/lib/profiles';
+import { regionLabel } from '@/lib/profiles';
 import { t } from '@/locales';
 import { useAppStore } from '@/stores/appStore';
 import { confirm } from '@/stores/dialogStore';
@@ -77,7 +77,7 @@ export function TouchTab() {
   const up = () => {
     if (drag.current?.mode === 'draw' && ghost) {
       const id = newId(regions);
-      edit((p) => { p.regions.push({ id, ...ghost, output: { ...NEW_OUTPUT }, label: null }); });
+      edit((p) => { p.regions.push({ id, ...ghost, type: 'button', outputs: [{ ...NEW_OUTPUT }], label: null }); });
       setSelected(id);
     }
     drag.current = null;
@@ -91,7 +91,7 @@ export function TouchTab() {
     if (!rects || !rects.every((rect) => free(rect, others))) return;
     edit((p) => {
       p.regions = p.regions.filter((r) => r.id !== current?.id);
-      for (const rect of rects) p.regions.push({ id: newId(p.regions), ...rect, output: { ...(current?.output ?? NEW_OUTPUT) }, label: null });
+      for (const rect of rects) p.regions.push({ id: newId(p.regions), ...rect, type: 'button', outputs: (current?.type === 'button' ? current.outputs : [NEW_OUTPUT]).map((o) => ({ ...o })), label: null });
     });
     setSelected(null);
   };
@@ -135,7 +135,7 @@ export function TouchTab() {
               key={region.id} className={region.id === selected ? 'region region--on' : 'region'} style={percent(region)}
               onPointerDown={(e) => down(e, 'move', region)}
             >
-              <span className="region__label">{region.label ?? shortLabel(region.output, catalog)}</span>
+              <span className="region__label">{regionLabel(region, catalog)}</span>
               <span className="region__handle" onPointerDown={(e) => down(e, 'resize', region)} />
             </div>
           ))}
@@ -146,13 +146,15 @@ export function TouchTab() {
       <div className="box card fgroup touch__panel">
         {current ? (
           <>
-            <div className="fld">
-              <span className="fld__label">{t.touch.output}</span>
-              <OutputButton
-                title={t.touch.output} value={current.output} allowOriginal={false}
-                onChange={(output) => output && edit((p) => { p.regions.find((r) => r.id === current.id)!.output = output; })}
-              />
-            </div>
+            {current.type === 'button' && (
+              <div className="fld">
+                <span className="fld__label">{t.touch.output}</span>
+                <OutputButton
+                  title={t.touch.output} value={current.outputs[0]} allowOriginal={false}
+                  onChange={(output) => output && edit((p) => { (p.regions.find((r) => r.id === current.id) as ButtonRegion).outputs = [output]; })}
+                />
+              </div>
+            )}
             <div className="fld">
               <span className="fld__label">{t.touch.label}</span>
               <input

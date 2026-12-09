@@ -65,23 +65,25 @@ class InputEffect:
             self.touch_off = self.overlay_hidden = False
             self.on_view(False, False)
         self.profile = profile
-        regions = profile.regions if self.device.touchscreen else []
+        regions = [r for r in profile.regions if r.type == "button"] if self.device.touchscreen else []     # the other kinds: later
         if self.touch_off:
-            regions = [r for r in regions if (r.output.type, r.output.key) == ("app", "TOUCH_TOGGLE")]
+            regions = [r for r in regions if any((o.type, o.key) == ("app", "TOUCH_TOGGLE") for o in r.outputs)]
         wheel = profile.wheel if self.device.wheel else {}
-        signals = sorted({s for s in (outputs.signal_of(o.type, o.key) for o in profile.buttons.values()) if s})
-        keys: dict[str, dict[int, Output]] = {}     # device name -> key code -> output
-        for source, output in profile.buttons.items():
+        signals = sorted({s for chosen in profile.buttons.values() for s in (outputs.signal_of(o.type, o.key) for o in chosen) if s})
+        keys: dict[str, dict[int, list[Output]]] = {}     # device name -> key code -> outputs
+        for source, chosen in profile.buttons.items():
             button = self.device.button(source)
             if button and button.key:
-                keys.setdefault(button.key.device, {})[button.key.code] = output
-        wanted = json.dumps([[r.model_dump() for r in regions], {k: v.model_dump() for k, v in wheel.items()}, signals,
-                             {name: {code: o.model_dump() for code, o in mapping.items()} for name, mapping in keys.items()},
+                keys.setdefault(button.key.device, {})[button.key.code] = chosen
+        dump = lambda chosen: [o.model_dump() for o in chosen]
+        wanted = json.dumps([[r.model_dump() for r in regions], {k: dump(v) for k, v in wheel.items()}, signals,
+                             {name: {code: dump(o) for code, o in mapping.items()} for name, mapping in keys.items()},
                              self.touch_off], sort_keys=True)
         if wanted == self.current and self.healthy():
             return
         self.close()
-        chosen = [region.output for region in regions] + list(wheel.values()) + [o for m in keys.values() for o in m.values()]
+        chosen = [o for region in regions for o in region.outputs] + [o for v in wheel.values() for o in v] \
+            + [o for m in keys.values() for v in m.values() for o in v]
         specials = {name: outputs.SPECIAL_SIGNALS[name] for name in signals}
         needed = devices_needed(chosen) | {outputs.press_for(*output).device for output in specials.values()}
         if wheel:
@@ -174,12 +176,12 @@ class InputEffect:
         limits_x, limits_y = source.absinfo(ABS_MT_POSITION_X), source.absinfo(ABS_MT_POSITION_Y)
 
         def press(region: Region) -> None:
-            self.emitter.press(region.output.type, region.output.key)
+            self.emitter.send(region.outputs, True)
             if self.haptics and self.settings.haptics.enabled:
                 self.haptics.click(self.settings.haptics.strength, side_of(region))
 
         def release(region: Region) -> None:
-            self.emitter.release(region.output.type, region.output.key)
+            self.emitter.send(region.outputs, False)
 
         engine = TouchEngine(regions, press, release)
         tracker = SlotTracker(engine, limits_x.max, limits_y.max, self.device.touchscreen.rotation)
@@ -210,21 +212,21 @@ class InputEffect:
         self.grabbers.append(self.grabber(source, handle, lost, grab=grab))
         log.info("touchscreen %s (%d regions)", "grabbed" if grab else "read along", len(regions))
 
-    def _grab_keys(self, source, name: str, mapping: dict[int, Output]) -> None:
+    def _grab_keys(self, source, name: str, mapping: dict[int, list[Output]]) -> None:
         virtual, emitter = self.virtual, self.emitter
         held: set[int] = set()
 
         def handle(event) -> None:
             if event.type == outputs.EV_KEY:
-                output = mapping.get(event.code)
-                if output is None:
+                chosen = mapping.get(event.code)
+                if chosen is None:
                     virtual.relay(event.code, event.value)
                 elif event.value == 1:
                     held.add(event.code)
-                    emitter.press(output.type, output.key)
+                    emitter.send(chosen, True)
                 elif event.value == 0 and event.code in held:     # 2 is the key repeating: the output stays held
                     held.discard(event.code)
-                    emitter.release(output.type, output.key)
+                    emitter.send(chosen, False)
             elif event.type == EV_SYN and event.code == SYN_REPORT:
                 virtual.sync("keyboard")
 

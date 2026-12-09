@@ -4,15 +4,35 @@
 export type OutputType = 'gamepad' | 'keyboard' | 'mouse' | 'system' | 'app' | 'none';
 export interface Output { type: OutputType; key: string | null }
 
-export interface Region { id: string; x: number; y: number; w: number; h: number; output: Output; label: string | null }
+export type Stick = 'LeftStick' | 'RightStick';
+export type Trigger = 'LeftTrigger' | 'RightTrigger';
+export type AnalogName = Stick | Trigger;
+
+interface RegionBase { id: string; x: number; y: number; w: number; h: number; label: string | null }
+export interface ButtonRegion extends RegionBase { type: 'button'; outputs: Output[] }
+export interface StickRegion extends RegionBase { type: 'stick'; stick: Stick; sensitivity: number }
+export interface SliderRegion extends RegionBase { type: 'slider'; trigger: Trigger; orientation: 'horizontal' | 'vertical'; sensitivity: number }
+export type Region = ButtonRegion | StickRegion | SliderRegion;
+
 export interface OverlayLook { color: string; opacity: number; labels: boolean }
 export type WheelInput = 'up' | 'down' | 'click';
 
-export interface ProfileBody {
+/** An analog input sent to an analog output of the same kind; sensitivity 1 changes nothing. */
+export interface Analog { output: AnalogName; sensitivity: number }
+
+/** Every digital input has a list of outputs, all sent together. */
+export interface Mappings {
+  buttons: Record<string, Output[]>;
+  wheel: Partial<Record<WheelInput, Output[]>>;
+  analogs: Partial<Record<AnalogName, Analog>>;
+}
+/** Used over the profile's mappings while the body button `hold` is held. */
+export interface Layer extends Mappings { id: string; name: string; hold: string }
+
+export interface ProfileBody extends Mappings {
   name: string;
-  buttons: Record<string, Output>;
-  wheel: Partial<Record<WheelInput, Output>>;
   regions: Region[];
+  layers: Layer[];
   overlay: OverlayLook;
 }
 export interface Profile extends ProfileBody { id: string }

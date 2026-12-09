@@ -1,10 +1,16 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The data that is stored and sent over the API: profiles and settings."""
+"""The data that is stored and sent over the API: profiles and settings.
+
+A profile holds mappings (body buttons, the wheel, analog inputs), touch regions, and layers that change the mappings while
+a body button is held. Every digital input has a list of outputs, all sent together (not a macro: no order, no gaps).
+Profiles written before lists, region kinds and layers existed are read as they were: see Mappings.legacy and
+ProfileBody.legacy.
+"""
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 from app import outputs
 
@@ -12,6 +18,13 @@ PASSTHROUGH_ID = "passthrough"
 WHEEL_INPUTS = ("up", "down", "click")
 # regions touching each other share an edge; this much overlap is rounding, not a second region on the same spot
 OVERLAP_TOLERANCE = 1e-6
+MAX_OUTPUTS = 8       # outputs of one input
+MAX_LAYERS = 8
+ID_PATTERN = r"^[a-z0-9-]{1,40}$"
+
+Stick = Literal["LeftStick", "RightStick"]
+Trigger = Literal["LeftTrigger", "RightTrigger"]
+AnalogName = Literal["LeftStick", "RightStick", "LeftTrigger", "RightTrigger"]
 
 
 class Strict(BaseModel):
@@ -29,27 +42,135 @@ class Output(Strict):
         return self
 
 
-class Region(Strict):
-    """A rectangle of the screen, in fractions of its width and height."""
+def _distinct(chosen: list[Output]) -> list[Output]:
+    keys = [(output.type, output.key) for output in chosen]
+    if len(keys) != len(set(keys)):
+        raise ValueError("the same output is listed twice")
+    if len(chosen) > 1 and any(output.type == "none" for output in chosen):
+        raise ValueError('"none" cannot be combined with other outputs')
+    return chosen
+
+
+# what one input sends: at least one output, none of them twice
+Outputs = Annotated[list[Output], Field(min_length=1, max_length=MAX_OUTPUTS), AfterValidator(_distinct)]
+
+
+def _listed(value: Any) -> Any:
+    return value if isinstance(value, list) else [value]
+
+
+class Analog(Strict):
+    """An analog input (a stick or a trigger) sent to an analog output of the same kind.
+
+    sensitivity is the factor the deflection is multiplied by, the result held within the range of the output. 1 changes
+    nothing, and InputPlumber's own profile does the mapping; any other value is done by the daemon.
+    """
+
+    output: AnalogName
+    sensitivity: float = Field(default=1.0, ge=0.1, le=4.0)
+
+
+class Mappings(Strict):
+    """What the inputs of the device are mapped to. A profile has these, and so has each of its layers."""
+
+    buttons: dict[str, Outputs] = Field(default_factory=dict)
+    wheel: dict[Literal["up", "down", "click"], Outputs] = Field(default_factory=dict)
+    analogs: dict[AnalogName, Analog] = Field(default_factory=dict)       # source -> where it goes
+
+    @model_validator(mode="before")
+    @classmethod
+    def legacy(cls, data: Any) -> Any:
+        """One output per input was stored as the output itself."""
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+        for field in ("buttons", "wheel"):
+            if isinstance(data.get(field), dict):
+                data[field] = {source: _listed(value) for source, value in data[field].items()}
+        return data
+
+    @model_validator(mode="after")
+    def analogs_match(self) -> "Mappings":
+        for source, analog in self.analogs.items():
+            if outputs.ANALOG[source] != outputs.ANALOG[analog.output]:
+                raise ValueError(f"{source} cannot go to {analog.output}: a stick goes to a stick, a trigger to a trigger")
+        targets = [analog.output for analog in self.analogs.values()]
+        if len(targets) != len(set(targets)):
+            raise ValueError("two analog inputs go to the same output")
+        return self
+
+
+class Layer(Mappings):
+    """While the body button `hold` is held, these mappings are used over the profile's own. An input that the layer does
+    not map keeps the profile's mapping. The button that holds a layer does nothing else."""
+
+    id: str = Field(pattern=ID_PATTERN)
+    name: str = Field(min_length=1, max_length=40)
+    hold: str = Field(min_length=1, max_length=64)
+
+    @model_validator(mode="after")
+    def not_own_holder(self) -> "Layer":
+        if self.hold in self.buttons:
+            raise ValueError(f"layer {self.id} maps its own button {self.hold}")
+        return self
+
+
+class RegionBase(Strict):
+    """A rectangle of the screen, in fractions of its width and height. What a touch there does depends on the kind."""
 
     id: str = Field(min_length=1, max_length=64)
     x: float = Field(ge=0, le=1)
     y: float = Field(ge=0, le=1)
     w: float = Field(gt=0, le=1)
     h: float = Field(gt=0, le=1)
-    output: Output
     label: str | None = Field(default=None, max_length=24)
 
     @model_validator(mode="after")
-    def inside(self) -> "Region":
+    def inside(self) -> "RegionBase":
         if self.x + self.w > 1 + OVERLAP_TOLERANCE or self.y + self.h > 1 + OVERLAP_TOLERANCE:
             raise ValueError(f"region {self.id} leaves the screen")
         return self
 
-    def overlaps(self, other: "Region") -> bool:
+    def overlaps(self, other: "RegionBase") -> bool:
         across = min(self.x + self.w, other.x + other.w) - max(self.x, other.x)
         down = min(self.y + self.h, other.y + other.h) - max(self.y, other.y)
         return across > OVERLAP_TOLERANCE and down > OVERLAP_TOLERANCE
+
+
+class Region(RegionBase):
+    """A button: its outputs are held as long as a finger is on it."""
+
+    type: Literal["button"] = "button"
+    outputs: Outputs
+
+    @model_validator(mode="before")
+    @classmethod
+    def legacy(cls, data: Any) -> Any:
+        if isinstance(data, dict) and "output" in data and "outputs" not in data:
+            data = {**data, "outputs": _listed(data["output"])}
+            del data["output"]
+        return data
+
+
+class StickRegion(RegionBase):
+    """A stick: the finger that came down on it moves the stick, the rest are ignored."""
+
+    type: Literal["stick"]
+    stick: Stick
+    sensitivity: float = Field(default=1.0, ge=0.1, le=4.0)
+
+
+class SliderRegion(RegionBase):
+    """A trigger: the position of the finger that came down on it, along its length, is the value."""
+
+    type: Literal["slider"]
+    trigger: Trigger
+    orientation: Literal["horizontal", "vertical"] = "vertical"
+    sensitivity: float = Field(default=1.0, ge=0.1, le=4.0)
+
+
+# a new kind is a new class here, with a type of its own
+AnyRegion = Annotated[Region | StickRegion | SliderRegion, Field(discriminator="type")]
 
 
 class OverlayLook(Strict):
@@ -58,18 +179,26 @@ class OverlayLook(Strict):
     labels: bool = True
 
 
-class ProfileBody(Strict):
+class ProfileBody(Mappings):
     """Everything of a profile that a client edits. Only what differs from the original behaviour is stored."""
 
     name: str = Field(min_length=1, max_length=40)
-    buttons: dict[str, Output] = Field(default_factory=dict)
-    wheel: dict[Literal["up", "down", "click"], Output] = Field(default_factory=dict)
-    regions: list[Region] = Field(default_factory=list)
+    regions: list[AnyRegion] = Field(default_factory=list)
+    layers: list[Layer] = Field(default_factory=list, max_length=MAX_LAYERS)
     overlay: OverlayLook = Field(default_factory=OverlayLook)
+
+    @model_validator(mode="before")
+    @classmethod
+    def legacy_regions(cls, data: Any) -> Any:
+        """Regions were all buttons and had no type."""
+        if isinstance(data, dict) and isinstance(data.get("regions"), list):
+            data = {**data, "regions": [{"type": "button", **region} if isinstance(region, dict) and "type" not in region else region
+                                        for region in data["regions"]]}
+        return data
 
     @model_validator(mode="after")
     def regions_apart(self) -> "ProfileBody":
-        seen: list[Region] = []
+        seen: list[RegionBase] = []
         for region in self.regions:
             for other in seen:
                 if region.id == other.id:
@@ -79,9 +208,21 @@ class ProfileBody(Strict):
             seen.append(region)
         return self
 
+    @model_validator(mode="after")
+    def layers_apart(self) -> "ProfileBody":
+        holders = [layer.hold for layer in self.layers]
+        if len({layer.id for layer in self.layers}) != len(self.layers):
+            raise ValueError("two layers have the same id")
+        if len(set(holders)) != len(holders):
+            raise ValueError("two layers are held by the same button")
+        for holder in holders:
+            if holder in self.buttons or any(holder in layer.buttons for layer in self.layers):
+                raise ValueError(f"{holder} holds a layer and is mapped as well")
+        return self
+
 
 class Profile(ProfileBody):
-    id: str = Field(pattern=r"^[a-z0-9-]{1,40}$")
+    id: str = Field(pattern=ID_PATTERN)
 
     @property
     def builtin(self) -> bool:

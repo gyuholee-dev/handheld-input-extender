@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Profiles as files, and the names of outputs.
 import { t } from '@/locales';
-import type { Catalog, Output, Profile, ProfileBody } from '@/api/types';
+import type { Catalog, Output, Profile, ProfileBody, Region } from '@/api/types';
 
 export const emptyBody = (name: string): ProfileBody => ({
-  name, buttons: {}, wheel: {}, regions: [], overlay: { color: '#5c8df6', opacity: 0.35, labels: true },
+  name, buttons: {}, wheel: {}, analogs: {}, regions: [], layers: [], overlay: { color: '#5c8df6', opacity: 0.35, labels: true },
 });
 
 export const bodyOf = ({ id: _id, ...body }: Profile): ProfileBody => body;
@@ -21,10 +21,30 @@ export function shortLabel(output: Output, catalog: Catalog): string {
   return catalog[output.type].find((item) => item.key === output.key)?.label ?? String(output.key);
 }
 
-/** The body of an exported profile file; throws when the text is not one. The daemon checks the details when it is stored. */
+/** The text on a region: its own label, or what it sends. */
+export function regionLabel(region: Region, catalog: Catalog): string {
+  if (region.label) return region.label;
+  if (region.type === 'stick') return region.stick;
+  if (region.type === 'slider') return region.trigger;
+  return region.outputs.map((output) => shortLabel(output, catalog)).filter(Boolean).join(' + ');
+}
+
+const listed = <T,>(value: T | T[]): T[] => (Array.isArray(value) ? value : [value]);
+
+/** The body of an exported profile file; throws when the text is not one. The daemon checks the details when it is stored.
+ *  Files of the first version have one output per input, and regions without a type. */
 export function parseProfileFile(text: string): ProfileBody {
   const data = JSON.parse(text) as Partial<ProfileBody>;
   if (!data || typeof data.name !== 'string' || !Array.isArray(data.regions)) throw new Error('not a profile');
   const base = emptyBody(data.name.slice(0, 40));
-  return { ...base, buttons: data.buttons ?? {}, wheel: data.wheel ?? {}, regions: data.regions, overlay: data.overlay ?? base.overlay };
+  const lists = (mapping: Record<string, Output | Output[]> = {}) => Object.fromEntries(Object.entries(mapping).map(([key, value]) => [key, listed(value)]));
+  const regions = (data.regions as unknown as Record<string, unknown>[]).map((region) => {
+    const { output, ...rest } = region;
+    return (output ? { type: 'button', ...rest, outputs: listed(output as Output) } : { type: 'button', ...rest }) as unknown as Region;
+  });
+  return {
+    ...base, buttons: lists(data.buttons), wheel: lists(data.wheel), analogs: data.analogs ?? {}, regions,
+    layers: (data.layers ?? []).map((layer) => ({ ...layer, buttons: lists(layer.buttons), wheel: lists(layer.wheel), analogs: layer.analogs ?? {} })),
+    overlay: data.overlay ?? base.overlay,
+  };
 }

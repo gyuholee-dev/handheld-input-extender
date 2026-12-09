@@ -94,10 +94,11 @@ class OverlayEffect:
     def apply(self, profile: Profile, settings: Settings) -> None:
         self.last = (profile, settings)
         overlay = settings.overlay
-        self.wanted = overlay.enabled and bool(profile.regions)
-        regions = [{"id": r.id, "x": r.x, "y": r.y, "w": r.w, "h": r.h, "label": r.label or label_of(r.output)}
-                   for r in profile.regions
-                   if ((r.output.type, r.output.key) == ("app", "TOUCH_TOGGLE") if self.touch_off else not self.hidden)] if self.wanted else []
+        buttons = [r for r in profile.regions if r.type == "button"]     # the other kinds are not drawn yet
+        self.wanted = overlay.enabled and bool(buttons)
+        regions = [{"id": r.id, "x": r.x, "y": r.y, "w": r.w, "h": r.h, "label": r.label or " + ".join(label_of(o) for o in r.outputs)}
+                   for r in buttons
+                   if (any((o.type, o.key) == ("app", "TOUCH_TOGGLE") for o in r.outputs) if self.touch_off else not self.hidden)] if self.wanted else []
         self.feed.change(regions=regions, color=profile.overlay.color, opacity=profile.overlay.opacity, labels=profile.overlay.labels,
                          mode=overlay.mode, hide_delay_ms=overlay.hide_delay_ms)
         self._follow()

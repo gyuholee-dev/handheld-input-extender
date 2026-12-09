@@ -16,7 +16,7 @@ GAP_SECONDS = 0.02
 
 
 class Wheel:
-    def __init__(self, mapping: dict[str, Output], emitter: Emitter, up_value: int = 1, sleep=time.sleep):
+    def __init__(self, mapping: dict[str, list[Output]], emitter: Emitter, up_value: int = 1, sleep=time.sleep):
         self.mapping = mapping
         self.emitter = emitter
         self.up_value = 1 if up_value >= 0 else -1
@@ -28,28 +28,28 @@ class Wheel:
 
     def rotate(self, value: int) -> bool:
         """A REL_WHEEL value. False when this direction is not mapped (the event is then passed on)."""
-        output = self.mapping.get("up" if value * self.up_value > 0 else "down")
-        if output is None:
+        chosen = self.mapping.get("up" if value * self.up_value > 0 else "down")
+        if chosen is None:
             return False
         for _ in range(abs(value)):
-            self.notches.put(output)
+            self.notches.put(chosen)
         return True
 
     def click(self, down: bool) -> bool:
-        output = self.mapping.get("click")
-        if output is None:
+        chosen = self.mapping.get("click")
+        if chosen is None:
             return False
         if down != self.clicked:
             self.clicked = down
-            (self.emitter.press if down else self.emitter.release)(output.type, output.key)
+            self.emitter.send(chosen, down)
         return True
 
     def _run(self) -> None:
-        while (output := self.notches.get()) is not None:
+        while (chosen := self.notches.get()) is not None:
             try:
-                self.emitter.press(output.type, output.key)
+                self.emitter.send(chosen, True)
                 self.sleep(TAP_SECONDS)
-                self.emitter.release(output.type, output.key)
+                self.emitter.send(chosen, False)
                 self.sleep(GAP_SECONDS)
             except OSError as error:
                 log.warning("wheel output failed: %s", error)

@@ -155,7 +155,7 @@ def test_game_pad_outputs_become_events_of_the_controller():
 
 def test_every_notch_is_sent_and_unmapped_directions_pass():
     sink = Sink()
-    wheel = Wheel({"up": A, "click": B}, Emitter(sink, sleep=lambda s: None), up_value=-1, sleep=lambda s: None)
+    wheel = Wheel({"up": [A], "click": [B]}, Emitter(sink, sleep=lambda s: None), up_value=-1, sleep=lambda s: None)
     assert wheel.rotate(-1) and wheel.rotate(-2) and not wheel.rotate(1)
     deadline = time.time() + 2
     while len(sink.log) < 6 and time.time() < deadline:

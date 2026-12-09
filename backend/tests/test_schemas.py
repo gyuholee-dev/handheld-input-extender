@@ -59,7 +59,7 @@ def test_side_buttons_are_the_same_for_body_buttons_and_touch():
 
 def test_what_inputplumber_cannot_do_becomes_a_signal():
     wheel_up = {"type": "mouse", "key": "WheelUp"}
-    assert ProfileBody.model_validate({"name": "p", "buttons": {"South": wheel_up}}).buttons["South"].key == "WheelUp"
+    assert ProfileBody.model_validate({"name": "p", "buttons": {"South": wheel_up}}).buttons["South"][0].key == "WheelUp"
     assert outputs.inputplumber_targets("mouse", "WheelUp") == [{"dbus": "hix_wheel_up"}]
     assert outputs.inputplumber_targets("mouse", "WheelDown") == [{"dbus": "hix_wheel_down"}]
     assert outputs.inputplumber_targets("keyboard", "KeyKpDot") == [{"keyboard": "KeyKpdot"}]

@@ -59,6 +59,15 @@ class Emitter:
                 self.sink.wheel(action.wheel)
             self.sink.sync(action.device)
 
+    def send(self, chosen, down: bool) -> None:
+        """Presses or releases everything an input is mapped to: all together, released in reverse order."""
+        if down:
+            for output in chosen:
+                self.press(output.type, output.key)
+        else:
+            for output in reversed(chosen):
+                self.release(output.type, output.key)
+
     def release(self, kind: str, key: str | None) -> None:
         action = outputs.press_for(kind, key)
         if action is not None and action.device == "app":

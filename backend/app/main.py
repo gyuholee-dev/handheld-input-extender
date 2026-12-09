@@ -37,7 +37,8 @@ class RemapEffect:
         self.loaded: tuple | None = None
 
     def apply(self, profile, settings) -> None:
-        wanted = (profile.id, tuple(sorted((s, o.type, o.key) for s, o in profile.buttons.items()))) if profile.buttons else ()
+        wanted = (profile.id, tuple(sorted((s, tuple((o.type, o.key) for o in chosen)) for s, chosen in profile.buttons.items()))) \
+            if profile.buttons else ()
         if wanted == self.loaded and self.backend.healthy():
             return
         self.loaded = None

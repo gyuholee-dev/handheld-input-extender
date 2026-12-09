@@ -19,9 +19,9 @@ export function WheelTab() {
             {wheel[input] && <button className="reset" onClick={() => edit((d) => { delete d.wheel[input]; })}>{t.buttons.reset}</button>}
             <OutputButton
               title={t.wheel[input]}
-              value={wheel[input]}
+              value={wheel[input]?.[0]}
               onChange={(output) => edit((d) => {
-                if (output) d.wheel[input] = output;
+                if (output) d.wheel[input] = [output];
                 else delete d.wheel[input];
               })}
             />

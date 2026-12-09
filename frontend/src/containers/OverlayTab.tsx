@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { shortLabel } from '@/lib/profiles';
+import { regionLabel } from '@/lib/profiles';
 import { t } from '@/locales';
 import { useAppStore } from '@/stores/appStore';
 import { percent } from './TouchTab';
@@ -36,7 +36,7 @@ export function OverlayTab() {
       <div className="touch__screen touch__screen--preview">
         {regions.map((region) => (
           <div key={region.id} className="region region--preview" style={{ ...percent(region), background: fill, borderColor: look.color }}>
-            {look.labels && <span className="region__label">{region.label ?? shortLabel(region.output, catalog)}</span>}
+            {look.labels && <span className="region__label">{regionLabel(region, catalog)}</span>}
           </div>
         ))}
       </div>

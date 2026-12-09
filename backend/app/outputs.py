@@ -120,6 +120,10 @@ SPECIAL_SIGNALS = {"hix_wheel_up": ("mouse", "WheelUp"), "hix_wheel_down": ("mou
                    **{target["dbus"]: ("gamepad", key) for key, (_, _, target) in GAMEPAD.items() if "dbus" in target},
                    **{f"hix_app_{key.lower()}": ("app", key) for key in APP}}
 
+# Analog inputs and outputs, as InputPlumber names them: name -> kind. A stick is two axes sent as (x, y), a trigger one value.
+# An analog input can only go to an analog output of the same kind.
+ANALOG = {"LeftStick": "stick", "RightStick": "stick", "LeftTrigger": "trigger", "RightTrigger": "trigger"}
+
 # InputPlumber reads a few key names differently from how it writes them
 INPUTPLUMBER_KEY_NAMES = {"KeyKpDot": "KeyKpdot"}
 

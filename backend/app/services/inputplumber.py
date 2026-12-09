@@ -30,15 +30,16 @@ class BackendError(Exception):
 
 def build_profile(profile: Profile, device: Device, original: dict[str, Any]) -> dict[str, Any]:
     """The default profile with the mappings of this profile put over it."""
-    changed = {source: output for source, output in profile.buttons.items()
-               if device.button(source) and not device.button(source).key and not (output.type == "gamepad" and output.key == TRIGGERS.get(source))}
+    changed = {source: chosen for source, chosen in profile.buttons.items()
+               if device.button(source) and not device.button(source).key
+               and not (len(chosen) == 1 and chosen[0].type == "gamepad" and chosen[0].key == TRIGGERS.get(source))}
     mapping = [entry for entry in original.get("mapping", [])
                if entry.get("source_event", {}).get("gamepad", {}).get("button") not in changed]
-    for source, output in changed.items():
+    for source, chosen in changed.items():
         mapping.append({
             "name": f"{source} (hix)",
             "source_event": {"gamepad": {"button": source}},
-            "target_events": outputs.inputplumber_targets(output.type, output.key),
+            "target_events": [target for output in chosen for target in outputs.inputplumber_targets(output.type, output.key)],
         })
         if source in TRIGGERS:   # or the analog value would still reach the game next to the new output
             mapping.append({"name": f"{source} analog (hix)", "source_event": {"gamepad": {"trigger": {"name": source}}},

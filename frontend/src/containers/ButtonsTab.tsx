@@ -18,7 +18,7 @@ export function ButtonsTab() {
         <div className="box card fgroup" key={group}>
           <div className="fgroup__head"><span className="fgroup__title">{group}</span></div>
           {items.map((button) => {
-            const value = mapped[button.source];
+            const value = mapped[button.source]?.[0];      // lists of outputs get their own editor in the new UI
             return (
               <div className={value ? 'fld fld--changed' : 'fld'} key={button.source}>
                 <span className="fld__label">
@@ -33,7 +33,7 @@ export function ButtonsTab() {
                     title={button.label}
                     value={value}
                     onChange={(output) => edit((d) => {
-                      if (output) d.buttons[button.source] = output;
+                      if (output) d.buttons[button.source] = [output];
                       else delete d.buttons[button.source];
                     })}
                   />
