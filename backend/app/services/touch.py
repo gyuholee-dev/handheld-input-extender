@@ -4,12 +4,18 @@
   - a finger that comes down in a region holds that region until it is lifted, wherever it slides
   - fingers are independent; a region (or output) is released when the last finger on it lifts
   - a finger that comes down outside every region does nothing
+  - a stick or a slider has one finger at most: the one that came down on it. It follows that finger wherever it slides (the
+    value stops at the edge) and goes back to nothing when the finger lifts. A second finger on it does nothing
 """
 from __future__ import annotations
 
+import logging
 from typing import Callable
 
-from app.schemas import Region
+from app.schemas import AnyRegion
+from app.services.analog import scale
+
+log = logging.getLogger(__name__)
 
 
 def to_screen(u: float, v: float, rotation: int) -> tuple[float, float]:
@@ -17,11 +23,31 @@ def to_screen(u: float, v: float, rotation: int) -> tuple[float, float]:
     return {0: (u, v), 90: (1 - v, u), 180: (1 - u, 1 - v), 270: (v, 1 - u)}[rotation]
 
 
-def region_at(regions: list[Region], x: float, y: float) -> Region | None:
-    return next((r for r in regions if r.x <= x < r.x + r.w and r.y <= y < r.y + r.h), None)
+def contains(region: AnyRegion, x: float, y: float) -> bool:
+    """A stick is the circle (the ellipse) in its rectangle, the rest the rectangle."""
+    if region.type == "stick":
+        return ((x - region.x - region.w / 2) / (region.w / 2)) ** 2 + ((y - region.y - region.h / 2) / (region.h / 2)) ** 2 <= 1
+    return region.x <= x < region.x + region.w and region.y <= y < region.y + region.h
 
 
-def side_of(region: Region) -> str:
+def region_at(regions: list[AnyRegion], x: float, y: float) -> AnyRegion | None:
+    return next((r for r in regions if contains(r, x, y)), None)
+
+
+def analog_value(region: AnyRegion, x: float, y: float) -> tuple[float, float] | float:
+    """What a finger at (x, y) makes of a stick (x, y from -1 to 1, up and left negative) or a slider (0 to 1)."""
+    if region.type == "stick":
+        sent = scale(((x - region.x - region.w / 2) / (region.w / 2), (y - region.y - region.h / 2) / (region.h / 2)), region.sensitivity)
+        return (round(sent[0], 3), round(sent[1], 3))      # three digits: a finger does not hold still any better
+    along = 1 - (y - region.y) / region.h if region.orientation == "vertical" else (x - region.x) / region.w
+    return round(scale(max(0.0, min(1.0, along)), region.sensitivity), 3)
+
+
+def at_rest(region: AnyRegion) -> tuple[float, float] | float:
+    return (0.0, 0.0) if region.type == "stick" else 0.0
+
+
+def side_of(region: AnyRegion) -> str:
     """Which motor a touch on this region uses."""
     if region.x + region.w <= 0.5:
         return "left"
@@ -29,30 +55,54 @@ def side_of(region: Region) -> str:
 
 
 class TouchEngine:
-    def __init__(self, regions: list[Region], press: Callable[[Region], None], release: Callable[[Region], None]):
+    def __init__(self, regions: list[AnyRegion], press: Callable[[AnyRegion], None], release: Callable[[AnyRegion], None],
+                 analog: Callable[[AnyRegion, tuple[float, float] | float], None] = lambda region, value: None):
         self.regions = regions
         self.press = press
         self.release = release
-        self.fingers: dict[int, Region | None] = {}     # slot -> the region it holds
-        self.count: dict[str, int] = {}                 # region id -> fingers on it
+        self.analog = analog
+        self.fingers: dict[int, AnyRegion | None] = {}     # slot -> the region it holds
+        self.count: dict[str, int] = {}                    # region id -> fingers on it
+        self.values: dict[str, tuple[float, float] | float] = {}      # sticks and sliders in use -> what they send
 
     def down(self, slot: int, x: float, y: float) -> None:
         if slot in self.fingers:
             self.up(slot)
         region = region_at(self.regions, x, y)
+        if region and region.type != "button" and region.id in self.count:      # its finger is another one
+            log.debug("finger %d on %s is ignored: it is held by another", slot, region.id)
+            region = None
         self.fingers[slot] = region
+        log.debug("finger %d down at (%.3f, %.3f): %s", slot, x, y, region.id if region else "no region")
         if region:
             self.count[region.id] = self.count.get(region.id, 0) + 1
-            if self.count[region.id] == 1:
+            if region.type != "button":
+                self._set(region, analog_value(region, x, y))
+            elif self.count[region.id] == 1:
                 self.press(region)
+
+    def move(self, slot: int, x: float, y: float) -> None:
+        region = self.fingers.get(slot)
+        if region and region.type != "button":
+            self._set(region, analog_value(region, x, y))
+
+    def _set(self, region: AnyRegion, value: tuple[float, float] | float) -> None:
+        if self.values.get(region.id) != value:
+            self.values[region.id] = value
+            self.analog(region, value)
 
     def up(self, slot: int) -> None:
         region = self.fingers.pop(slot, None)
+        log.debug("finger %d up: %s", slot, region.id if region else "no region")
         if region:
             self.count[region.id] -= 1
             if not self.count[region.id]:
                 del self.count[region.id]
-                self.release(region)
+                if region.type == "button":
+                    self.release(region)
+                else:
+                    del self.values[region.id]
+                    self.analog(region, at_rest(region))
 
     def up_all(self) -> None:
         for slot in list(self.fingers):
@@ -77,6 +127,7 @@ class SlotTracker:
         self.position: dict[int, list[int]] = {}
         self.arrived: set[int] = set()
         self.left: set[int] = set()
+        self.moved: set[int] = set()
 
     def set_slot(self, slot: int) -> None:
         self.slot = slot
@@ -90,9 +141,11 @@ class SlotTracker:
 
     def x(self, value: int) -> None:
         self.position.setdefault(self.slot, [0, 0])[0] = value
+        self.moved.add(self.slot)
 
     def y(self, value: int) -> None:
         self.position.setdefault(self.slot, [0, 0])[1] = value
+        self.moved.add(self.slot)
 
     def sync(self) -> None:
         for slot in self.left:
@@ -100,11 +153,16 @@ class SlotTracker:
         for slot in self.arrived:
             x, y = self.position.get(slot, [0, 0])
             self.engine.down(slot, *to_screen(x / self.max_x, y / self.max_y, self.rotation))
+        for slot in self.moved - self.arrived - self.left:
+            x, y = self.position.get(slot, [0, 0])
+            self.engine.move(slot, *to_screen(x / self.max_x, y / self.max_y, self.rotation))
         self.left.clear()
         self.arrived.clear()
+        self.moved.clear()
 
     def reset(self) -> None:
         """Events were lost: let go of everything."""
         self.arrived.clear()
         self.left.clear()
+        self.moved.clear()
         self.engine.up_all()

@@ -11,6 +11,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import Callable
 
 from app import outputs
 from app.schemas import Output, Profile, Settings
@@ -18,6 +19,16 @@ from app.services import session
 
 log = logging.getLogger(__name__)
 RETRY_SECONDS = 5.0     # a crashed overlay is not started again sooner than this
+
+
+def display_lit(connector: str | None, drm: Path = Path("/sys/class/drm")) -> bool:
+    """Whether the screen with the touch panel shows the picture. True when it is not known."""
+    for node in drm.glob(f"card*-{connector}") if connector else []:
+        try:
+            return (node / "enabled").read_text().strip() == "enabled"
+        except OSError:
+            return True
+    return True
 
 
 def label_of(output: Output) -> str:
@@ -32,12 +43,20 @@ def label_of(output: Output) -> str:
     return (outputs.GAMEPAD if output.type == "gamepad" else outputs.MOUSE)[output.key][0]
 
 
+def region_label(region) -> str:
+    if region.type == "stick":
+        return {"LeftStick": "LS", "RightStick": "RS"}[region.stick]
+    if region.type == "slider":
+        return {"LeftTrigger": "LT", "RightTrigger": "RT"}[region.trigger]
+    return " + ".join(label_of(o) for o in region.outputs)
+
+
 class Feed:
     """The state the overlay draws; readers wait for the next change."""
 
     def __init__(self):
         self.condition = threading.Condition()
-        self.state: dict = {"regions": [], "pressed": [], "touching": False}
+        self.state: dict = {"regions": [], "pressed": [], "touching": False, "values": {}}
         self.version = 0
         self.closed = False
 
@@ -73,7 +92,7 @@ def start_overlay() -> subprocess.Popen:
 
 
 class OverlayEffect:
-    def __init__(self, feed: Feed, start=start_overlay, clock=time.monotonic):
+    def __init__(self, feed: Feed, start=start_overlay, clock=time.monotonic, lit: Callable[[], bool] = lambda: True):
         self.feed = feed
         self.on_start = lambda pid: None    # so that the end of the process can be waited for
         self.start = start
@@ -84,6 +103,8 @@ class OverlayEffect:
         self.last: tuple[Profile, Settings] | None = None
         self.touch_off = False
         self.hidden = False
+        self.lit = lit                  # whether the screen of the touch panel shows the picture
+        self.was_lit = True
 
     def set_view(self, touch_off: bool, hidden: bool) -> None:
         """Touch switched off leaves the button that switches it on again; hidden shows nothing otherwise."""
@@ -94,11 +115,13 @@ class OverlayEffect:
     def apply(self, profile: Profile, settings: Settings) -> None:
         self.last = (profile, settings)
         overlay = settings.overlay
-        buttons = [r for r in profile.regions if r.type == "button"]     # the other kinds are not drawn yet
-        self.wanted = overlay.enabled and bool(buttons)
-        regions = [{"id": r.id, "x": r.x, "y": r.y, "w": r.w, "h": r.h, "label": r.label or " + ".join(label_of(o) for o in r.outputs)}
-                   for r in buttons
-                   if (any((o.type, o.key) == ("app", "TOUCH_TOGGLE") for o in r.outputs) if self.touch_off else not self.hidden)] if self.wanted else []
+        self.was_lit = self.lit()       # on another screen the touch regions would mean nothing: the panel is dark
+        self.wanted = overlay.enabled and bool(profile.regions) and self.was_lit
+        shown = [r for r in profile.regions
+                 if (r.type == "button" and any((o.type, o.key) == ("app", "TOUCH_TOGGLE") for o in r.outputs) if self.touch_off else not self.hidden)]
+        regions = [{"id": r.id, "kind": r.type, "x": r.x, "y": r.y, "w": r.w, "h": r.h, "label": r.label or region_label(r),
+                    "horizontal": r.type == "slider" and r.orientation == "horizontal"}
+                   for r in shown] if self.wanted else []
         self.feed.change(regions=regions, color=profile.overlay.color, opacity=profile.overlay.opacity, labels=profile.overlay.labels,
                          mode=overlay.mode, hide_delay_ms=overlay.hide_delay_ms)
         self._follow()
@@ -106,8 +129,13 @@ class OverlayEffect:
     def touch(self, pressed: list[str], touching: bool) -> None:
         self.feed.change(pressed=pressed, touching=touching)
 
+    def values(self, values: dict) -> None:
+        self.feed.change(values=values)
+
     def healthy(self) -> bool:
         """False when the overlay should run and does not, and it is time to try again."""
+        if self.lit() != self.was_lit:      # the monitor came or went
+            return False
         if not self.wanted or (self.process and self.process.poll() is None):
             return True
         return self.clock() - self.started_at < RETRY_SECONDS

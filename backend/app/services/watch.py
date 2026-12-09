@@ -18,6 +18,7 @@ import ctypes
 import logging
 import os
 import select
+import socket
 import struct
 import threading
 from pathlib import Path
@@ -106,6 +107,29 @@ class MountWatcher:
         self.file.close()
         os.close(self.wake_read)
         os.close(self.wake_write)
+
+
+class DisplayWatcher:
+    """Kernel uevents of the drm subsystem (a monitor plugged in or pulled out): `changed()`. What the uevent says is not
+    looked at, the caller looks at the screens."""
+
+    def __init__(self, changed: Callable[[], None]):
+        self.changed = changed
+        self.sock = socket.socket(socket.AF_NETLINK, socket.SOCK_DGRAM | socket.SOCK_NONBLOCK, 15)      # NETLINK_KOBJECT_UEVENT
+        self.sock.bind((0, 1))                                                                         # the kernel's group
+        asyncio.get_running_loop().add_reader(self.sock.fileno(), self._read)
+
+    def _read(self) -> None:
+        try:
+            data = self.sock.recv(8192)
+        except BlockingIOError:
+            return
+        if b"\0SUBSYSTEM=drm\0" in data or data.endswith(b"\0SUBSYSTEM=drm"):
+            self.changed()
+
+    def close(self) -> None:
+        asyncio.get_running_loop().remove_reader(self.sock.fileno())
+        self.sock.close()
 
 
 class ExitWatcher:

@@ -101,3 +101,44 @@ def test_the_view_follows_the_app_functions():
     assert shown() == ["t"]                      # the way back is always shown
     overlay.set_view(False, False)
     assert shown() == ["t", "a"]
+
+
+def test_the_overlay_is_not_drawn_while_another_screen_shows_the_game(tmp_path):
+    from app.services.overlay_feed import display_lit
+
+    class Process:
+        pid = 1
+        code = None
+
+        def poll(self):
+            return self.code
+
+        def terminate(self):
+            self.code = 0
+
+        def wait(self, timeout=None):
+            return self.code
+
+    lit = [True]
+    made = []
+    effect = OverlayEffect(Feed(), lambda: made.append(Process()) or made[-1], lit=lambda: lit[0])
+    profile = Profile(id="p", name="p", regions=[Region(id="a", x=0, y=0, w=0.5, h=0.5, output=Output(type="keyboard", key="KeyEsc"))])
+    effect.apply(profile, Settings())
+    assert len(made) == 1 and effect.healthy()
+    lit[0] = False                                  # a monitor is plugged in and the game moves there
+    assert not effect.healthy()                     # the daemon is told to look again
+    effect.apply(profile, Settings())
+    assert made[0].code == 0 and effect.healthy() and not effect.wanted
+    lit[0] = True
+    assert not effect.healthy()
+    effect.apply(profile, Settings())
+    assert len(made) == 2
+
+    (tmp_path / "card1-eDP-1").mkdir()
+    (tmp_path / "card1-DP-1").mkdir()
+    for name, text in (("card1-eDP-1", "enabled"), ("card1-DP-1", "disabled")):
+        (tmp_path / name / "enabled").write_text(text + "\n")
+    assert display_lit("eDP-1", tmp_path) and not display_lit("DP-1", tmp_path)
+    (tmp_path / "card1-eDP-1" / "enabled").write_text("disabled\n")
+    assert not display_lit("eDP-1", tmp_path)
+    assert display_lit("eDP-9", tmp_path) and display_lit(None, tmp_path)         # not known: drawn

@@ -51,6 +51,7 @@ class InputEffect:
         self.on_profile = lambda step: None                 # "next / previous profile"
         self.on_layer = lambda layer, pressed: None         # the button of a layer
         self.on_view = lambda touch_off, hidden: None       # what the overlay may show
+        self.on_values = lambda values: None                # what the sticks and sliders of the screen send
         self.lock = threading.RLock()
         self.profile: Profile | None = None
         self.touch_off = False
@@ -69,9 +70,9 @@ class InputEffect:
             self.touch_off = self.overlay_hidden = False
             self.on_view(False, False)
         self.profile = profile
-        regions = [r for r in profile.regions if r.type == "button"] if self.device.touchscreen else []     # the other kinds: later
+        regions = list(profile.regions) if self.device.touchscreen else []
         if self.touch_off:
-            regions = [r for r in regions if any((o.type, o.key) == ("app", "TOUCH_TOGGLE") for o in r.outputs)]
+            regions = [r for r in regions if r.type == "button" and any((o.type, o.key) == ("app", "TOUCH_TOGGLE") for o in r.outputs)]
         wheel = profile.wheel if self.device.wheel else {}
         # signal -> the outputs InputPlumber leaves to the daemon: all of an input with several, else those it cannot do
         specials: dict[str, list[Output]] = {}
@@ -94,14 +95,14 @@ class InputEffect:
         if wanted == self.current and self.healthy():
             return
         self.close()
-        chosen = [o for region in regions for o in region.outputs] + [o for v in wheel.values() for o in v] \
+        chosen = [o for region in regions if region.type == "button" for o in region.outputs] + [o for v in wheel.values() for o in v] \
             + [o for m in keys.values() for v in m.values() for o in v] + [o for c in converted.values() for v in c.outputs.values() for o in v]
         needed = devices_needed(chosen + [o for many in specials.values() for o in many])
         if wheel:
             needed.add("mouse")   # whatever else the grabbed mouse sends goes out here
         if keys:
             needed.add("keyboard")   # likewise the other keys of a grabbed keyboard
-        if analogs:
+        if analogs or any(region.type != "button" for region in regions):
             needed.add("gamepad")
         # every source is looked up before a virtual device is made: a failure then changes nothing in /dev/input, whose
         # changes would make the daemon try again at once, over and over
@@ -193,8 +194,9 @@ class InputEffect:
         self.virtual.ensure(set())
         self.current = None
         self.on_touch([], False)
+        self.on_values({})
 
-    def _grab_touch(self, source, regions: list[Region], grab: bool = True) -> None:
+    def _grab_touch(self, source, regions: list, grab: bool = True) -> None:
         limits_x, limits_y = source.absinfo(ABS_MT_POSITION_X), source.absinfo(ABS_MT_POSITION_Y)
 
         def press(region: Region) -> None:
@@ -205,7 +207,13 @@ class InputEffect:
         def release(region: Region) -> None:
             self.emitter.send(region.outputs, False)
 
-        engine = TouchEngine(regions, press, release)
+        def analog_out(region, value) -> None:
+            try:
+                self.virtual.analog(analog.output_capability(region.stick if region.type == "stick" else region.trigger), value)
+            except OSError as error:      # the devices are being made anew
+                log.warning("touch %s failed: %s", region.id, error)
+
+        engine = TouchEngine(regions, press, release, analog_out)
         tracker = SlotTracker(engine, limits_x.max, limits_y.max, self.device.touchscreen.rotation)
         dropped = [False]
 
@@ -220,6 +228,7 @@ class InputEffect:
                     else:
                         tracker.sync()
                     self.on_touch(engine.pressed, engine.touching)
+                    self.on_values(dict(engine.values))
             elif event.type == outputs.EV_ABS and not dropped[0]:
                 action = {ABS_MT_SLOT: tracker.set_slot, ABS_MT_TRACKING_ID: tracker.tracking,
                           ABS_MT_POSITION_X: tracker.x, ABS_MT_POSITION_Y: tracker.y}.get(event.code)

@@ -41,6 +41,7 @@ buttons:
 touchscreen:
   name: "GXTP6933:00 27C6:0133"
   rotation: 0
+  display: eDP-1                # the overlay is not drawn while another screen (an external monitor) shows the game
 wheel:
   source_device: InputPlumber Mouse
   up_value: -1                  # turning up sends REL_WHEEL -1

@@ -41,6 +41,7 @@ class Button(Strict):
 class Touchscreen(Strict):
     name: str
     rotation: int = Field(default=0)  # 0, 90, 180 or 270: how far the touch axes are turned against the picture
+    display: str | None = None        # the DRM connector of its panel (eDP-1): the overlay is only drawn while that one is lit
 
 
 class Wheel(Strict):

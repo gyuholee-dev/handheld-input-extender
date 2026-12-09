@@ -22,6 +22,9 @@ class Box:
     h: float
     label: str
     glow: int        # 0 = not pressed .. FADE_STEPS = pressed
+    kind: str = "button"                       # button, stick or slider
+    value: tuple[float, float] | float | None = None     # a stick (x, y) or a slider 0..1 while a finger is on it
+    horizontal: bool = False                   # a slider along its width
 
 
 class OverlayModel:
@@ -57,7 +60,9 @@ class OverlayModel:
         return max(1, int((1 - (now - since) / FADE_SECONDS) * FADE_STEPS))
 
     def boxes(self, now: float) -> list[Box]:
-        return [Box(r["id"], r["x"], r["y"], r["w"], r["h"], r.get("label") or "", self._glow(r["id"], now))
+        values = self.state.get("values", {})
+        return [Box(r["id"], r["x"], r["y"], r["w"], r["h"], r.get("label") or "", self._glow(r["id"], now), r.get("kind", "button"),
+                    tuple(values[r["id"]]) if isinstance(values.get(r["id"]), list) else values.get(r["id"]), bool(r.get("horizontal")))
                 for r in self.state.get("regions", []) if self._shown(r["id"], now)]
 
     def next_change(self, now: float) -> float | None:

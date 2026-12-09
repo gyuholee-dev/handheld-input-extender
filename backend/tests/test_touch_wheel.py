@@ -6,7 +6,7 @@ import pytest
 
 from app import config, outputs
 from app.devicedef import find_device
-from app.schemas import Output, Profile, Region, Settings, passthrough
+from app.schemas import Output, Profile, Region, Settings, SliderRegion, StickRegion, passthrough
 from app.services.emitter import Emitter
 from app.services.haptics import motors
 from app.services.inputplumber import PadEvents
@@ -47,6 +47,9 @@ class Sink:
 
     def relative(self, code, value):
         self.log.append(("mouse", "rel", code, value))
+
+    def analog(self, capability, value):
+        self.log.append(("gamepad", "analog", capability, value))
 
     def sync(self, device):
         pass
@@ -417,3 +420,73 @@ def test_a_missing_source_makes_no_virtual_device():
     with pytest.raises(OSError):
         effect.apply(Profile(id="p", name="p", regions=[region("a", 0, output=Output(type="keyboard", key="KeyA"))]), Settings())
     assert not made
+
+
+def circle(name="s", sensitivity=1.0, **kw):
+    return StickRegion(id=name, type="stick", x=0.1, y=0.1, w=0.2, h=0.4, stick="LeftStick", sensitivity=sensitivity, **kw)
+
+
+def near(*values):
+    return [pytest.approx(value) for value in values]
+
+
+def test_a_stick_follows_the_finger_that_came_down_on_it_and_goes_back_to_the_middle():
+    sent = []
+    engine = TouchEngine([circle()], lambda r: None, lambda r: None, lambda r, value: sent.append(value))
+    engine.down(0, 0.1, 0.1)                 # the corner of its rectangle is outside the circle
+    assert not sent and engine.fingers == {0: None}
+    engine.up(0)
+    engine.down(1, 0.2, 0.3)                 # the middle
+    engine.down(2, 0.25, 0.3)                # a second finger on it: nothing
+    assert sent == near((0.0, 0.0)) and engine.pressed == ["s"]
+    engine.move(1, 0.9, 0.3)                 # far outside: stops at the rim, in the same direction
+    engine.move(2, 0.1, 0.3)                 # the other finger moves: nothing
+    assert len(sent) == 2 and sent[-1] == pytest.approx((1.0, 0.0))
+    engine.move(1, 0.2, -0.5)                # up is negative
+    assert sent[-1] == pytest.approx((0.0, -1.0))
+    engine.up(2)
+    assert engine.pressed == ["s"]
+    engine.up(1)
+    assert sent[-1] == (0.0, 0.0) and not engine.pressed and not engine.values
+    engine.down(2, 0.11, 0.3)                # now the other finger may take it
+    assert sent[-1] == pytest.approx((-0.9, 0.0))
+
+
+def test_sensitivity_scales_a_stick_and_stops_at_the_rim():
+    sent = []
+    engine = TouchEngine([circle(sensitivity=2.0)], lambda r: None, lambda r: None, lambda r, value: sent.append(value))
+    engine.down(0, 0.225, 0.3)               # a quarter of the radius to the right
+    assert sent[-1] == pytest.approx((0.5, 0.0))
+    engine.move(0, 0.28, 0.3)                # more than half: the rim
+    assert sent[-1] == pytest.approx((1.0, 0.0))
+
+
+def test_a_slider_is_where_the_finger_is_along_its_length():
+    sent = []
+    vertical = SliderRegion(id="v", type="slider", x=0.5, y=0.2, w=0.1, h=0.5, trigger="RightTrigger")
+    flat = SliderRegion(id="f", type="slider", x=0.1, y=0.8, w=0.4, h=0.1, trigger="LeftTrigger", orientation="horizontal")
+    engine = TouchEngine([vertical, flat], lambda r: None, lambda r: None, lambda r, value: sent.append((r.id, value)))
+    engine.down(0, 0.55, 0.699)              # the bottom
+    engine.move(0, 0.55, 0.45)               # the middle
+    engine.move(0, 0.9, 0.0)                 # past the top, to the side: full
+    engine.down(1, 0.3, 0.85)
+    engine.up(0)
+    engine.up(1)
+    assert [i for i, _ in sent] == ["v", "v", "v", "f", "v", "f"]
+    assert [v for _, v in sent] == pytest.approx([0.0, 0.5, 1.0, 0.5, 0.0, 0.0], abs=0.01)
+
+
+def test_the_screen_sends_sticks_and_sliders_to_the_game_pad_and_lets_go_when_the_profile_changes():
+    FakeGrabber.made = []
+    sink = Sink()
+    effect = InputEffect(DEVICE, lambda pressed, touching: None, sink, FakeGrabber, lambda name, needs=None: FakeSource(name),
+                         SimpleNamespace(click=lambda strength, side: None))
+    values = []
+    effect.on_values = values.append
+    effect.apply(Profile(id="p", name="p", regions=[circle()]), Settings())
+    assert "gamepad" in sink.devices
+    handle = FakeGrabber.made[-1].handle
+    touch(handle, 0.2, 0.3)
+    assert values[-1] == {"s": (0.0, 0.0)}
+    effect.apply(passthrough(), Settings())
+    assert values[-1] == {} and not sink.devices

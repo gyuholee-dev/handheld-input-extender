@@ -20,10 +20,10 @@ from app.services import session
 from app.services.controller import Controller, Effect
 from app.services.inputplumber import InputPlumber, holders, taken_over, uses_profile
 from app.services.inputs import InputEffect
-from app.services.overlay_feed import RETRY_SECONDS, Feed, OverlayEffect
+from app.services.overlay_feed import RETRY_SECONDS, Feed, OverlayEffect, display_lit
 from app.services.runner import Runner
 from app.services.store import Store, StoreError
-from app.services.watch import ExitWatcher, FileWatcher, MountWatcher, watch_inputplumber
+from app.services.watch import DisplayWatcher, ExitWatcher, FileWatcher, MountWatcher, watch_inputplumber
 from app.web import WebGate
 
 log = logging.getLogger(__name__)
@@ -103,6 +103,13 @@ class Watchers:
             runner.trigger()
             runner.later(RETRY_SECONDS + 0.1)
 
+        def display_changed() -> None:
+            """The kernel tells about the monitor before the game moves to it, or away from it: look again after that too."""
+            runner.trigger()
+            runner.later(1.0)
+            runner.later(3.0)
+
+        self.displays = DisplayWatcher(display_changed)
         self.overlay = ExitWatcher(overlay_ended)
         loop = asyncio.get_running_loop()
         for effect in effects:
@@ -117,6 +124,7 @@ class Watchers:
         self.mounts.close()
         self.session.close()
         self.overlay.close()
+        self.displays.close()
         self.files.close()
         self.bus.disconnect()
 
@@ -143,8 +151,10 @@ def build_effects(device: Device, paths: config.Paths, feed: Feed) -> list[Effec
     if is_fake():
         return [FakeEffect()]
     # the buttons first: the wheel grab takes InputPlumber's mouse, which a new profile does not replace
-    overlay = OverlayEffect(feed)
-    return [RemapEffect(InputPlumber(device, paths.runtime)), InputEffect(device, on_touch=overlay.touch), overlay]
+    overlay = OverlayEffect(feed, lit=lambda: display_lit(device.touchscreen.display if device.touchscreen else None))
+    inputs = InputEffect(device, on_touch=overlay.touch)
+    inputs.on_values = overlay.values
+    return [RemapEffect(InputPlumber(device, paths.runtime)), inputs, overlay]
 
 
 def write_token(paths: config.Paths) -> str:

@@ -34,11 +34,20 @@ def draw_box(box: Box, width: int, height: int, color: str, opacity: float, labe
     draw = ImageDraw.Draw(image)
     radius = min(RADIUS, width // 2, height // 2)
     rectangle = (0, 0, width - 1, height - 1)
-    draw.rounded_rectangle(rectangle, radius, fill=(red, green, blue, round(255 * fill)),
-                           outline=(red, green, blue, round(255 * min(1.0, fill + 0.3))), width=2)
+    shape = draw.ellipse if box.kind == "stick" else lambda xy, **kw: draw.rounded_rectangle(xy, radius, **kw)
+    shape(rectangle, fill=(red, green, blue, round(255 * fill)), outline=(red, green, blue, round(255 * min(1.0, fill + 0.3))), width=2)
+    light = tuple(round(c + (255 - c) * 0.7) for c in (red, green, blue))
+    if box.kind == "stick" and isinstance(box.value, tuple):     # the knob is where the finger is
+        size = min(width, height) * 0.18
+        cx, cy = width / 2 + box.value[0] * (width / 2 - size), height / 2 + box.value[1] * (height / 2 - size)
+        draw.ellipse((cx - size, cy - size, cx + size, cy + size), fill=(*light, 235))
+    elif box.kind == "slider" and isinstance(box.value, float):      # filled up to the value
+        if box.horizontal:
+            draw.rectangle((2, 2, 2 + (width - 5) * box.value, height - 3), fill=(*light, 150))
+        else:
+            draw.rectangle((2, 2 + (height - 5) * (1 - box.value), width - 3, height - 3), fill=(*light, 150))
     if box.glow:
-        light = tuple(round(c + (255 - c) * 0.7) for c in (red, green, blue))
-        draw.rounded_rectangle(rectangle, radius, outline=(*light, round(255 * glow)), width=3 + box.glow)
+        shape(rectangle, outline=(*light, round(255 * glow)), width=3 + box.glow)
     if labels and box.label:
         size = max(14, min(40, height // 4))
         face = font(size)
