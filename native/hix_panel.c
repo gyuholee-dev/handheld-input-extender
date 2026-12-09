@@ -7,7 +7,9 @@
 //                                               gamescope away from them) and commits a picture. Commands on stdin, one per line:
 //                                                 fill RRGGBB     fill the screen with a colour
 //                                                 raw <path>      show a file of XRGB8888 pixels, as large as the screen
+//                                                 bars            colour bars with a white stripe that keeps moving
 //                                                 quit
+//                                               It also stops, and gives everything back, when a monitor is plugged in or out.
 //                                               It answers on stdout ("ready ..." / "ok" / "error ..."), and gives everything
 //                                               back when it quits, when gamescope is gone, or on SIGTERM/SIGINT.
 #define _GNU_SOURCE
@@ -15,6 +17,7 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
+#include <time.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -24,6 +27,8 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 #include <dirent.h>
+#include <sys/socket.h>
+#include <linux/netlink.h>
 #include <xf86drm.h>
 #include <xf86drmMode.h>
 #include <drm_fourcc.h>
@@ -128,14 +133,23 @@ static int take_master(pid_t pid) {
     return found;
 }
 
-struct panel {
-    int fd;
-    uint32_t connector, crtc, crtc_index, plane, fb, handle, mode_blob;
-    drmModeModeInfo mode;
-    uint32_t pitch;
+// two buffers: one is on the screen while the next picture is drawn into the other, then a page flip swaps them
+struct buffer {
+    uint32_t handle, fb, pitch;
     uint64_t size;
     uint8_t *map;
-    int lit;
+    int stripe;   // where the white stripe was drawn into this buffer, -1 when there is none
+    int stale;    // the buffer does not hold the colour bars yet
+};
+
+struct panel {
+    int fd;
+    uint32_t connector, crtc, crtc_index, plane, mode_blob, fb_prop;
+    drmModeModeInfo mode;
+    struct buffer buf[2];
+    int front;
+    int lit, animate;
+    struct timespec started;
 };
 
 // an idle crtc that the connector can use, and a primary plane that nothing uses and that fits the crtc
@@ -189,18 +203,21 @@ static int write_reserved(const struct panel *p) {
     return rename(tmp, reserved_path());
 }
 
-static int make_buffer(struct panel *p) {
+static int make_buffer(struct panel *p, struct buffer *b) {
     struct drm_mode_create_dumb create = {.width = p->mode.hdisplay, .height = p->mode.vdisplay, .bpp = 32};
     if (drmIoctl(p->fd, DRM_IOCTL_MODE_CREATE_DUMB, &create)) return -1;
-    p->handle = create.handle;
-    p->pitch = create.pitch;
-    p->size = create.size;
+    b->handle = create.handle;
+    b->pitch = create.pitch;
+    b->size = create.size;
     uint32_t handles[4] = {create.handle}, pitches[4] = {create.pitch}, offsets[4] = {0};
-    if (drmModeAddFB2(p->fd, p->mode.hdisplay, p->mode.vdisplay, DRM_FORMAT_XRGB8888, handles, pitches, offsets, &p->fb, 0)) return -1;
+    if (drmModeAddFB2(p->fd, p->mode.hdisplay, p->mode.vdisplay, DRM_FORMAT_XRGB8888, handles, pitches, offsets, &b->fb, 0)) return -1;
     struct drm_mode_map_dumb map = {.handle = create.handle};
     if (drmIoctl(p->fd, DRM_IOCTL_MODE_MAP_DUMB, &map)) return -1;
-    p->map = mmap(NULL, create.size, PROT_READ | PROT_WRITE, MAP_SHARED, p->fd, map.offset);
-    return p->map == MAP_FAILED ? -1 : 0;
+    b->map = mmap(NULL, create.size, PROT_READ | PROT_WRITE, MAP_SHARED, p->fd, map.offset);
+    if (b->map == MAP_FAILED) { b->map = NULL; return -1; }
+    b->stripe = -1;
+    b->stale = 1;
+    return 0;
 }
 
 static int commit(struct panel *p, int on) {
@@ -212,7 +229,7 @@ static int commit(struct panel *p, int on) {
         ADD(p->connector, DRM_MODE_OBJECT_CONNECTOR, "CRTC_ID", p->crtc);
         ADD(p->crtc, DRM_MODE_OBJECT_CRTC, "MODE_ID", p->mode_blob);
         ADD(p->crtc, DRM_MODE_OBJECT_CRTC, "ACTIVE", 1);
-        ADD(p->plane, DRM_MODE_OBJECT_PLANE, "FB_ID", p->fb);
+        ADD(p->plane, DRM_MODE_OBJECT_PLANE, "FB_ID", p->buf[p->front].fb);
         ADD(p->plane, DRM_MODE_OBJECT_PLANE, "CRTC_ID", p->crtc);
         ADD(p->plane, DRM_MODE_OBJECT_PLANE, "SRC_X", 0);
         ADD(p->plane, DRM_MODE_OBJECT_PLANE, "SRC_Y", 0);
@@ -235,35 +252,122 @@ static int commit(struct panel *p, int on) {
     return result;
 }
 
-static void fill(struct panel *p, uint32_t pixel) {
+// shows the other buffer: no modeset, and no event is asked for (the event would land in gamescope's queue, the fd is shared).
+// Without the non-block flag the commit returns when the flip is done, which is also what paces the animation.
+static int flip(struct panel *p) {
+    int back = 1 - p->front;
+    if (!p->fb_prop) p->fb_prop = property_id(p->fd, p->plane, DRM_MODE_OBJECT_PLANE, "FB_ID");
+    drmModeAtomicReq *req = drmModeAtomicAlloc();
+    drmModeAtomicAddProperty(req, p->plane, p->fb_prop, p->buf[back].fb);
+    int result = drmModeAtomicCommit(p->fd, req, 0, NULL);
+    drmModeAtomicFree(req);
+    if (result == 0) p->front = back;
+    return result;
+}
+
+static uint32_t bar_colour(const struct panel *p, uint32_t x) {
+    static const uint32_t colours[8] = {0xc0c0c0, 0xc0c000, 0x00c0c0, 0x00c000, 0xc000c0, 0xc00000, 0x0000c0, 0x101010};
+    return colours[x * 8 / p->mode.hdisplay];
+}
+
+#define STRIPE_WIDTH 48
+#define STRIPE_SPEED 600 /* pixels per second, whatever the refresh rate is */
+
+// columns [from, to) of the colour bars, with the white stripe where it is (stripe < 0: none)
+static void draw_cols(const struct panel *p, struct buffer *b, int from, int to, int stripe) {
     for (uint32_t y = 0; y < p->mode.vdisplay; y++) {
-        uint32_t *row = (uint32_t *)(p->map + (uint64_t)y * p->pitch);
+        uint32_t *row = (uint32_t *)(b->map + (uint64_t)y * b->pitch);
+        for (int x = from; x < to; x++) row[x] = (stripe >= 0 && x >= stripe && x < stripe + STRIPE_WIDTH) ? 0xffffff : bar_colour(p, x);
+    }
+}
+
+// the next frame of the animation goes into the back buffer, then it is shown
+static int animate_frame(struct panel *p) {
+    struct buffer *b = &p->buf[1 - p->front];
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    long ms = (now.tv_sec - p->started.tv_sec) * 1000 + (now.tv_nsec - p->started.tv_nsec) / 1000000;
+    int stripe = (int)((ms * STRIPE_SPEED / 1000) % (p->mode.hdisplay - STRIPE_WIDTH));
+    if (b->stale) { draw_cols(p, b, 0, p->mode.hdisplay, -1); b->stale = 0; }
+    else if (b->stripe >= 0) draw_cols(p, b, b->stripe, b->stripe + STRIPE_WIDTH, -1);   // the old place goes back to the bars
+    draw_cols(p, b, stripe, stripe + STRIPE_WIDTH, stripe);
+    b->stripe = stripe;
+    return flip(p);
+}
+
+static void start_bars(struct panel *p) {
+    clock_gettime(CLOCK_MONOTONIC, &p->started);
+    p->animate = 1;
+}
+
+static void paint(const struct panel *p, struct buffer *b, uint32_t pixel) {
+    for (uint32_t y = 0; y < p->mode.vdisplay; y++) {
+        uint32_t *row = (uint32_t *)(b->map + (uint64_t)y * b->pitch);
         for (uint32_t x = 0; x < p->mode.hdisplay; x++) row[x] = pixel;
     }
+    b->stale = 1;
+}
+
+static int fill(struct panel *p, uint32_t pixel) {
+    p->animate = 0;
+    paint(p, &p->buf[1 - p->front], pixel);
+    p->buf[p->front].stale = 1;
+    return flip(p);
 }
 
 static int show_raw(struct panel *p, const char *path) {
     FILE *file = fopen(path, "rb");
     if (!file) return -1;
+    struct buffer *b = &p->buf[1 - p->front];
     size_t row = (size_t)p->mode.hdisplay * 4;
+    p->animate = 0;
     for (uint32_t y = 0; y < p->mode.vdisplay; y++)
-        if (fread(p->map + (uint64_t)y * p->pitch, 1, row, file) != row) { fclose(file); return -1; }
+        if (fread(b->map + (uint64_t)y * b->pitch, 1, row, file) != row) { fclose(file); return -1; }
     fclose(file);
-    return 0;
+    b->stale = 1;
+    p->buf[p->front].stale = 1;
+    return flip(p);
 }
 
 // gives everything back: the panel off, the picture and the reserved file gone
 static void release(struct panel *p) {
     if (p->lit) commit(p, 0);
     if (p->mode_blob) drmModeDestroyPropertyBlob(p->fd, p->mode_blob);
-    if (p->map && p->map != MAP_FAILED) munmap(p->map, p->size);
-    if (p->fb) drmModeRmFB(p->fd, p->fb);
-    if (p->handle) {
-        struct drm_mode_destroy_dumb destroy = {.handle = p->handle};
-        drmIoctl(p->fd, DRM_IOCTL_MODE_DESTROY_DUMB, &destroy);
+    for (int i = 0; i < 2; i++) {
+        struct buffer *b = &p->buf[i];
+        if (b->map) munmap(b->map, b->size);
+        if (b->fb) drmModeRmFB(p->fd, b->fb);
+        if (b->handle) {
+            struct drm_mode_destroy_dumb destroy = {.handle = b->handle};
+            drmIoctl(p->fd, DRM_IOCTL_MODE_DESTROY_DUMB, &destroy);
+        }
     }
     unlink(reserved_path());
     close(p->fd);
+}
+
+// a monitor plugged in or out: the kernel says so with a hotplug event of the drm subsystem
+static int open_hotplug(void) {
+    int sock = socket(AF_NETLINK, SOCK_DGRAM | SOCK_CLOEXEC | SOCK_NONBLOCK, NETLINK_KOBJECT_UEVENT);
+    struct sockaddr_nl address = {.nl_family = AF_NETLINK, .nl_groups = 1};
+    if (sock >= 0 && bind(sock, (struct sockaddr *)&address, sizeof address)) { close(sock); return -1; }
+    return sock;
+}
+
+static int hotplug_happened(int sock) {
+    char text[2048];
+    int seen = 0;
+    ssize_t n;
+    while (sock >= 0 && (n = recv(sock, text, sizeof text - 1, 0)) > 0) {
+        text[n] = 0;
+        int drm = 0, hotplug = 0;
+        for (char *part = text; part < text + n; part += strlen(part) + 1) {
+            if (strcmp(part, "SUBSYSTEM=drm") == 0) drm = 1;
+            if (strcmp(part, "HOTPLUG=1") == 0) hotplug = 1;
+        }
+        if (drm && hotplug) seen = 1;
+    }
+    return seen;
 }
 
 static int run(pid_t pid, const char *connector) {
@@ -278,20 +382,24 @@ static int run(pid_t pid, const char *connector) {
     if (choose(&p, connector) || write_reserved(&p)) { printf("error cannot choose the panel objects\n"); release(&p); return 1; }
     // gamescope has to see the file before this commit: the library reads it at its next write; one frame later is soon enough
     usleep(100 * 1000);
-    if (make_buffer(&p) || (fill(&p, 0x00202020), commit(&p, 1))) {
+    if (make_buffer(&p, &p.buf[0]) || make_buffer(&p, &p.buf[1]) || (paint(&p, &p.buf[0], 0x00202020), 0) || commit(&p, 1)) {
         printf("error commit: %s\n", strerror(errno));
         release(&p);
         return 1;
     }
     p.lit = 1;
+    int hotplug = open_hotplug();
+    hotplug_happened(hotplug); // what came before is not news
     printf("ready %ux%u connector=%u crtc=%u plane=%u\n", p.mode.hdisplay, p.mode.vdisplay, p.connector, p.crtc, p.plane);
     fflush(stdout);
     char line[512];
     size_t used = 0;
     while (!stop) {
-        struct pollfd fds[2] = {{.fd = 0, .events = POLLIN}, {.fd = pidfd, .events = POLLIN}};
-        if (poll(fds, 2, 1000) < 0 && errno != EINTR) break;
+        struct pollfd fds[3] = {{.fd = 0, .events = POLLIN}, {.fd = pidfd, .events = POLLIN}, {.fd = hotplug, .events = POLLIN}};
+        if (poll(fds, 3, p.animate ? 0 : 1000) < 0 && errno != EINTR) break;
         if (fds[1].revents) break; // gamescope is gone
+        if (fds[2].revents && hotplug_happened(hotplug)) { puts("hotplug"); fflush(stdout); break; } // the panel is given back
+        if (p.animate && animate_frame(&p)) { p.animate = 0; puts("error flip"); fflush(stdout); }
         if (!(fds[0].revents & (POLLIN | POLLHUP))) continue;
         ssize_t n = read(0, line + used, sizeof line - used - 1);
         if (n <= 0) break;
@@ -301,7 +409,8 @@ static int run(pid_t pid, const char *connector) {
             *end = 0;
             unsigned int colour;
             if (strcmp(line, "quit") == 0) { stop = 1; }
-            else if (sscanf(line, "fill %x", &colour) == 1) { fill(&p, colour); puts("ok"); }
+            else if (sscanf(line, "fill %x", &colour) == 1) puts(fill(&p, colour) ? "error fill" : "ok");
+            else if (strcmp(line, "bars") == 0) { start_bars(&p); puts("ok"); }
             else if (strncmp(line, "raw ", 4) == 0) puts(show_raw(&p, line + 4) ? "error raw" : "ok");
             else puts("error unknown command");
             fflush(stdout);
