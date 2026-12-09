@@ -26,6 +26,7 @@ sync_sources() {
     rsync -az --delete --exclude .venv --exclude __pycache__ --exclude .pytest_cache \
         "$root/backend" "$root/devices" "$root/scripts" "$root/native" "$host:$remote/"
     rsync -az --delete "$root/frontend/dist/" "$host:$remote/web/"
+    on_device "make -s -C '$remote/native'"      # hix-panel and the guard library: the sync removed what was built
 }
 
 setup() {

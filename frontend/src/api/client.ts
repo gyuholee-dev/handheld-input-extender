@@ -10,6 +10,7 @@ export interface Api {
   deleteProfile(id: string): Promise<void>;
   settings(): Promise<Settings>;
   setDefaultProfile(id: string): Promise<Settings>;
+  setTouchPanel(enabled: boolean): Promise<Settings>;
   /** `changed(true)` when something changed in the daemon, `changed(false)` when it cannot be reached. Returns the unsubscribe. */
   subscribe(changed: (connected: boolean) => void): () => void;
 }

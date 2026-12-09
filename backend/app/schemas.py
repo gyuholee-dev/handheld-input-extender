@@ -293,8 +293,13 @@ class HapticsSettings(Strict):
     strength: Literal["low", "mid", "high"] = "mid"
 
 
+class TouchPanelSettings(Strict):
+    enabled: bool = False      # the built-in screen as a touch controller while an external monitor shows the game
+
+
 class Settings(Strict):
     default_profile: str = PASSTHROUGH_ID
     overlay: OverlaySettings = Field(default_factory=OverlaySettings)
     haptics: HapticsSettings = Field(default_factory=HapticsSettings)
+    touch_panel: TouchPanelSettings = Field(default_factory=TouchPanelSettings)
     game_profiles: dict[str, str] = Field(default_factory=dict)  # Steam app id -> profile id
