@@ -163,6 +163,7 @@ def build_effects(device: Device, paths: config.Paths, feed: Feed) -> list[Effec
     overlay = OverlayEffect(feed, lit=lambda: display_lit(device.touchscreen.display if device.touchscreen else None) and panel.status() != "on")
     inputs = InputEffect(device, on_touch=overlay.touch)
     inputs.on_values = overlay.values
+    inputs.panel_possible = lambda: panel.candidate() is not None
     return [RemapEffect(InputPlumber(device, paths.runtime)), inputs, overlay, panel]
 
 

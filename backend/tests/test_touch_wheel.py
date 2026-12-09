@@ -490,3 +490,23 @@ def test_the_screen_sends_sticks_and_sliders_to_the_game_pad_and_lets_go_when_th
     assert values[-1] == {"s": (0.0, 0.0)}
     effect.apply(passthrough(), Settings())
     assert values[-1] == {} and not sink.devices
+
+
+def test_the_touchscreen_is_grabbed_without_regions_while_the_built_in_panel_is_the_app_s():
+    possible = [False]
+    sink = Sink()
+    FakeGrabber.made = []
+    effect = InputEffect(DEVICE, lambda pressed, touching: None, sink, FakeGrabber, lambda name, needs=None: FakeSource(name))
+    effect.panel_possible = lambda: possible[0]
+    on, off = Settings(touch_panel={"enabled": True}), Settings()
+    effect.apply(passthrough(), on)
+    assert FakeGrabber.made == [] and effect.healthy()                  # no monitor with the game: the touchscreen is Steam's
+    possible[0] = True                                                  # a monitor shows the game
+    assert not effect.healthy()
+    effect.apply(passthrough(), on)
+    assert len(FakeGrabber.made) == 1 and FakeGrabber.made[0].grabbed and effect.healthy()
+    effect.apply(passthrough(), off)                                    # the switch is turned off
+    assert FakeGrabber.made[0].closed and effect.healthy()
+    possible[0] = False
+    effect.apply(passthrough(), on)
+    assert effect.healthy() and len(FakeGrabber.made) == 1 and FakeGrabber.made[0].closed
