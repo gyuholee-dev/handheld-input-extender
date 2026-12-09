@@ -7,13 +7,14 @@ import json
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict
 
 from app import __version__, config, outputs
 from app.info import device_info
 from app.schemas import Profile, ProfileBody, Settings
 from app.services.controller import Controller
+from app.services.picture import game_picture
 from app.web import lan_address
 
 
@@ -134,3 +135,12 @@ def overlay_stream(request: Request) -> StreamingResponse:
 def state_stream(request: Request) -> StreamingResponse:
     """The state (as /state answers it) now and after every change."""
     return server_sent(request.app.state.states, lambda state: state.get("state"))
+
+
+@router.get("/panel/picture")
+def panel_picture(request: Request) -> FileResponse:
+    """The picture of the game that is on the screen, for the page of the built-in panel."""
+    picture = game_picture(request.app.state.home(), request.app.state.feed.state.get("game"))
+    if picture is None:
+        raise HTTPException(404, "no picture of this game")
+    return FileResponse(picture, headers={"Cache-Control": "no-cache"})

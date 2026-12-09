@@ -1,0 +1,77 @@
+// the page of the built-in panel (#panel): the picture of the game and the touch regions, shown full screen
+
+.panel-screen {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #202020;
+  user-select: none;
+  cursor: none;
+
+  &__picture {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: brightness(0.45);       // darkened so that the regions can be read
+  }
+}
+
+.panel-region {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: rgb(var(--rgb) / var(--fill));
+  border: 2px solid rgb(var(--rgb) / var(--edge));
+  color: rgb(255 255 255 / 0.92);
+  transition: background-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+
+  &--stick {
+    border-radius: 50%;
+  }
+
+  &.is-pressed {
+    background: rgb(var(--rgb) / var(--fill-on));
+    box-shadow: 0 0 0 4px rgb(var(--light) / 1) inset, 0 0 18px 2px rgb(var(--light) / 0.75);
+  }
+
+  &.is-hidden {
+    opacity: 0;
+  }
+
+  &__label {
+    position: relative;
+    max-width: calc(100% - 12px);
+    overflow: hidden;
+    text-overflow: clip;
+    white-space: nowrap;
+    -webkit-text-stroke: 2px rgb(0 0 0 / 0.6);
+    paint-order: stroke fill;
+  }
+
+  &__fill {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    bottom: 2px;
+    background: rgb(var(--light) / 0.6);
+
+    &[data-horizontal] {
+      top: 2px;
+      right: auto;
+    }
+  }
+
+  &__knob {
+    position: absolute;
+    width: 18%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: rgb(var(--light) / 0.92);
+  }
+}

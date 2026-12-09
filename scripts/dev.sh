@@ -20,12 +20,23 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 
 on_device() { ssh -o BatchMode=yes "$host" "$@"; }
 
+desktop_app() {      # the installed Electron with this app's electron/ as its app.asar: it draws the page of the built-in panel
+    staging=$(mktemp -d)
+    mkdir "$staging/app" && cp -R "$root/electron" "$root/package.json" "$staging/app/"
+    "$root/node_modules/.bin/asar" pack "$staging/app" "$staging/app.asar"
+    scp -q "$staging/app.asar" "$host:$remote/app.asar.new"
+    rm -rf "$staging"
+    on_device "test -d '$remote/desktop' || cp -R /opt/handheld-input-extender/desktop '$remote/desktop'
+        mv '$remote/app.asar.new' '$remote/desktop/resources/app.asar' && chmod -R a+rX '$remote/desktop'"
+}
+
 sync_sources() {
     (cd "$root" && yarn -s build:frontend >/dev/null)      # the screens the daemon serves for web access
     on_device "test -d '$remote' || sudo install -d -m 755 -o \$(id -un) -g \$(id -gn) '$remote'"
     rsync -az --delete --exclude .venv --exclude __pycache__ --exclude .pytest_cache \
         "$root/backend" "$root/devices" "$root/scripts" "$root/native" "$host:$remote/"
     rsync -az --delete "$root/frontend/dist/" "$host:$remote/web/"
+    desktop_app
     on_device "make -s -C '$remote/native'"      # hix-panel and the guard library: the sync removed what was built
 }
 

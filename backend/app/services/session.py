@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import pwd
 from pathlib import Path
 
 PROC = Path("/proc")
@@ -40,3 +41,8 @@ def desktop_uid() -> int:
         return int(os.environ["HIX_USER_ID"])
     uid = game_mode_uid()
     return uid if uid is not None else 1000
+
+
+def desktop_home() -> Path:
+    """The home folder of that user: where Steam keeps its library cache."""
+    return Path(pwd.getpwuid(desktop_uid()).pw_dir)

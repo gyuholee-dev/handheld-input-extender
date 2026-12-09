@@ -23,12 +23,13 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
        "connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
 PROFILE = r"[a-z0-9-]{1,40}"
 ALLOWED = (
-    ("GET", re.compile(r"/api/(info|profiles|settings|events)")),
+    ("GET", re.compile(r"/api/(info|profiles|settings|events|overlay/stream|panel/picture)")),
     ("POST", re.compile(r"/api/profiles")),
     ("PUT", re.compile(rf"/api/profiles/{PROFILE}")),
     ("DELETE", re.compile(rf"/api/profiles/{PROFILE}")),
     ("PATCH", re.compile(r"/api/settings")),
 )
+STREAMS = ("/api/events", "/api/overlay/stream")
 MAX_STREAMS = 8          # open pages that follow changes; each one holds a thread
 MAX_BODY = 256 * 1024
 
@@ -98,7 +99,7 @@ class WebGate:
             if not any(method == allowed and pattern.fullmatch(path) for allowed, pattern in ALLOWED):
                 return await refuse(403, "not available through web access")
             flagged = {**scope, "hix_web": True}
-            if path != "/api/events":
+            if path not in STREAMS:
                 return await self.app(flagged, receive, with_policy)
             if self.streams >= MAX_STREAMS:
                 return await refuse(503, "too many open pages")
