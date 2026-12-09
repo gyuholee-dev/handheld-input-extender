@@ -7,7 +7,7 @@ import { PASSTHROUGH_ID, type Info, type Profile, type ProfileBody, type Setting
 import { bodyOf, emptyBody } from '@/lib/profiles';
 import { t } from '@/locales';
 
-export type Tab = 'buttons' | 'touch' | 'wheel' | 'overlay';
+export type Tab = 'buttons' | 'analog' | 'layers' | 'touch' | 'wheel' | 'overlay';
 
 interface AppState {
   api: Api | null;

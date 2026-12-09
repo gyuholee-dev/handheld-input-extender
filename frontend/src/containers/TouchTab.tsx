@@ -1,17 +1,37 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Drawing the touch regions on a picture of the screen.
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import type { ButtonRegion, Region } from '@/api/types';
+import type { ButtonRegion, Region, SliderRegion, Stick, StickRegion, Trigger } from '@/api/types';
+import { Slider } from '@/components/Slider';
 import { Icon } from '@/components/common/Icon';
 import { OutputButton } from '@/components/OutputButton';
-import { free, fromDrag, moved, resized, split, type Rect } from '@/lib/regions';
+import { circular, free, fromDrag, moved, resized, split, MIN_SIZE, type Rect } from '@/lib/regions';
 import { regionLabel } from '@/lib/profiles';
-import { t } from '@/locales';
+import { fill, t } from '@/locales';
 import { useAppStore } from '@/stores/appStore';
 import { confirm } from '@/stores/dialogStore';
 
 const GRIDS = [0, 8, 16, 32];
 const NEW_OUTPUT = { type: 'gamepad', key: 'A' } as const;
+type Kind = Region['type'];
+const KINDS: Kind[] = ['button', 'stick', 'slider'];
+const STICKS: Stick[] = ['LeftStick', 'RightStick'];
+const TRIGGERS: Trigger[] = ['LeftTrigger', 'RightTrigger'];
+
+/** A region of a kind in the place of another; what the kind needs is chosen from what the other regions do not use yet. */
+function make(kind: Kind, from: Pick<Region, 'id' | 'x' | 'y' | 'w' | 'h' | 'label'>, others: Region[]): Region {
+  const base: Pick<Region, 'id' | 'x' | 'y' | 'w' | 'h' | 'label'> = { id: from.id, x: from.x, y: from.y, w: from.w, h: from.h, label: from.label }; // nothing else of the other kind is taken along
+  if (kind === 'stick') {
+    Object.assign(base, circular(base));
+    const used = others.flatMap((r) => (r.type === 'stick' ? [r.stick] : []));
+    return { ...base, type: 'stick', stick: STICKS.find((s) => !used.includes(s)) ?? 'RightStick', sensitivity: 1 };
+  }
+  if (kind === 'slider') {
+    const used = others.flatMap((r) => (r.type === 'slider' ? [r.trigger] : []));
+    return { ...base, type: 'slider', trigger: TRIGGERS.find((s) => !used.includes(s)) ?? 'RightTrigger', orientation: base.w > base.h ? 'horizontal' : 'vertical', sensitivity: 1 };
+  }
+  return { ...base, type: 'button', outputs: [{ ...NEW_OUTPUT }] };
+}
 
 type Drag =
   | { mode: 'draw'; startX: number; startY: number }
@@ -33,6 +53,7 @@ export function TouchTab() {
   const [grid, setGrid] = useState(16);
   const [parts, setParts] = useState({ columns: 2, rows: 1 });
   const [full, setFull] = useState(false);
+  const [kind, setKind] = useState<Kind>('button');
   const [ghost, setGhost] = useState<Rect | null>(null);
   const drag = useRef<Drag | null>(null);
   const screen = useRef<HTMLDivElement>(null);
@@ -63,12 +84,14 @@ export function TouchTab() {
     if (!d) return;
     const { x, y } = point(e);
     if (d.mode === 'draw') {
-      const rect = fromDrag(d.startX, d.startY, x, y, grid);
-      setGhost(rect && free(rect, regions) ? rect : null);
+      const dragged = fromDrag(d.startX, d.startY, x, y, grid);
+      const rect = dragged && kind === 'stick' ? circular(dragged) : dragged;
+      setGhost(rect && rect.w >= MIN_SIZE && free(rect, regions) ? rect : null);
       return;
     }
     const dx = x - d.startX, dy = y - d.startY;
-    const next = d.mode === 'move' ? moved(d.from, dx, dy, grid) : resized(d.from, dx, dy, grid);
+    const resizedOrMoved = d.mode === 'move' ? moved(d.from, dx, dy, grid) : resized(d.from, dx, dy, grid);
+    const next = regions.find((r) => r.id === d.id)?.type === 'stick' && d.mode === 'resize' ? circular(resizedOrMoved) : resizedOrMoved;
     // a position that would overlap another region (or leave the screen) is not taken: the region stays where it last fitted
     if (!free(next, regions.filter((r) => r.id !== d.id)) || next.x + next.w > 1.000001 || next.y + next.h > 1.000001) return;
     edit((p) => { const r = p.regions.find((item) => item.id === d.id)!; Object.assign(r, { x: next.x, y: next.y, w: next.w, h: next.h }); });
@@ -77,7 +100,7 @@ export function TouchTab() {
   const up = () => {
     if (drag.current?.mode === 'draw' && ghost) {
       const id = newId(regions);
-      edit((p) => { p.regions.push({ id, ...ghost, type: 'button', outputs: [{ ...NEW_OUTPUT }], label: null }); });
+      edit((p) => { p.regions.push(make(kind, { id, ...ghost, label: null }, p.regions)); });
       setSelected(id);
     }
     drag.current = null;
@@ -124,6 +147,8 @@ export function TouchTab() {
           <Icon name={full ? 'fullscreen_exit' : 'fullscreen'} /><span>{full ? t.touch.exitFull : t.touch.full}</span>
         </button>
       </div>
+      <div className="touch__main">
+      <div className="touch__left">
       <div className="touch__stage">
         <div
           ref={screen} className={grid ? 'touch__screen touch__screen--grid' : 'touch__screen'}
@@ -132,7 +157,7 @@ export function TouchTab() {
         >
           {regions.map((region) => (
             <div
-              key={region.id} className={region.id === selected ? 'region region--on' : 'region'} style={percent(region)}
+              key={region.id} className={`${region.id === selected ? 'region region--on' : 'region'} region--${region.type}`} style={percent(region)}
               onPointerDown={(e) => down(e, 'move', region)}
             >
               <span className="region__label">{regionLabel(region, catalog)}</span>
@@ -142,16 +167,86 @@ export function TouchTab() {
           {ghost && <div className="region region--ghost" style={percent(ghost)} />}
         </div>
       </div>
-      <p className="sub touch__hint">{t.touch.hint} ({t.touch.count} {regions.length})</p>
+      <p className="sub touch__hint">{t.touch.hint}</p>
+      </div>
+      <div className="touch__side">
+      <div className="box card fgroup">
+        <div className="fgroup__head"><span className="fgroup__title">{t.touch.regions} ({regions.length})</span></div>
+        {regions.map((region) => (
+          <button key={region.id} className={region.id === selected ? 'touch__item on' : 'touch__item'} onClick={() => setSelected(region.id)}>
+            <span>{regionLabel(region, catalog) || region.id}</span><span className="sub">{t.touch.kinds[region.type]}</span>
+          </button>
+        ))}
+        <div className="touch__add">
+          {KINDS.map((item) => (
+            <button key={item} className={kind === item ? 'primary' : undefined} onClick={() => setKind(item)}>＋ {t.touch.kinds[item]}</button>
+          ))}
+        </div>
+        <p className="sub">{fill(t.touch.drawHint, { kind: t.touch.kinds[kind] })}</p>
+      </div>
       <div className="box card fgroup touch__panel">
         {current ? (
           <>
+            <div className="fld">
+              <span className="fld__label">{t.touch.kind}</span>
+              <div className="tabs">
+                {KINDS.map((item) => (
+                  <button
+                    key={item} className={current.type === item ? 'on' : undefined}
+                    onClick={() => current.type !== item && edit((p) => {
+                      const at = p.regions.findIndex((r) => r.id === current.id);
+                      p.regions[at] = make(item, p.regions[at], p.regions.filter((r) => r.id !== current.id));
+                    })}
+                  >{t.touch.kinds[item]}</button>
+                ))}
+              </div>
+            </div>
             {current.type === 'button' && (
               <div className="fld">
                 <span className="fld__label">{t.touch.output}</span>
                 <OutputButton
-                  title={t.touch.output} value={current.outputs[0]} allowOriginal={false}
-                  onChange={(output) => output && edit((p) => { (p.regions.find((r) => r.id === current.id) as ButtonRegion).outputs = [output]; })}
+                  title={t.touch.output} value={current.outputs} allowOriginal={false}
+                  onChange={(outputs) => outputs && edit((p) => { (p.regions.find((r) => r.id === current.id) as ButtonRegion).outputs = outputs; })}
+                />
+              </div>
+            )}
+            {current.type === 'stick' && (
+              <div className="fld">
+                <span className="fld__label"><span className="ti">{t.touch.stick}</span><span className="sub">{t.touch.stickNote}</span></span>
+                <select value={current.stick} onChange={(e) => edit((p) => { (p.regions.find((r) => r.id === current.id) as StickRegion).stick = e.target.value as Stick; })}>
+                  {STICKS.map((s) => <option key={s} value={s}>{t.analog[s]}</option>)}
+                </select>
+              </div>
+            )}
+            {current.type === 'stick' && (
+              <div className="fld">
+                <span className="fld__label">{t.touch.size}</span>
+                <span className="val">{t.touch.circle}</span>
+              </div>
+            )}
+            {current.type === 'slider' && (
+              <>
+                <div className="fld">
+                  <span className="fld__label"><span className="ti">{t.touch.trigger}</span><span className="sub">{t.touch.sliderNote}</span></span>
+                  <select value={current.trigger} onChange={(e) => edit((p) => { (p.regions.find((r) => r.id === current.id) as SliderRegion).trigger = e.target.value as Trigger; })}>
+                    {TRIGGERS.map((s) => <option key={s} value={s}>{t.analog[s]}</option>)}
+                  </select>
+                </div>
+                <div className="fld">
+                  <span className="fld__label">{t.touch.orientation}</span>
+                  <select value={current.orientation} onChange={(e) => edit((p) => { (p.regions.find((r) => r.id === current.id) as SliderRegion).orientation = e.target.value as 'horizontal' | 'vertical'; })}>
+                    <option value="vertical">{t.touch.vertical}</option>
+                    <option value="horizontal">{t.touch.horizontal}</option>
+                  </select>
+                </div>
+              </>
+            )}
+            {current.type !== 'button' && (
+              <div className="fld">
+                <span className="fld__label">{t.touch.sensitivity}</span>
+                <Slider
+                  label={t.touch.sensitivity} value={current.sensitivity} min={0.1} max={4} step={0.1} show={(v) => v.toFixed(1)}
+                  onChange={(value) => edit((p) => { (p.regions.find((r) => r.id === current.id) as StickRegion | SliderRegion).sensitivity = Math.round(value * 10) / 10; })}
                 />
               </div>
             )}
@@ -169,6 +264,8 @@ export function TouchTab() {
         ) : (
           <p className="sub">{t.touch.none}</p>
         )}
+      </div>
+      </div>
       </div>
     </div>
   );

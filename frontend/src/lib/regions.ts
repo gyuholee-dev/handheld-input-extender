@@ -58,3 +58,9 @@ export function split(area: Rect, columns: number, rows: number): Rect[] | null 
       parts.push({ x: round(area.x + column * w), y: round(area.y + row * h), w: round(w), h: round(h) });
   return parts;
 }
+
+/** The same rectangle made a circle on the screen (a stick): as wide as it is high in pixels, as large as fits inside it. */
+export function circular(rect: Rect): Rect {
+  const w = round(Math.min(rect.w, rect.h / ASPECT));
+  return { ...rect, w, h: round(w * ASPECT) };
+}

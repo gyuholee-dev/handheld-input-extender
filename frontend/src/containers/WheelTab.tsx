@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import type { WheelInput } from '@/api/types';
 import { OutputButton } from '@/components/OutputButton';
+import { scopeOf } from '@/lib/profiles';
 import { t } from '@/locales';
 import { useAppStore } from '@/stores/appStore';
 
 const INPUTS: WheelInput[] = ['up', 'down', 'click'];
 
-export function WheelTab() {
-  const wheel = useAppStore((s) => s.draft!.wheel);
+export function WheelTab({ layerId }: { layerId?: string }) {
+  const wheel = useAppStore((s) => scopeOf(s.draft!, layerId).wheel);
   const edit = useAppStore((s) => s.edit);
   return (
     <div className="box card fgroup">
@@ -16,13 +17,14 @@ export function WheelTab() {
         <div className={wheel[input] ? 'fld fld--changed' : 'fld'} key={input}>
           <span className="fld__label"><span className="ti">{t.wheel[input]}</span></span>
           <div className="fld__group">
-            {wheel[input] && <button className="reset" onClick={() => edit((d) => { delete d.wheel[input]; })}>{t.buttons.reset}</button>}
+            {wheel[input] && <button className="reset" onClick={() => edit((d) => { delete scopeOf(d, layerId).wheel[input]; })}>{t.buttons.reset}</button>}
             <OutputButton
               title={t.wheel[input]}
-              value={wheel[input]?.[0]}
-              onChange={(output) => edit((d) => {
-                if (output) d.wheel[input] = [output];
-                else delete d.wheel[input];
+              value={wheel[input]}
+              onChange={(outputs) => edit((d) => {
+                const target = scopeOf(d, layerId).wheel;
+                if (outputs) target[input] = outputs;
+                else delete target[input];
               })}
             />
           </div>

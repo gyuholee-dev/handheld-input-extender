@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { PASSTHROUGH_ID } from '@/api/types';
+import { ControllerImage } from '@/components/ControllerImage';
 import { Icon } from '@/components/common/Icon';
 import { bodyOf } from '@/lib/profiles';
 import { fill, t } from '@/locales';
 import { isDirty, useAppStore, type Tab } from '@/stores/appStore';
 import { confirm } from '@/stores/dialogStore';
+import { AnalogTab } from './AnalogTab';
 import { ButtonsTab } from './ButtonsTab';
+import { LayersTab } from './LayersTab';
 import { mayLeave } from './ProfileList';
 import { OverlayTab } from './OverlayTab';
 import { TouchTab } from './TouchTab';
@@ -20,7 +23,7 @@ export function ProfileView() {
   const { setTab, edit, save, revert, create, remove, makeDefault } = useAppStore.getState();
   const builtin = draft.id === PASSTHROUGH_ID;
 
-  const tabs: Tab[] = ['buttons', ...(device.has_touch ? ['touch' as const] : []), ...(device.has_wheel ? ['wheel' as const] : []),
+  const tabs: Tab[] = ['buttons', 'analog', 'layers', ...(device.has_touch ? ['touch' as const] : []), ...(device.has_wheel ? ['wheel' as const] : []),
     ...(device.has_touch ? ['overlay' as const] : [])];
 
   const exportFile = () => {
@@ -65,7 +68,14 @@ export function ProfileView() {
             <button className="primary" onClick={() => save()} disabled={!dirty}>{t.editor.save}</button>
           </div>
           <div className="profile__tab">
-            {tab === 'buttons' && <ButtonsTab />}
+            {tab === 'buttons' && (
+              <>
+                <div className="box card pad__box"><ControllerImage /></div>
+                <ButtonsTab />
+              </>
+            )}
+            {tab === 'analog' && <AnalogTab />}
+            {tab === 'layers' && <LayersTab />}
             {tab === 'touch' && <TouchTab />}
             {tab === 'wheel' && <WheelTab />}
             {tab === 'overlay' && <OverlayTab />}

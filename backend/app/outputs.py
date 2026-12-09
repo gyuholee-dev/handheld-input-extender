@@ -242,7 +242,7 @@ def inputplumber_targets(kind: str, key: str | None, value: float | None = None)
 def catalog() -> dict[str, list[dict[str, Any]]]:
     """For the clients' pickers."""
     return {
-        "gamepad": [{"key": key, "label": value[0]} for key, value in GAMEPAD.items()],
+        "gamepad": [{"key": key, "label": value[0], "analog": can_have_value("gamepad", key)} for key, value in GAMEPAD.items()],
         "keyboard": [{"key": key, "label": key.removeprefix("Key")} for key in KEYBOARD],
         "mouse": [{"key": key, "label": value[0]} for key, value in MOUSE.items()],
         "system": [{"key": key, "label": value[0]} for key, value in SYSTEM.items()],

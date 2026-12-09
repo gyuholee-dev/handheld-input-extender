@@ -15,9 +15,11 @@ interface Props {
   allowOriginal: boolean;
   pick: (output: Output | undefined) => void;
   cancel: () => void;
+  /** inside another dialog, which has the buttons */
+  embedded?: boolean;
 }
 
-export function OutputPicker({ title, catalog, current, allowOriginal, pick, cancel }: Props) {
+export function OutputPicker({ title, catalog, current, allowOriginal, pick, cancel, embedded }: Props) {
   const [kind, setKind] = useState<Kind>(current && current.type !== 'none' ? current.type : 'gamepad');
   const [capturing, setCapturing] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -40,7 +42,7 @@ export function OutputPicker({ title, catalog, current, allowOriginal, pick, can
 
   return (
     <div className="picker">
-      <span className="ti">{title}</span>
+      {title && <span className="ti">{title}</span>}
       <div className="picker__special">
         {allowOriginal && <button className={!current ? 'primary' : undefined} onClick={() => pick(undefined)}>{t.outputs.original}</button>}
         <button className={current?.type === 'none' ? 'primary' : undefined} onClick={() => pick({ type: 'none', key: null })}>{t.outputs.none}</button>
@@ -67,9 +69,11 @@ export function OutputPicker({ title, catalog, current, allowOriginal, pick, can
           </button>
         ))}
       </div>
-      <div className="dialog__buttons">
-        <button onClick={cancel}>{t.dialog.cancel}</button>
-      </div>
+      {!embedded && (
+        <div className="dialog__buttons">
+          <button onClick={cancel}>{t.dialog.cancel}</button>
+        </div>
+      )}
     </div>
   );
 }

@@ -90,3 +90,28 @@ dialog {
 .selectable {
   user-select: all;
 }
+
+.outlist {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--row-h);
+    border-bottom: 1px solid var(--row-line);
+    gap: 6px 10px;
+  }
+
+  &__name {
+    flex: 1 1 140px;
+  }
+
+  &__percent {
+    min-width: 3em;
+    text-align: right;
+  }
+}

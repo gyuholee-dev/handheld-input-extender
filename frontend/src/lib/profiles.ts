@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Profiles as files, and the names of outputs.
 import { t } from '@/locales';
-import type { Catalog, Output, Profile, ProfileBody, Region } from '@/api/types';
+import type { Catalog, Mappings, Output, Profile, ProfileBody, Region } from '@/api/types';
 
 export const emptyBody = (name: string): ProfileBody => ({
   name, buttons: {}, wheel: {}, analogs: {}, analog_buttons: {}, regions: [], layers: [], overlay: { color: '#5c8df6', opacity: 0.35, labels: true },
@@ -24,8 +24,8 @@ export function shortLabel(output: Output, catalog: Catalog): string {
 /** The text on a region: its own label, or what it sends. */
 export function regionLabel(region: Region, catalog: Catalog): string {
   if (region.label) return region.label;
-  if (region.type === 'stick') return region.stick;
-  if (region.type === 'slider') return region.trigger;
+  if (region.type === 'stick') return t.analog[region.stick];
+  if (region.type === 'slider') return t.analog[region.trigger];
   return region.outputs.map((output) => shortLabel(output, catalog)).filter(Boolean).join(' + ');
 }
 
@@ -48,3 +48,6 @@ export function parseProfileFile(text: string): ProfileBody {
     overlay: data.overlay ?? base.overlay,
   };
 }
+
+/** Where the buttons and the wheel are mapped: the profile itself, or one of its layers. */
+export const scopeOf = (profile: Profile, layerId?: string): Mappings => (layerId ? profile.layers.find((layer) => layer.id === layerId)! : profile);

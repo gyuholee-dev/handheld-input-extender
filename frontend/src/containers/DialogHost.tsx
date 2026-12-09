@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { Dialog } from '@/components/common/Dialog';
-import { OutputPicker } from '@/components/OutputPicker';
+import { OutputListEditor } from '@/components/OutputListEditor';
 import type { Output } from '@/api/types';
 import { t } from '@/locales';
 import { useAppStore } from '@/stores/appStore';
@@ -43,10 +43,10 @@ export function DialogHost() {
     );
   }
 
-  const pick = (output: Output | undefined) => { close(); dialog.done(output); };
+  const done = (outputs: Output[] | undefined) => { close(); dialog.done(outputs); };
   return (
     <Dialog onClose={close} wide>
-      <OutputPicker title={dialog.title} catalog={info!.outputs} current={dialog.current} allowOriginal={dialog.allowOriginal} pick={pick} cancel={close} />
+      <OutputListEditor title={dialog.title} catalog={info!.outputs} current={dialog.current} allowOriginal={dialog.allowOriginal} add={dialog.add} done={done} cancel={close} />
     </Dialog>
   );
 }

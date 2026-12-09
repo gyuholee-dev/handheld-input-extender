@@ -134,3 +134,73 @@
     display: none;
   }
 }
+
+// a stick is a circle (the daemon treats it as an ellipse); a slider shows which way it runs
+.region--stick {
+  border-radius: 50%;
+}
+
+.region--slider {
+  border-radius: 10px;
+}
+
+// the picture of the screen on the left, the list of regions and the editor of the selected one on the right
+.touch__main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.touch__left {
+  flex: 3 1 420px;
+  min-width: 0;
+}
+
+.touch__side {
+  flex: 2 1 300px;
+  min-width: 0;
+
+  .box {
+    margin: 0 0 12px;
+  }
+}
+
+.touch__item {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  margin-top: 4px;
+  border-color: transparent;
+  background: none;
+
+  &.on {
+    border-color: var(--accent);
+    background: color-mix(in srgb,var(--accent) 22%,var(--card));
+  }
+}
+
+.touch__add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.touch--full .touch__main {
+  flex: 1;
+  min-height: 0;
+  flex-wrap: nowrap;
+}
+
+.touch--full .touch__left {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.touch--full .touch__side {
+  max-height: 100%;
+  overflow-y: auto;
+}

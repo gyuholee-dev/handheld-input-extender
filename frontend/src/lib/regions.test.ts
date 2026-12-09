@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { describe, expect, it } from 'vitest';
-import { free, fromDrag, insideScreen, moved, overlaps, resized, snap, split } from './regions';
+import { circular, free, fromDrag, insideScreen, moved, overlaps, resized, snap, split } from './regions';
 
 describe('regions', () => {
   const box = { x: 0, y: 0, w: 0.5, h: 0.5 };
@@ -33,5 +33,14 @@ describe('regions', () => {
     expect(parts[5]).toEqual({ x: 0.25, y: 0.5, w: 0.25, h: 0.5 });
     expect(parts.every((a, i) => free(a, parts.filter((_, j) => j !== i)))).toBe(true);
     expect(split(box, 100, 1)).toBeNull();
+  });
+});
+
+describe('circular', () => {
+  it('makes a rectangle a circle on the 16:10 screen, inside the original', () => {
+    const rect = circular({ x: 0.1, y: 0.2, w: 0.4, h: 0.4 });
+    expect(rect.h).toBeCloseTo(rect.w * 1.6, 5);
+    expect(rect.h).toBeLessThanOrEqual(0.4 + 1e-9);
+    expect(rect.w).toBeCloseTo(0.25, 5);
   });
 });

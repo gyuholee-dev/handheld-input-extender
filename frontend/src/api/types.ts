@@ -52,7 +52,8 @@ export interface DeviceInfo {
   has_wheel: boolean;
   has_haptics: boolean;
 }
-export interface CatalogEntry { key: string; label: string }
+/** analog: the output pushes a stick direction or a trigger, so it can have a value. */
+export interface CatalogEntry { key: string; label: string; analog?: boolean }
 export interface Catalog { gamepad: CatalogEntry[]; keyboard: CatalogEntry[]; mouse: CatalogEntry[]; system: CatalogEntry[]; app: CatalogEntry[] }
 export interface Info { version: string; device: DeviceInfo; outputs: Catalog; web_address: string | null }
 

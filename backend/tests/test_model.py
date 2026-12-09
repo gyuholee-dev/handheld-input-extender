@@ -234,3 +234,10 @@ def test_the_layer_in_use_follows_its_button(paths):
     assert controller.hold("shift", False)
     controller.refresh()
     assert seen[-1] == {"South": "A", "East": "B"}
+
+
+def test_catalog_marks_the_outputs_that_can_have_a_value():
+    from app import outputs
+
+    gamepad = {entry["key"]: entry["analog"] for entry in outputs.catalog()["gamepad"]}
+    assert gamepad["LS_RIGHT"] and gamepad["RT"] and not gamepad["A"]
