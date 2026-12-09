@@ -1,10 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# libhix-drm-guard.so: needs a C compiler and libdrm's headers (xf86drm.h is not used; only the symbol is wrapped).
+# Needs a C compiler and libdrm (headers and library).
 CC ?= cc
 CFLAGS ?= -O2 -Wall -Wextra
+
+all: libhix-drm-guard.so hix-panel
 
 libhix-drm-guard.so: hix_drm_guard.c
 	$(CC) $(CFLAGS) -shared -fPIC -o $@ $< -ldl
 
+hix-panel: hix_panel.c
+	$(CC) $(CFLAGS) -I/usr/include/libdrm -o $@ $< -ldrm
+
 clean:
-	rm -f libhix-drm-guard.so
+	rm -f libhix-drm-guard.so hix-panel
