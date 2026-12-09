@@ -47,3 +47,13 @@ wheel:
 haptics:
   device: Generic X-Box pad
   left_right: true
+# The body controller's XInput interface (hidraw), read along with InputPlumber. Found with a capture while moving each input.
+analog:
+  vendor_id: 0x17ef
+  product_id: 0x61eb
+  interface: 2
+  size: 64
+  sticks:
+    LeftStick: { x: 14, y: 15 }
+    RightStick: { x: 16, y: 17 }
+  triggers: { LeftTrigger: 22, RightTrigger: 23 }

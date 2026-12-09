@@ -71,6 +71,11 @@ class VirtualDevices:
             return
         self._write(device, outputs.EV_ABS, code, int(value))
 
+    def analog(self, capability: str, value: tuple[float, float] | float) -> None:
+        """What the daemon sends of a stick or a trigger: (x, y) or a value."""
+        if self.pad is not None:
+            self.pad.analog(capability, value)
+
     def relay(self, code: int, value: int) -> None:
         """A key of a grabbed keyboard, passed on as it came (value 2 is the key repeating)."""
         self._write("keyboard", outputs.EV_KEY, code, value)

@@ -22,6 +22,9 @@ MAX_OUTPUTS = 8       # outputs of one input
 MAX_LAYERS = 8
 ID_PATTERN = r"^[a-z0-9-]{1,40}$"
 
+# the trigger as a button of the first version -> the output that meant "as it is"
+TRIGGER_BUTTONS = {"LeftTrigger": "LT", "RightTrigger": "RT"}
+
 Stick = Literal["LeftStick", "RightStick"]
 Trigger = Literal["LeftTrigger", "RightTrigger"]
 AnalogName = Literal["LeftStick", "RightStick", "LeftTrigger", "RightTrigger"]
@@ -70,7 +73,8 @@ class Analog(Strict):
     """An analog input (a stick or a trigger) sent to an analog output of the same kind.
 
     sensitivity is the factor the deflection is multiplied by, the result held within the range of the output. The daemon
-    does every analog mapping: the input's own value is taken out of InputPlumber's profile and sent again from here.
+    does every analog mapping: the input's own value is taken out of InputPlumber's profile and sent again from here. So is
+    the output's own input: LeftStick going to RightStick leaves the right stick itself sending nothing, unless it is mapped.
     """
 
     output: AnalogName
@@ -97,13 +101,26 @@ class Mappings(Strict):
     @model_validator(mode="before")
     @classmethod
     def legacy(cls, data: Any) -> Any:
-        """One output per input was stored as the output itself."""
+        """One output per input was stored as the output itself. A trigger pressed as a button was a button of its own: now it
+        is the trigger being pulled, and a trigger that was only passed on as it is has no mapping."""
         if not isinstance(data, dict):
             return data
         data = dict(data)
         for field in ("buttons", "wheel"):
             if isinstance(data.get(field), dict):
                 data[field] = {source: _listed(value) for source, value in data[field].items()}
+        if isinstance(data.get("buttons"), dict):
+            buttons = dict(data["buttons"])
+            converted = dict(data.get("analog_buttons") or {})
+            for source, as_is in TRIGGER_BUTTONS.items():
+                chosen = buttons.pop(source, None)
+                if chosen is None or source in converted:
+                    continue
+                if [(o.type, o.key) if isinstance(o, Output) else (o.get("type"), o.get("key")) for o in chosen] != [("gamepad", as_is)]:
+                    converted[source] = {"outputs": {"pull": chosen}}
+            data["buttons"] = buttons
+            if converted:
+                data["analog_buttons"] = converted
         return data
 
     @model_validator(mode="after")

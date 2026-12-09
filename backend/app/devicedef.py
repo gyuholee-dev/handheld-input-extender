@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -52,6 +53,24 @@ class Haptics(Strict):
     left_right: bool = False
 
 
+class StickBytes(Strict):
+    x: int = Field(ge=0)      # offsets in the report
+    y: int = Field(ge=0)
+
+
+class AnalogReport(Strict):
+    """Where the daemon reads sticks and triggers: the reports of a HID interface of the body controller. InputPlumber reads
+    it as well; the daemon only reads along. A stick is two bytes (0 to 255, 128 in the middle, small is left and up), a
+    trigger one byte (0 to 255)."""
+
+    vendor_id: int
+    product_id: int
+    interface: int
+    size: int = 64
+    sticks: dict[Literal["LeftStick", "RightStick"], StickBytes] = Field(default_factory=dict)
+    triggers: dict[Literal["LeftTrigger", "RightTrigger"], int] = Field(default_factory=dict)
+
+
 class Device(Strict):
     id: str = Field(pattern=r"^[a-z0-9-]+$")
     name: str
@@ -62,6 +81,7 @@ class Device(Strict):
     touchscreen: Touchscreen | None = None
     wheel: Wheel | None = None
     haptics: Haptics | None = None
+    analog: AnalogReport | None = None
 
     def button(self, source: str) -> Button | None:
         return next((button for button in self.buttons if button.source == source), None)
@@ -78,6 +98,10 @@ def load_device(path: Path) -> Device:
         raise DeviceError(f"{path.name}: a button source is listed twice")
     if device.touchscreen and device.touchscreen.rotation not in (0, 90, 180, 270):
         raise DeviceError(f"{path.name}: rotation must be 0, 90, 180 or 270")
+    if device.analog:
+        offsets = [o for stick in device.analog.sticks.values() for o in (stick.x, stick.y)] + list(device.analog.triggers.values())
+        if any(offset >= device.analog.size for offset in offsets):
+            raise DeviceError(f"{path.name}: an analog offset is outside the report")
     return device
 
 

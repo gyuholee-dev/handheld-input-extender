@@ -19,8 +19,6 @@ log = logging.getLogger(__name__)
 
 DEFAULT_PROFILE = Path("/usr/share/inputplumber/profiles/default.yaml")
 NAME_PREFIX = "HIX "
-# a trigger is two inputs, the press and the analog value: source -> the output that means "as it is"
-TRIGGERS = {"LeftTrigger": "LT", "RightTrigger": "RT"}
 Loader = Callable[[str], None]
 
 
@@ -28,11 +26,22 @@ class BackendError(Exception):
     pass
 
 
+def taken_over(profile: Profile, device: Device) -> set[str]:
+    """The sticks and triggers whose own value InputPlumber must not send: the daemon sends them. Those mapped as analog or
+    as buttons, and the outputs that analog inputs go to."""
+    if not device.analog:
+        return set()
+    return set(profile.analogs) | {analog.output for analog in profile.analogs.values()} | set(profile.analog_buttons)
+
+
+def uses_profile(profile: Profile, device: Device) -> bool:
+    """Whether InputPlumber needs a profile of ours for this one."""
+    return bool(profile.buttons or taken_over(profile, device))
+
+
 def build_profile(profile: Profile, device: Device, original: dict[str, Any]) -> dict[str, Any]:
     """The default profile with the mappings of this profile put over it."""
-    changed = {source: chosen for source, chosen in profile.buttons.items()
-               if device.button(source) and not device.button(source).key
-               and not (len(chosen) == 1 and chosen[0].type == "gamepad" and chosen[0].key == TRIGGERS.get(source))}
+    changed = {source: chosen for source, chosen in profile.buttons.items() if device.button(source) and not device.button(source).key}
     mapping = [entry for entry in original.get("mapping", [])
                if entry.get("source_event", {}).get("gamepad", {}).get("button") not in changed]
     for source, chosen in changed.items():
@@ -41,9 +50,11 @@ def build_profile(profile: Profile, device: Device, original: dict[str, Any]) ->
             "source_event": {"gamepad": {"button": source}},
             "target_events": [target for output in chosen for target in outputs.inputplumber_targets(output.type, output.key, output.value)],
         })
-        if source in TRIGGERS:   # or the analog value would still reach the game next to the new output
-            mapping.append({"name": f"{source} analog (hix)", "source_event": {"gamepad": {"trigger": {"name": source}}},
-                            "target_events": []})
+    for source in sorted(taken_over(profile, device)):     # the daemon sends these, or they go nowhere
+        kind = "axis" if outputs.ANALOG[source] == "stick" else "trigger"
+        mapping.append({"name": f"{source} analog (hix)", "source_event": {"gamepad": {kind: {"name": source}}}, "target_events": []})
+        if kind == "trigger":      # the trigger is also a button (its click): it would still reach the game
+            mapping.append({"name": f"{source} click (hix)", "source_event": {"gamepad": {"button": source}}, "target_events": []})
     return {"version": 1, "kind": "DeviceProfile", "name": NAME_PREFIX + profile.id, "mapping": mapping}
 
 
@@ -141,6 +152,14 @@ class PadEvents:
         stick[index] = float(value)
         self._send(capability, list(stick))
 
+    def analog(self, capability: str, value: tuple[float, float] | float) -> None:
+        """A stick (x, y) or a trigger as a whole."""
+        if isinstance(value, tuple):
+            self.sticks[capability] = list(value)
+            self._send(capability, list(value))
+        else:
+            self._send(capability, float(value))
+
     def _send(self, capability: str, value) -> None:
         try:
             self.send(capability, value)
@@ -158,7 +177,7 @@ class InputPlumber:
         self.lost = False                    # set by InputPlumber's signals when our profile is no longer there
 
     def apply(self, profile: Profile) -> None:
-        if not profile.buttons:
+        if not uses_profile(profile, self.device):
             self.reset()
             return
         original = yaml.safe_load(self.original.read_text(encoding="utf-8"))

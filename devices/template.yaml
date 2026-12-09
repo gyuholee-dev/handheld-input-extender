@@ -31,3 +31,14 @@ wheel:
 haptics:
   device: Generic X-Box pad     # an input device with force feedback
   left_right: false             # true when the two motors can be driven apart
+# Needed for sensitivity and for using a stick or trigger as buttons: the daemon reads the controller's HID reports itself.
+# Record a few seconds of /dev/hidrawN while moving one input at a time and see which bytes change.
+#analog:
+#  vendor_id: 0x17ef
+#  product_id: 0x61eb
+#  interface: 2                 # bInterfaceNumber of the interface
+#  size: 64                     # bytes of a report
+#  sticks:                      # 0 to 255, 128 in the middle, small is left and up
+#    LeftStick: { x: 14, y: 15 }
+#    RightStick: { x: 16, y: 17 }
+#  triggers: { LeftTrigger: 22, RightTrigger: 23 }     # 0 to 255

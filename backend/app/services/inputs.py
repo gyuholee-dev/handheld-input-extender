@@ -15,6 +15,7 @@ from app import outputs
 from app.devicedef import Device
 from app.schemas import Output, Profile, Region, Settings
 from app.services.emitter import Emitter, devices_needed
+from app.services import analog
 from app.services.grabbers import Grabber, find
 from app.services.haptics import Haptics
 from app.services.inputplumber import PadEvents
@@ -31,12 +32,14 @@ REL_WHEEL_HI_RES = 11
 
 class InputEffect:
     def __init__(self, device: Device, on_touch: Callable[[list[str], bool], None] = lambda pressed, touching: None,
-                 virtual: VirtualDevices | None = None, grabber=Grabber, finder=find, haptics: Haptics | None = None):
+                 virtual: VirtualDevices | None = None, grabber=Grabber, finder=find, haptics: Haptics | None = None,
+                 hidraw=analog.find_hidraw):
         self.device = device
         self.on_touch = on_touch
         self.virtual = virtual or VirtualDevices(PadEvents(device.composite))
         self.emitter = Emitter(self.virtual, on_app=self._ask)
-        self.grabber, self.finder = grabber, finder
+        self.grabber, self.finder, self.hidraw = grabber, finder, hidraw
+        self.mapper: analog.AnalogMapper | None = None
         self.haptics = haptics or (Haptics(device.haptics.device, device.haptics.left_right) if device.haptics else None)
         self.settings = Settings()
         self.grabbers: list = []
@@ -78,25 +81,31 @@ class InputEffect:
             button = self.device.button(source)
             if button and button.key:
                 keys.setdefault(button.key.device, {})[button.key.code] = chosen
+        analogs = profile.analogs if self.device.analog else {}
+        converted = profile.analog_buttons if self.device.analog else {}
         dump = lambda chosen: [o.model_dump() for o in chosen]
         wanted = json.dumps([[r.model_dump() for r in regions], {k: dump(v) for k, v in wheel.items()}, signals,
                              {name: {code: dump(o) for code, o in mapping.items()} for name, mapping in keys.items()},
-                             self.touch_off], sort_keys=True)
+                             self.touch_off, {k: v.model_dump() for k, v in analogs.items()},
+                             {k: v.model_dump() for k, v in converted.items()}], sort_keys=True)
         if wanted == self.current and self.healthy():
             return
         self.close()
         chosen = [o for region in regions for o in region.outputs] + [o for v in wheel.values() for o in v] \
-            + [o for m in keys.values() for v in m.values() for o in v]
+            + [o for m in keys.values() for v in m.values() for o in v] + [o for c in converted.values() for v in c.outputs.values() for o in v]
         needed = devices_needed(chosen) | {outputs.press_for(*output).device for output in specials.values()}
         if wheel:
             needed.add("mouse")   # whatever else the grabbed mouse sends goes out here
         if keys:
             needed.add("keyboard")   # likewise the other keys of a grabbed keyboard
+        if analogs:
+            needed.add("gamepad")
         # every source is looked up before a virtual device is made: a failure then changes nothing in /dev/input, whose
         # changes would make the daemon try again at once, over and over
         wheel_source = self.finder(self.device.wheel.source_device) if wheel else None
         touch_source = self.finder(self.device.touchscreen.name, ABS_MT_POSITION_X) if regions else None
         key_sources = {name: self.finder(name) for name in keys}
+        analog_source = self.hidraw(self.device.analog) if analogs or converted else None
         try:
             self.virtual.ensure(needed)
             if wheel:
@@ -105,6 +114,8 @@ class InputEffect:
                 self._grab_touch(touch_source, regions, grab=not self.touch_off)
             for name, mapping in keys.items():
                 self._grab_keys(key_sources[name], name, mapping)
+            if analog_source:
+                self._grab_analog(analog_source, analogs, converted)
         except OSError:
             self.close()
             raise
@@ -169,6 +180,9 @@ class InputEffect:
         if self.engine:
             self.engine.up_all()
             self.engine = None
+        if self.mapper:
+            self.mapper.stop()
+            self.mapper = None
         self.emitter.release_all()
         self.virtual.ensure(set())
         self.current = None
@@ -213,6 +227,18 @@ class InputEffect:
         self.engine = engine
         self.grabbers.append(self.grabber(source, handle, lost, grab=grab))
         log.info("touchscreen %s (%d regions)", "grabbed" if grab else "read along", len(regions))
+
+    def _grab_analog(self, source, analogs, converted) -> None:
+        mapper = analog.AnalogMapper(analogs, converted, self.virtual.analog, self.emitter.send)
+        spec = self.device.analog
+
+        def handle(report: bytes) -> None:
+            with self.lock:
+                mapper.feed(analog.decode(report, spec))
+
+        self.mapper = mapper
+        self.grabbers.append(self.grabber(source, handle, lambda: self.on_lost(), grab=False))
+        log.info("analog inputs read (%d mapped, %d as buttons)", len(analogs), len(converted))
 
     def _grab_keys(self, source, name: str, mapping: dict[int, list[Output]]) -> None:
         virtual, emitter = self.virtual, self.emitter
