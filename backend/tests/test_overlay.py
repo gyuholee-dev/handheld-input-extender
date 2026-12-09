@@ -74,8 +74,13 @@ def test_overlay_runs_only_with_something_to_show():
     assert not effect.healthy()
     effect.apply(profile, Settings())
     assert len(made) == 2
-    effect.apply(profile, Settings(overlay={"enabled": False}))
-    assert made[1].code == 0 and feed.state["regions"] == []
+    effect.apply(profile, Settings(overlay={"enabled": False}))      # the switch off: nothing is drawn, the process stays
+    assert made[1].code is None and len(made) == 2 and feed.state["regions"] == []
+    for enabled in (True, False, True, False, True):                 # switching it again and again starts and stops nothing
+        effect.apply(profile, Settings(overlay={"enabled": enabled}))
+    assert len(made) == 2 and made[1].code is None and feed.state["regions"][0]["label"] == "Esc"
+    effect.apply(passthrough(), Settings())                           # no regions in the profile: the process ends
+    assert made[1].code == 0
 
 
 def test_the_view_follows_the_app_functions():

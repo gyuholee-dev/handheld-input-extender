@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The daemon's side of the overlay: runs the overlay process as the desktop user while a profile has regions to show, and
-tells it the regions and what the fingers do."""
+"""The daemon's side of the overlay: runs the overlay process as the desktop user while a profile has regions, and tells it the
+regions and what the fingers do. The switch that shows or hides the regions only changes what is drawn (an empty picture): the
+process and its window stay as they are, so that switching it again and again does not make windows appear and vanish in Steam's
+display."""
 from __future__ import annotations
 
 import logging
@@ -116,7 +118,7 @@ class OverlayEffect:
         self.last = (profile, settings)
         overlay = settings.overlay
         self.was_lit = self.lit()       # on another screen the touch regions would mean nothing: the panel is dark
-        self.wanted = overlay.enabled and bool(profile.regions) and self.was_lit
+        self.wanted = bool(profile.regions) and self.was_lit      # the switch (overlay.enabled) is not asked: it only empties the picture
         shown = [r for r in profile.regions
                  if (r.type == "button" and any((o.type, o.key) == ("app", "TOUCH_TOGGLE") for o in r.outputs) if self.touch_off else not self.hidden)]
         regions = [{"id": r.id, "kind": r.type, "x": r.x, "y": r.y, "w": r.w, "h": r.h, "label": r.label or region_label(r),
