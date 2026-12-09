@@ -54,15 +54,34 @@ def guard_loaded(pid: int, proc: Path = session.PROC) -> bool:
 class Panel:
     """One hix-panel process."""
 
-    def __init__(self, process: subprocess.Popen, gamescope: int):
+    def __init__(self, process: subprocess.Popen, gamescope: int, size: tuple[int, int] = (1920, 1200)):
         self.process = process
         self.gamescope = gamescope
+        self.size = size
+        self.painter = None
+
+    def show(self, file: Path) -> bool:
+        """A picture of XRGB pixels from a file; true when the panel took it."""
+        try:
+            self.process.stdin.write(f"raw {file}\n")
+            self.process.stdin.flush()
+            while True:       # a line that is not the answer ("hotplug") is not for this call
+                line = self.process.stdout.readline().strip()
+                if line in ("ok", ""):
+                    return line == "ok"
+                if line.startswith("error"):
+                    return False
+        except (OSError, ValueError):
+            return False
 
     def alive(self) -> bool:
         return self.process.poll() is None
 
     def stop(self) -> None:
         """Closing its input is the polite way: it gives the panel back and goes."""
+        if self.painter:
+            self.painter.stop()
+            self.painter = None
         try:
             if self.process.stdin:
                 self.process.stdin.close()
@@ -77,13 +96,22 @@ class Panel:
             self.process.stdout.close()
 
 
+def size_of(line: str) -> tuple[int, int]:
+    """(width, height) out of the line "ready 1920x1200 ..." that hix-panel prints."""
+    try:
+        width, height = line.split()[1].split("x")
+        return int(width), int(height)
+    except (IndexError, ValueError):
+        return 1920, 1200
+
+
 def start_panel(binary: Path, gamescope: int, connector: str) -> Panel | None:
     """Starts hix-panel and waits until it says that the panel is lit; None when it could not."""
     process = subprocess.Popen([str(binary), "run", str(gamescope), connector], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                text=True, env={"PATH": "/usr/bin:/bin", **{k: v for k, v in os.environ.items() if k.startswith("HIX_")}})
-    panel = Panel(process, gamescope)
     ready, _, _ = select.select([process.stdout], [], [], READY_SECONDS)
     line = process.stdout.readline().strip() if ready else ""
+    panel = Panel(process, gamescope, size_of(line))
     if line.startswith("ready"):
         log.info("built-in panel on: %s", line)
         return panel
@@ -95,7 +123,7 @@ def start_panel(binary: Path, gamescope: int, connector: str) -> Panel | None:
 class PanelEffect:
     def __init__(self, internal: str | None, binary: Path | None = None, drm: Path = Path("/sys/class/drm"),
                  find_game: Callable[[], tuple[int, int] | None] = session.game_mode_process, start=start_panel,
-                 guard=guard_loaded, clock=time.monotonic):
+                 guard=guard_loaded, clock=time.monotonic, feed=None, frame: Path | None = None, home: Callable[[], Path] | None = None):
         self.internal = internal
         self.binary = binary if binary is not None else config.panel_binary()
         self.drm = drm
@@ -103,6 +131,7 @@ class PanelEffect:
         self.start = start
         self.guard = guard
         self.clock = clock
+        self.feed, self.frame, self.home = feed, frame, home       # what is drawn on the panel (no feed: it stays as it is)
         self.on_start: Callable[[int | None], None] = lambda pid: None      # so that the end of the process can be waited for
         self.enabled = False
         self.panel: Panel | None = None
@@ -155,6 +184,10 @@ class PanelEffect:
             self.panel = self.start(self.binary, wanted, self.internal)
             if self.panel:
                 self.on_start(self.panel.process.pid)
+                if self.feed is not None:
+                    from app.services.panel_draw import Painter
+                    self.panel.painter = Painter(self.feed, self.panel.show, self.panel.size, self.frame, self.home())
+                    self.panel.painter.start()
 
     def _end(self) -> None:
         self.on_start(None)

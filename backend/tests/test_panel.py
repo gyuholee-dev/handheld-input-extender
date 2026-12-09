@@ -146,3 +146,43 @@ def test_a_real_process_is_started_and_stopped(tmp_path):
     broken.write_text("#!/bin/sh\necho 'error no DRM master'\n")
     broken.chmod(0o755)
     assert start_panel(broken, 1, "eDP-1") is None
+
+
+def test_game_picture_is_looked_up_in_the_library_cache(tmp_path):
+    from app.services.panel_draw import game_picture
+    folder = tmp_path / ".local/share/Steam/appcache/librarycache/123/abcdef"
+    folder.mkdir(parents=True)
+    (folder / "header.jpg").write_bytes(b"x")
+    assert game_picture(tmp_path, "123").name == "header.jpg"
+    (folder / "library_hero.jpg").write_bytes(b"x")
+    assert game_picture(tmp_path, "123").name == "library_hero.jpg"        # the better one first
+    assert game_picture(tmp_path, "999") is None and game_picture(tmp_path, None) is None and game_picture(tmp_path, "../x") is None
+
+
+def test_the_screen_is_a_picture_with_the_regions_on_it(tmp_path):
+    from PIL import Image
+    from app.overlay.model import Box
+    from app.services.panel_draw import EMPTY, render
+    picture = tmp_path / "hero.jpg"
+    Image.new("RGB", (310, 62), (200, 0, 0)).save(picture)
+    data = render(192, 120, [Box("a", 0.0, 0.0, 0.5, 0.5, "A", 0)], {"color": "#00ff00", "opacity": 1.0, "labels": False}, picture)
+    assert len(data) == 192 * 120 * 4
+    pixel = lambda x, y: tuple(data[(y * 192 + x) * 4:(y * 192 + x) * 4 + 3][::-1])      # BGRX -> RGB
+    assert pixel(150, 100)[0] > 50 and pixel(150, 100)[1] == 0          # the dimmed red of the picture
+    assert pixel(40, 30)[1] > 200                                      # the green region
+    empty = render(8, 8, [], {}, None)
+    assert tuple(empty[:3][::-1]) == EMPTY
+
+
+def test_the_painter_draws_again_only_when_something_changed(tmp_path):
+    from app.services.overlay_feed import Feed
+    from app.services.panel_draw import Painter
+    feed, shown = Feed(), []
+    painter = Painter(feed, lambda file: shown.append(file.read_bytes()[:4]) or True, (16, 10), tmp_path / "frame", tmp_path)
+    region = {"id": "a", "kind": "button", "x": 0, "y": 0, "w": 0.5, "h": 0.5, "label": ""}
+    feed.change(regions=[region], pressed=[], mode="always", hide_delay_ms=300)
+    painter.model.update(feed.state, 0.0)
+    assert painter.paint(0.0) and len(shown) == 1
+    assert painter.paint(0.0) and len(shown) == 1                      # nothing changed: nothing is sent
+    painter.model.update({**feed.state, "pressed": ["a"]}, 1.0)
+    assert painter.paint(1.0) and len(shown) == 2
