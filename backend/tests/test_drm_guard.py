@@ -59,12 +59,34 @@ def test_nothing_is_dropped_without_a_file_or_with_an_empty_one(guard, tmp_path)
     assert run(guard, empty, [77, 10])[0] == 2
 
 
-def test_the_file_is_read_again_when_it_changes(guard, tmp_path):
-    # the daemon rewrites the file; a running gamescope has to notice. One process, two writes of the file in between.
-    reserved = tmp_path / "reserved"
-    reserved.write_text("77\n")
-    child = CHILD.replace("results = [", "import os, time\nresults = [drm.drmModeAtomicAddProperty(req, 77, 1, 5)]\nopen(os.environ['HIX_DRM_RESERVED'], 'w').write('')\nos.utime(os.environ['HIX_DRM_RESERVED'], (time.time()+5, time.time()+5))\nresults += [")
-    env = {"LD_PRELOAD": str(guard), "HIX_DRM_RESERVED": str(reserved)}
-    done = subprocess.run([sys.executable, "-c", child, LIBDRM, "77"], env=env, capture_output=True, text=True, check=True)
-    cursor, *results = map(int, done.stdout.split())
-    assert results[0] == 0 and results[1] > 0 and cursor == 1   # dropped while reserved, accepted after the file was emptied
+FOLLOWING = """
+import os, time
+path = os.environ['HIX_DRM_RESERVED']
+def add():
+    return drm.drmModeAtomicAddProperty(req, 77, 1, 5)
+def wait_until(dropped):      # the library hears of a change on a thread of its own
+    deadline = time.monotonic() + 5
+    while (add() == 0) != dropped:
+        assert time.monotonic() < deadline, 'the change of the file was not seen'
+        time.sleep(0.01)
+assert add() > 0                     # no file yet
+with open(path + '.tmp', 'w') as file:
+    file.write('77\\n')
+os.rename(path + '.tmp', path)       # as hix-panel writes it
+wait_until(True)
+open(path, 'w').close()
+wait_until(False)
+with open(path, 'w') as file:
+    file.write('77\\n')
+wait_until(True)
+os.unlink(path)
+wait_until(False)
+"""
+
+
+def test_changes_of_the_file_are_followed(guard, tmp_path):
+    # the daemon's panel program writes and removes the file while gamescope runs
+    child = CHILD.split("results = [")[0] + FOLLOWING
+    env = {"LD_PRELOAD": str(guard), "HIX_DRM_RESERVED": str(tmp_path / "reserved")}
+    done = subprocess.run([sys.executable, "-c", child, LIBDRM], env=env, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr

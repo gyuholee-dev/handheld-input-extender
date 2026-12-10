@@ -74,6 +74,6 @@ class Screens:
                            guard=bool(game) and self.guard(game[0]),
                            external=external,
                            free=bool(self.internal) and not used,
-                           lit=display_lit(self.internal, self.drm) and not external,
+                           lit=(used or not self.internal) and not external,
                            notices=bool(game) and (self.runtime / str(game[1]) / NOTICE).exists())
         return self.state

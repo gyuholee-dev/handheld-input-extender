@@ -34,6 +34,7 @@ class Controller:
         self.game_mode = False
         self.applied: str | None = None     # what is in effect now, as text, to apply only on a change
         self.error: str | None = None
+        self.revision = 0                   # counts changes of the stored profiles, whose content the state does not carry
         self.reported = False               # whether the plugin has told about games at all
         self.held: str | None = None        # the layer whose button is held now
         self.held_lock = threading.Lock()   # its own: pressing a layer button must not wait for effects being applied
@@ -99,17 +100,17 @@ class Controller:
         with self.lock:
             for effect in self.effects:
                 try:
-                    effect.apply(passthrough(), self.store.settings())
-                    if hasattr(effect, "close"):
+                    if hasattr(effect, "close"):      # letting go is enough: applying would take things up again
                         effect.close()
+                    else:
+                        effect.apply(passthrough(), self.store.settings())
                 except (BackendError, OSError) as error:
                     log.error("restoring failed: %s", error)
 
     def _changed(self) -> None:
         self.held = None      # another profile has other layers
         write_json(self.state_file, {"base": self.switching.base})
-        self.refresh()
-        self.publish()      # also when nothing had to be applied again (the switch, the list of profiles)
+        self.refresh()      # tells the clients too, also when nothing had to be applied again
 
     # ---- what the clients ask for
 
@@ -125,6 +126,7 @@ class Controller:
                 "locked": self.switching.locked(settings.game_profiles),
                 "game_mode": self.game_mode,
                 "profiles": [{"id": profile.id, "name": profile.name} for profile in self.store.profiles()],
+                "revision": self.revision,
                 "settings": settings.model_dump(),
                 "panel": next((effect.status() for effect in self.effects if hasattr(effect, "status")), "off"),
                 "error": self.error,
@@ -184,24 +186,25 @@ class Controller:
                 raise StoreError("unknown profile", 404)
             self.store.save_settings(settings)
             self.refresh()
-            self.publish()
             return settings
 
     def create_profile(self, body: ProfileBody) -> Profile:
         with self.lock:
             profile = self.store.create(body)
+            self.revision += 1
             self.publish()
             return profile
 
     def save_profile(self, profile_id: str, body: ProfileBody) -> Profile:
         with self.lock:
             profile = self.store.save(profile_id, body)
+            self.revision += 1
             self.refresh()
-            self.publish()
             return profile
 
     def delete_profile(self, profile_id: str) -> None:
         with self.lock:
             self.store.delete(profile_id)
+            self.revision += 1
             self.switching.forget(profile_id, self.store.settings().default_profile)
             self._changed()

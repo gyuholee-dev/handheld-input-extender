@@ -254,3 +254,17 @@ def test_a_layer_button_does_not_wait_for_effects_being_applied(tmp_path):
         press.start()
         press.join(timeout=2)
         assert done == [True]
+
+
+def test_stopping_closes_an_effect_that_can_close_and_does_not_apply_to_it(paths):
+    from app.services.controller import Controller
+
+    done = []
+
+    class Closing:
+        def apply(self, profile, settings): done.append("apply")
+        def healthy(self): return True
+        def close(self): done.append("close")
+
+    Controller(Store(paths), [Closing()], lambda: True).stop()
+    assert done == ["close"]

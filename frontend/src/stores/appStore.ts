@@ -5,7 +5,7 @@ import type { Api } from '@/api/client';
 import { ApiError } from '@/api/http';
 import { PASSTHROUGH_ID, type Info, type Profile, type ProfileBody, type Settings } from '@/api/types';
 import { bodyOf, emptyBody } from '@/lib/profiles';
-import { t } from '@/locales';
+import { fill, t } from '@/locales';
 
 export type Tab = 'buttons' | 'analog' | 'layers' | 'touch' | 'wheel' | 'overlay';
 
@@ -103,7 +103,8 @@ export const useAppStore = create<AppState>((set, get) => {
     save: () => request(async (api) => {
       const { draft } = get();
       if (!draft) return;
-      const saved = await api.saveProfile({ ...draft, name: draft.name.trim() || t.profiles.untitled });
+      const layers = draft.layers.map((layer, i) => ({ ...layer, name: layer.name.trim() || fill(t.layers.newName, { n: String(i + 1) }) })); // a name is required
+      const saved = await api.saveProfile({ ...draft, name: draft.name.trim() || t.profiles.untitled, layers });
       const profiles = get().profiles.map((p) => (p.id === saved.id ? saved : p));
       set({ profiles, ...open(saved.id, profiles), status: t.editor.saved });
     }),

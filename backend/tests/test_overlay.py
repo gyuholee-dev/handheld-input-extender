@@ -147,3 +147,17 @@ def test_the_overlay_is_not_drawn_while_another_screen_shows_the_game(tmp_path):
     (tmp_path / "card1-eDP-1" / "enabled").write_text("disabled\n")
     assert not display_lit("eDP-1", tmp_path)
     assert display_lit("eDP-9", tmp_path) and display_lit(None, tmp_path)         # not known: drawn
+
+
+def test_an_unchanged_view_applies_nothing_and_closing_ends_the_process():
+    made = []
+    feed = Feed()
+    effect = OverlayEffect(feed, lambda: made.append(Process()) or made[-1], lambda: 100.0)
+    profile = Profile(id="p", name="p", regions=[Region(id="a", x=0, y=0, w=0.5, h=0.5, output=Output(type="keyboard", key="KeyEsc"))])
+    effect.apply(profile, Settings())
+    version = feed.version
+    effect.set_view(False, False)
+    assert feed.version == version
+    effect.close()
+    effect.set_view(True, True)                       # nothing is left to draw again
+    assert made[0].code == 0 and len(made) == 1

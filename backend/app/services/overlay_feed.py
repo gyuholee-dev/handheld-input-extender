@@ -97,14 +97,28 @@ class OverlayEffect:
         self.hidden = False
         self.lit = lit                  # whether the screen of the touch panel shows the picture
         self.was_lit = True
+        self.lock = threading.RLock()   # the runner and the app functions both come here
 
     def set_view(self, touch_off: bool, hidden: bool) -> None:
         """Touch switched off leaves the button that switches it on again; hidden shows nothing otherwise."""
-        self.touch_off, self.hidden = touch_off, hidden
-        if self.last:
-            self.apply(*self.last)
+        with self.lock:
+            if (touch_off, hidden) == (self.touch_off, self.hidden):
+                return
+            self.touch_off, self.hidden = touch_off, hidden
+            if self.last:
+                self.apply(*self.last)
 
     def apply(self, profile: Profile, settings: Settings) -> None:
+        with self.lock:
+            self._apply(profile, settings)
+
+    def close(self) -> None:
+        with self.lock:
+            self.wanted = False
+            self.last = None
+            self._follow()
+
+    def _apply(self, profile: Profile, settings: Settings) -> None:
         self.last = (profile, settings)
         overlay = settings.overlay
         self.was_lit = self.lit()       # on another screen the touch regions would mean nothing: the panel is dark

@@ -112,3 +112,12 @@ def test_a_report_of_the_plugin_makes_the_daemon_look_at_the_mode_again(world):
     client.app.state.look_again = lambda: looked.append(1)
     assert client.put("/api/state/game", json={"app_id": None, "running": []}).status_code == 200
     assert looked == [1]
+
+
+def test_a_change_of_a_profile_shows_in_the_state_even_when_its_name_stays(world):
+    client = world[0]
+    profile = new(client, "same")
+    before = client.get("/api/state").json()
+    assert client.put(f"/api/profiles/{profile}", json={"name": "same", "buttons": {"LeftPaddle1": {"type": "gamepad", "key": "A"}}}).status_code == 200
+    after = client.get("/api/state").json()
+    assert after["profiles"] == before["profiles"] and after["revision"] != before["revision"]

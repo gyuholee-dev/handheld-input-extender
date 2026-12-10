@@ -42,11 +42,11 @@ class Grabber:
         self.handle = handle
         self.lost = lost
         self.stopping = threading.Event()
-        self.wake_read, self.wake_write = os.pipe()     # lets close() end the wait without a time limit
         self.alive = True
         self.grabbed = grab
         if grab:
             device.grab()
+        self.wake_read, self.wake_write = os.pipe()     # lets close() end the wait without a time limit
         self.thread = threading.Thread(target=self._run, name=f"grab {device.name}", daemon=True)
         self.thread.start()
 

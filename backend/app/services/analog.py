@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 import math
 import os
+import threading
 from pathlib import Path
 from typing import Callable
 
@@ -74,8 +75,15 @@ class AnalogMapper:
         self.send, self.press = send, press
         self.last: dict[str, tuple[float, float] | float] = {}
         self.held: dict[str, set[str]] = {name: set() for name in buttons}
+        self.lock = threading.Lock()      # its own: the reading thread must not wait for whoever is ending it
+        self.stopped = False
 
     def feed(self, values: dict) -> None:
+        with self.lock:
+            if not self.stopped:      # a report that was already read when everything was let go presses nothing again
+                self._feed(values)
+
+    def _feed(self, values: dict) -> None:
         for source, analog in self.analogs.items():
             if source in values:
                 out = scale(values[source], analog.sensitivity)
@@ -93,7 +101,12 @@ class AnalogMapper:
                 self.held[source] = now
 
     def stop(self) -> None:
-        """Everything is let go and the outputs go back to the middle."""
+        """Everything is let go and the outputs go back to the middle. Nothing is sent after this."""
+        with self.lock:
+            self.stopped = True
+            self._let_go()
+
+    def _let_go(self) -> None:
         for source, converted in self.buttons.items():
             for button in self.held[source]:
                 if button in converted.outputs:
@@ -120,6 +133,8 @@ class HidrawSource:
                 data = os.read(self.fd, self.size)
             except BlockingIOError:
                 break
+            if not data:      # the end of the file: the device is gone
+                raise OSError("hidraw closed")
             if len(data) == self.size:
                 newest = data
         return [newest] if newest else []

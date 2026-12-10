@@ -32,7 +32,7 @@ from typing import Callable
 from app import config
 from app.schemas import Profile, Settings
 from app.services import session
-from app.services.screens import GUARD, Screens, external_active, guard_loaded
+from app.services.screens import Screens
 
 log = logging.getLogger(__name__)
 RETRY_SECONDS = 5.0       # hix-panel that failed or ended is not started again sooner than this

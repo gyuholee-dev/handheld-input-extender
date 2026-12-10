@@ -371,6 +371,14 @@ static int hotplug_happened(int sock) {
 }
 
 static int run(pid_t pid, const char *connector) {
+    // the signals are held back except while waiting, so that one cannot slip in between the check of `stop` and the wait
+    sigset_t held, while_waiting;
+    sigemptyset(&held);
+    sigaddset(&held, SIGTERM);
+    sigaddset(&held, SIGINT);
+    sigprocmask(SIG_BLOCK, &held, &while_waiting);
+    sigdelset(&while_waiting, SIGTERM);
+    sigdelset(&while_waiting, SIGINT);
     struct sigaction action = {.sa_handler = on_signal};
     sigaction(SIGTERM, &action, NULL);
     sigaction(SIGINT, &action, NULL);
@@ -396,7 +404,8 @@ static int run(pid_t pid, const char *connector) {
     size_t used = 0;
     while (!stop) {
         struct pollfd fds[3] = {{.fd = 0, .events = POLLIN}, {.fd = pidfd, .events = POLLIN}, {.fd = hotplug, .events = POLLIN}};
-        if (poll(fds, 3, p.animate ? 0 : 1000) < 0 && errno != EINTR) break;
+        struct timespec no_wait = {0};
+        if (ppoll(fds, 3, p.animate ? &no_wait : NULL, &while_waiting) < 0 && errno != EINTR) break;
         if (fds[1].revents) break; // gamescope is gone
         if (fds[2].revents && hotplug_happened(hotplug)) { puts("hotplug"); fflush(stdout); break; } // the panel is given back
         if (p.animate && animate_frame(&p)) { p.animate = 0; puts("error flip"); fflush(stdout); }

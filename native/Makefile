@@ -6,7 +6,7 @@ CFLAGS ?= -O2 -Wall -Wextra
 all: libhix-drm-guard.so hix-panel
 
 libhix-drm-guard.so: hix_drm_guard.c
-	$(CC) $(CFLAGS) -shared -fPIC -o $@ $< -ldl
+	$(CC) $(CFLAGS) -pthread -shared -fPIC -o $@ $< -ldl
 
 hix-panel: hix_panel.c
 	$(CC) $(CFLAGS) -I/usr/include/libdrm -o $@ $< -ldrm

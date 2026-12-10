@@ -5,7 +5,7 @@ import type { ButtonRegion, Region, SliderRegion, Stick, StickRegion, Trigger } 
 import { Slider } from '@/components/Slider';
 import { Icon } from '@/components/common/Icon';
 import { OutputButton } from '@/components/OutputButton';
-import { circular, free, fromDrag, moved, resized, split, MIN_SIZE, type Rect } from '@/lib/regions';
+import { circular, free, fromDrag, insideScreen, moved, resized, split, MIN_SIZE, type Rect } from '@/lib/regions';
 import { regionLabel } from '@/lib/profiles';
 import { fill, t } from '@/locales';
 import { useAppStore } from '@/stores/appStore';
@@ -94,7 +94,9 @@ export function TouchTab() {
     const resizedOrMoved = d.mode === 'move' ? moved(d.from, dx, dy, grid) : resized(d.from, dx, dy, grid);
     const next = regions.find((r) => r.id === d.id)?.type === 'stick' && d.mode === 'resize' ? circular(resizedOrMoved) : resizedOrMoved;
     // a position that would overlap another region (or leave the screen) is not taken: the region stays where it last fitted
-    if (!free(next, regions.filter((r) => r.id !== d.id)) || next.x + next.w > 1.000001 || next.y + next.h > 1.000001) return;
+    if (!free(next, regions.filter((r) => r.id !== d.id)) || !insideScreen(next)) return;
+    const now = regions.find((r) => r.id === d.id)!;
+    if (now.x === next.x && now.y === next.y && now.w === next.w && now.h === next.h) return; // the pointer moved within a grid step
     edit((p) => { const r = p.regions.find((item) => item.id === d.id)!; Object.assign(r, { x: next.x, y: next.y, w: next.w, h: next.h }); });
   };
 
@@ -132,7 +134,7 @@ export function TouchTab() {
   return (
     <div className={full ? 'touch touch--full' : 'touch'}>
       {!full && (
-        <label className="touch__panel" title={t.touch.panelNote}>
+        <label className="touch__builtin" title={t.touch.panelNote}>
           <input type="checkbox" className="sw" checked={panelOn} onChange={(e) => useAppStore.getState().setTouchPanel(e.target.checked)} />
           <span>{t.touch.panel}</span>
           <span className="sub">{t.touch.panelNote}</span>

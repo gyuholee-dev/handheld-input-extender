@@ -23,8 +23,9 @@ export function LayersTab() {
 
   // a button that holds a layer does nothing else, so one that is mapped (anywhere) or holds another layer is not offered
   const mappedAnywhere = (source: string) => source in profile.buttons || profile.layers.some((layer) => source in layer.buttons);
+  // nor is one that the daemon reads itself (it has a `key`): holding it cannot be told from InputPlumber
   const free = (source: string, own?: string) =>
-    !TRIGGERS.includes(source) && (source === own || (!mappedAnywhere(source) && !layers.some((layer) => layer.hold === source)));
+    !TRIGGERS.includes(source) && (source === own || (!buttons.find((b) => b.source === source)?.key && !mappedAnywhere(source) && !layers.some((layer) => layer.hold === source)));
 
   const add = () => {
     const hold = buttons.find((b) => free(b.source));

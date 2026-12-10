@@ -139,3 +139,24 @@ def test_the_effect_reads_the_reports_and_sends_what_the_profile_says():
     assert ("gamepad", "analog", "Gamepad:Axis:LeftStick", (0.0, 0.0)) in sink.log        # the stick is let go
     effect.apply(profile(), Settings())
     assert len(sources) == 1                                                    # nothing mapped: the reports are not read
+
+
+def test_a_report_read_while_the_profile_is_applied_waits_for_nothing_and_presses_nothing_after_the_end():
+    import threading
+
+    FakeGrabber.made = []
+    sink = Sink()
+    effect = InputEffect(DEVICE, lambda pressed, touching: None, sink, FakeGrabber, lambda name, needs=None: FakeSource(name),
+                         hidraw=lambda spec: FakeSource("hidraw"))
+    effect.apply(profile(analog_buttons={"RightTrigger": {"threshold": 0.5, "outputs": {"pull": [A]}}}), Settings())
+    handle = FakeGrabber.made[0].handle
+    with effect.lock:                                   # an apply is under way: ending the reader must not wait for it
+        reader = threading.Thread(target=handle, args=(report(rt=200),))
+        reader.start()
+        reader.join(timeout=2)
+        assert not reader.is_alive()
+    effect.close()
+    after = len(sink.log)
+    handle(report(rt=0))
+    handle(report(rt=200))
+    assert len(sink.log) == after

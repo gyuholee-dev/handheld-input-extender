@@ -42,7 +42,8 @@ export interface ProfileBody extends Mappings {
 }
 export interface Profile extends ProfileBody { id: string }
 
-export interface DeviceButton { source: string; label: string; original: string; group: string }
+/** key: set for a button the daemon reads itself, not InputPlumber. */
+export interface DeviceButton { source: string; label: string; original: string; group: string; key?: { device: string; code: number } | null }
 export interface DeviceInfo {
   id: string;
   name: string;

@@ -124,6 +124,8 @@ class InputEffect:
             if analog_source:
                 self._grab_analog(analog_source, analogs, converted)
         except OSError:
+            if analog_source and self.mapper is None:      # no reader took it over
+                analog_source.close()
             self.close()
             raise
         self.specials = specials
@@ -168,8 +170,7 @@ class InputEffect:
             log.exception("app function %s failed", key)
 
     def healthy(self) -> bool:
-        settings = getattr(self, "settings", None)
-        if settings and self.device.touchscreen and self.exclusive != (settings.touch_panel.enabled and self.panel_possible()):
+        if self.device.touchscreen and self.exclusive != (self.settings.touch_panel.enabled and self.panel_possible()):
             return False      # a monitor came or went: the touchscreen is to be grabbed, or let go
         return all(grabber.alive for grabber in self.grabbers)
 
@@ -254,8 +255,7 @@ class InputEffect:
         spec = self.device.analog
 
         def handle(report: bytes) -> None:
-            with self.lock:
-                mapper.feed(analog.decode(report, spec))
+            mapper.feed(analog.decode(report, spec))
 
         self.mapper = mapper
         self.grabbers.append(self.grabber(source, handle, lambda: self.on_lost(), grab=False))
