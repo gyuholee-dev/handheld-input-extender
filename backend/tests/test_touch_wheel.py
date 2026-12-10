@@ -184,6 +184,9 @@ class FakeGrabber:
         self.source, self.handle, self.alive, self.closed, self.grabbed = source, handle, True, False, grab
         FakeGrabber.made.append(self)
 
+    def set_grab(self, grab):
+        self.grabbed = grab
+
     def close(self):
         self.closed = True
 
@@ -362,7 +365,7 @@ def test_touch_switched_off_is_read_along_until_its_button_switches_it_on():
     assert len(FakeGrabber.made) == 1               # nothing happens while the finger is down
     touch(first.handle, 0.1, 0.5, down=False)
     second = FakeGrabber.made[-1]
-    assert not second.grabbed and first.closed and views[-1] == (True, False)
+    assert second is first and not first.grabbed and not first.closed and views[-1] == (True, False)      # read on, not opened again
     sink.log.clear()
     touch(second.handle, 0.6, 0.5)                  # the other region is gone: the screen has the touch to itself
     touch(second.handle, 0.6, 0.5, down=False)
@@ -388,20 +391,31 @@ def test_letting_go_of_everything_asks_for_nothing():
     assert not asked
 
 
-def test_a_node_without_a_device_does_not_hide_the_others(monkeypatch):
-    import sys
+def test_only_the_wanted_device_is_opened(tmp_path):
+    from app.services.grabbers import DeviceMissing, find
 
-    from app.services.grabbers import find
+    def node(number, name, abs_words="0"):
+        entry = tmp_path / f"event{number}" / "device"
+        (entry / "capabilities").mkdir(parents=True)
+        (entry / "name").write_text(name + "\n")
+        (entry / "capabilities" / "abs").write_text(abs_words + "\n")
+
+    node(3, "other")
+    node(5, "screen")                          # the same name without positions (bit 53)
+    node(14, "screen", "260800000000003")
+    node(17, "screen", "260800000000003")
+    opened = []
 
     def open_device(path):
-        if path == "/dev/input/event17":
-            raise OSError(6, "No such device or address")
-        return SimpleNamespace(name="screen", close=lambda: None, path=path, capabilities=lambda: {})
+        opened.append(path)
+        if path.endswith("event14"):
+            raise OSError(6, "No such device or address")      # a node without a device behind it
+        return path
 
-    fake = SimpleNamespace(list_devices=lambda: ["/dev/input/event17", "/dev/input/event14"], InputDevice=open_device,
-                           ecodes=SimpleNamespace(EV_ABS=3))
-    monkeypatch.setitem(sys.modules, "evdev", fake)
-    assert find("screen").path == "/dev/input/event14"
+    assert find("screen", 53, tmp_path, open_device) == "/dev/input/event17"
+    assert opened == ["/dev/input/event14", "/dev/input/event17"]
+    with pytest.raises(DeviceMissing):
+        find("nothing", None, tmp_path, open_device)
 
 
 def test_a_missing_source_makes_no_virtual_device():
@@ -510,3 +524,79 @@ def test_the_touchscreen_is_grabbed_without_regions_while_the_built_in_panel_is_
     possible[0] = False
     effect.apply(passthrough(), on)
     assert effect.healthy() and len(FakeGrabber.made) == 1 and FakeGrabber.made[0].closed
+
+
+def test_a_change_of_one_source_leaves_the_others_and_what_they_hold():
+    FakeGrabber.made = []
+    sink = Sink()
+    effect = InputEffect(DEVICE, lambda pressed, touching: None, sink, FakeGrabber, lambda name, needs=None: FakeSource(name))
+    region = {"id": "a", "x": 0, "y": 0, "w": 1, "h": 1, "outputs": [{"type": "gamepad", "key": "A"}]}
+    wheel = lambda key: {"up": [{"type": "gamepad", "key": key}]}
+    held = {"VolumeUp": [{"type": "keyboard", "key": "KeyA"}]}
+    effect.apply(Profile(id="p", name="p", regions=[region], buttons=held, wheel=wheel("A")), Settings())
+    first = {g.source.name: g for g in FakeGrabber.made}
+    effect.apply(Profile(id="p", name="p", regions=[region], buttons=held, wheel=wheel("B")), Settings())
+    assert len(FakeGrabber.made) == len(first) and not any(g.closed for g in first.values())      # nothing is opened again
+    handle = first[DEVICE.wheel.source_device].handle
+    effect.apply(Profile(id="p", name="p", regions=[region], buttons=held), Settings())           # the wheel is not wanted now
+    assert [name for name, g in first.items() if g.closed] == [DEVICE.wheel.source_device]
+    effect.close()
+
+
+def test_a_held_special_operation_is_let_go_as_it_was_pressed():
+    sink = Sink()
+    effect = InputEffect(DEVICE, lambda pressed, touching: None, sink, FakeGrabber, lambda name, needs=None: FakeSource(name))
+    many = lambda *keys: {"LeftPaddle1": [{"type": "gamepad", "key": key} for key in keys]}
+    effect.apply(Profile(id="p", name="p", buttons=many("A", "B")), Settings())
+    effect.special("hix_many_leftpaddle1", True)
+    pressed = [entry for entry in sink.log if entry[1] == "key" and entry[3]]
+    effect.apply(Profile(id="p", name="p", buttons=many("X", "Y")), Settings())      # its mapping changed while held
+    released = [entry for entry in sink.log if entry[1] == "key" and not entry[3]]
+    assert sorted(e[2] for e in released) == sorted(e[2] for e in pressed) and len(pressed) == 2
+    effect.special("hix_many_leftpaddle1", False)                                     # nothing of the new one was pressed
+    assert len([e for e in sink.log if e[1] == "key"]) == 4
+    effect.close()
+
+
+def test_a_replaced_key_mapping_lets_go_of_the_old_output_and_sends_the_new_one():
+    FakeGrabber.made = []
+    sink = Sink()
+    effect = InputEffect(DEVICE, lambda pressed, touching: None, sink, FakeGrabber, lambda name, needs=None: FakeSource(name))
+    mapped = lambda key: Profile(id="p", name="p", buttons={"VolumeUp": [{"type": "keyboard", "key": key}]})
+    effect.apply(mapped("KeyA"), Settings())
+    handle = FakeGrabber.made[0].handle
+    handle(event(outputs.EV_KEY, 115, 1))
+    effect.apply(mapped("KeyB"), Settings())                       # while the button is held
+    assert [entry[3] for entry in sink.log if entry[1] == "key"] == [True, False]
+    handle(event(outputs.EV_KEY, 115, 0))                          # its release belongs to nothing now
+    handle(event(outputs.EV_KEY, 115, 1))
+    handle(event(outputs.EV_KEY, 115, 0))
+    keys = [(entry[2], entry[3]) for entry in sink.log if entry[1] == "key"]
+    assert len(FakeGrabber.made) == 1 and [down for _, down in keys] == [True, False, True, False] and keys[0][0] != keys[2][0]
+    effect.close()
+
+
+def test_what_any_layer_reads_is_read_all_the_time_and_passed_on_where_nothing_is_mapped():
+    FakeGrabber.made = []
+    sink = Sink()
+    effect = InputEffect(DEVICE, lambda pressed, touching: None, sink, FakeGrabber, lambda name, needs=None: FakeSource(name))
+    key = [{"type": "keyboard", "key": "KeyA"}]
+    profile = Profile.model_validate({"id": "p", "name": "p", "layers": [
+        {"id": "l", "name": "l", "hold": "LeftPaddle2", "wheel": {"up": key}, "buttons": {"VolumeUp": key}}]})
+    effect.apply(profile.in_effect(), Settings())
+    handles = {g.source.name: g.handle for g in FakeGrabber.made}
+    volume = next(handle for name, handle in handles.items() if name != DEVICE.wheel.source_device)
+
+    def press():
+        sink.log.clear()
+        volume(event(outputs.EV_KEY, 115, 1))
+        volume(event(outputs.EV_KEY, 115, 0))
+        return [(entry[1], entry[2]) for entry in sink.log if entry[1] in ("key", "relay")]
+
+    assert len(handles) == 2 and set(press()) == {("relay", 115)}          # passed on as it is
+    effect.apply(profile.in_effect("l"), Settings())
+    assert press() and {kind for kind, _ in press()} == {"key"}
+    effect.apply(profile.in_effect(), Settings())
+    assert set(press()) == {("relay", 115)}
+    assert len(FakeGrabber.made) == 2 and not any(g.closed for g in FakeGrabber.made)
+    effect.close()

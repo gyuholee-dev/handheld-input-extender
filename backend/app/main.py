@@ -18,7 +18,7 @@ from app.api.routes import router
 from app.devicedef import Device, find_device, read_product_name
 from app.services import session
 from app.services.controller import Controller, Effect
-from app.services.inputplumber import InputPlumber, holders, taken_over, uses_profile
+from app.services.inputplumber import InputPlumber, handled_buttons, holders, taken_over, uses_profile
 from app.services.inputs import InputEffect
 from app.services.panel import PanelEffect
 from app.services.overlay_feed import RETRY_SECONDS, Feed, OverlayEffect
@@ -39,7 +39,8 @@ class RemapEffect:
         self.loaded: tuple | None = None
 
     def apply(self, profile, settings) -> None:
-        wanted = (profile.id, tuple(sorted((s, tuple((o.type, o.key, o.value) for o in chosen)) for s, chosen in profile.buttons.items())),
+        buttons = handled_buttons(profile, self.backend.device)      # a change of the others is nothing to InputPlumber
+        wanted = (profile.id, tuple(sorted((s, tuple((o.type, o.key, o.value) for o in chosen)) for s, chosen in buttons.items())),
                   tuple(sorted(taken_over(profile, self.backend.device))),
                   tuple(sorted(holders(profile, self.backend.device).items()))) if uses_profile(profile, self.backend.device) else ()
         if wanted == self.loaded and self.backend.healthy():

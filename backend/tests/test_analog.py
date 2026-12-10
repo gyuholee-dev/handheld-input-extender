@@ -160,3 +160,27 @@ def test_a_report_read_while_the_profile_is_applied_waits_for_nothing_and_presse
     handle(report(rt=0))
     handle(report(rt=200))
     assert len(sink.log) == after
+
+
+def test_another_mapping_keeps_the_reader_and_goes_straight_to_the_new_values():
+    FakeGrabber.made = []
+    sink = Sink()
+    effect = InputEffect(DEVICE, lambda pressed, touching: None, sink, FakeGrabber, lambda name, needs=None: FakeSource(name),
+                         hidraw=lambda spec: FakeSource("hidraw"))
+
+    def mapped(sensitivity, key):
+        return profile(analogs={"LeftStick": {"output": "LeftStick", "sensitivity": sensitivity}},
+                       analog_buttons={"RightTrigger": {"outputs": {"pull": [key]}},
+                                       "LeftTrigger": {"outputs": {"pull": [{"type": "gamepad", "key": "X"}]}}})
+
+    effect.apply(mapped(2, A), Settings())
+    FakeGrabber.made[0].handle(report(lx=160, lt=200, rt=200))
+    before = len(sink.log)
+    effect.apply(mapped(1, B), Settings())                       # a layer: no new report comes in between
+    after = sink.log[before:]
+    assert len(FakeGrabber.made) == 1 and not FakeGrabber.made[0].closed
+    sticks = [entry[3] for entry in after if entry[1] == "analog"]
+    assert sticks == [pytest.approx((0.252, 0.0), abs=1e-3)]     # straight to the new value, never the middle
+    keys = [(entry[2], entry[3]) for entry in after if entry[1] == "key"]
+    assert [down for _, down in keys] == [False, True] and keys[0][0] != keys[1][0]      # only the trigger that changed
+    effect.close()

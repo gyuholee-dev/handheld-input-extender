@@ -7,6 +7,7 @@ to `pad`, which puts them into the controller InputPlumber already has (a second
 from __future__ import annotations
 
 import logging
+import threading
 
 from app import outputs
 
@@ -45,7 +46,8 @@ class VirtualDevices:
     def ensure(self, needed: set[str]) -> None:
         for name in list(self.devices):
             if name not in needed:
-                self.devices.pop(name).close()
+                # removing takes the kernel tens of milliseconds: not while input waits
+                threading.Thread(target=self.devices.pop(name).close, name="virtual device removal", daemon=True).start()
                 log.info("virtual %s removed", name)
         for name in needed:
             if name in MAKERS and name not in self.devices:

@@ -9,6 +9,7 @@ import logging
 import os
 import select
 import threading
+from pathlib import Path
 from typing import Callable
 
 log = logging.getLogger(__name__)
@@ -18,19 +19,32 @@ class DeviceMissing(OSError):
     pass
 
 
-def find(name: str, needs_abs: int | None = None):
-    import evdev
+SYSFS = Path("/sys/class/input")
+NODES = Path("/dev/input")
 
-    for path in evdev.list_devices():
+
+def _has_abs(entry: Path, code: int) -> bool:
+    words = (entry / "device" / "capabilities" / "abs").read_text().split()      # hex words of 64 bits, the highest first
+    bits = 0
+    for word in words:
+        bits = bits << 64 | int(word, 16)
+    return bool(bits >> code & 1)
+
+
+def find(name: str, needs_abs: int | None = None, sysfs: Path = SYSFS, opened: Callable | None = None):
+    """The input device of that name. Which one it is comes from sysfs, and only that one is opened: closing an event device
+    takes the kernel tens of milliseconds for all of them together, which input would have to wait for."""
+    if opened is None:
+        import evdev
+
+        opened = evdev.InputDevice
+    for entry in sorted(sysfs.glob("event*"), key=lambda entry: int(entry.name[5:])):
         try:
-            device = evdev.InputDevice(path)
-        except OSError:      # a node without a device behind it (seen on the handheld), or one just gone
+            if (entry / "device" / "name").read_text().rstrip("\n") != name or (needs_abs is not None and not _has_abs(entry, needs_abs)):
+                continue
+            return opened(str(NODES / entry.name))
+        except (OSError, ValueError):      # a node without a device behind it (seen on the handheld), or one just gone
             continue
-        if device.name == name:
-            codes = [code for code, _ in device.capabilities().get(evdev.ecodes.EV_ABS, [])]
-            if needs_abs is None or needs_abs in codes:
-                return device
-        device.close()
     raise DeviceMissing(f"input device not found: {name}")
 
 
@@ -42,6 +56,7 @@ class Grabber:
         self.handle = handle
         self.lost = lost
         self.stopping = threading.Event()
+        self.released = threading.Event()      # nothing is read and the grab is over
         self.alive = True
         self.grabbed = grab
         if grab:
@@ -65,18 +80,29 @@ class Grabber:
             self.alive = False
             self.lost()
         finally:
-            for release in (self.device.ungrab, self.device.close) if self.grabbed else (self.device.close,):
-                try:
-                    release()
-                except OSError:
-                    pass
+            if self.grabbed:
+                self._quietly(self.device.ungrab)
+            self.released.set()
+            self._quietly(self.device.close)      # slow, and nobody waits for it
+
+    @staticmethod
+    def _quietly(release: Callable[[], None]) -> None:
+        try:
+            release()
+        except OSError:
+            pass
+
+    def set_grab(self, grab: bool) -> None:
+        """Takes the device for the daemon alone, or goes back to reading along; the reading goes on."""
+        if grab != self.grabbed:
+            (self.device.grab if grab else self.device.ungrab)()
+            self.grabbed = grab
 
     def close(self) -> None:
         if self.stopping.is_set():
             return
         self.stopping.set()
         os.write(self.wake_write, b"x")
-        self.thread.join(timeout=2)
-        if not self.thread.is_alive():
+        if self.released.wait(2):
             os.close(self.wake_read)
             os.close(self.wake_write)

@@ -268,3 +268,13 @@ def test_stopping_closes_an_effect_that_can_close_and_does_not_apply_to_it(paths
 
     Controller(Store(paths), [Closing()], lambda: True).stop()
     assert done == ["close"]
+
+
+def test_a_stick_that_one_layer_takes_goes_on_as_it_is_everywhere_else():
+    profile = Profile.model_validate({"id": "p-1", "name": "p", "layers": [
+        {"id": "l", "name": "l", "hold": "LeftPaddle2", "analogs": {"LeftStick": {"output": "RightStick", "sensitivity": 2}}}]})
+    plain, held = profile.in_effect(), profile.in_effect("l")
+    assert {s: (a.output, a.sensitivity) for s, a in plain.analogs.items()} == {"LeftStick": ("LeftStick", 1), "RightStick": ("RightStick", 1)}
+    assert {s: a.output for s, a in held.analogs.items()} == {"LeftStick": "RightStick"}      # the right stick gives way
+    assert plain.takes() == held.takes() and not profile.analogs                              # InputPlumber's profile stays
+    assert held.states() == plain.states() == (profile, *profile.layers)

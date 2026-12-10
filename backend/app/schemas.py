@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
 from app import outputs
 
@@ -122,6 +122,10 @@ class Mappings(Strict):
             if converted:
                 data["analog_buttons"] = converted
         return data
+
+    def takes(self) -> set[str]:
+        """The sticks and triggers whose own value does not simply reach the game."""
+        return set(self.analogs) | {analog.output for analog in self.analogs.values()} | set(self.analog_buttons)
 
     @model_validator(mode="after")
     def analogs_match(self) -> "Mappings":
@@ -261,6 +265,7 @@ class ProfileBody(Mappings):
 
 class Profile(ProfileBody):
     id: str = Field(pattern=ID_PATTERN)
+    _states: tuple = PrivateAttr(default=())      # of a profile in effect: see states()
 
     @property
     def builtin(self) -> bool:
@@ -268,13 +273,25 @@ class Profile(ProfileBody):
 
     def in_effect(self, held: str | None = None) -> "Profile":
         """The mappings to use while the layer `held` is held (none: the profile's own). The layer's mappings are put over
-        the profile's, input by input."""
+        the profile's, input by input.
+
+        A stick or trigger that the profile or any of its layers takes is the daemon's all the time: where nothing is mapped
+        it goes on as it is. Handing it back and forth would put it to the middle at every change."""
         layer = next((layer for layer in self.layers if layer.id == held), None)
-        if layer is None:
-            return self
-        merged = {field: {**getattr(self, field), **getattr(layer, field)}
+        merged = {field: {**getattr(self, field), **(getattr(layer, field) if layer else {})}
                   for field in ("buttons", "wheel", "analogs", "analog_buttons")}
-        return self.model_copy(update=merged)      # not validated again: a layer may use an output that the profile does too
+        taken = {name for state in self.states() for name in state.takes()}
+        passed_on = taken - Mappings.model_construct(**merged).takes()
+        if layer is None and not passed_on:
+            return self
+        merged["analogs"].update({name: Analog(output=name) for name in sorted(passed_on)})
+        effective = self.model_copy(update=merged)      # not validated again: a layer may use an output that the profile does too
+        effective._states = self.states()
+        return effective
+
+    def states(self) -> tuple[Mappings, ...]:
+        """The profile's own mappings and those of its layers, also when this is the profile with a layer put over it."""
+        return self._states or (self, *self.layers)
 
 
 def passthrough() -> Profile:

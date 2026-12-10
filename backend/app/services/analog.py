@@ -75,13 +75,34 @@ class AnalogMapper:
         self.send, self.press = send, press
         self.last: dict[str, tuple[float, float] | float] = {}
         self.held: dict[str, set[str]] = {name: set() for name in buttons}
+        self.values: dict = {}            # the newest report
         self.lock = threading.Lock()      # its own: the reading thread must not wait for whoever is ending it
         self.stopped = False
 
     def feed(self, values: dict) -> None:
         with self.lock:
             if not self.stopped:      # a report that was already read when everything was let go presses nothing again
+                self.values = values
                 self._feed(values)
+
+    def change(self, analogs: dict[str, Analog], buttons: dict[str, AnalogButtons]) -> None:
+        """Another mapping while the reading goes on, put into effect at once. What it does the same stays as it is: nothing
+        goes to the middle or is let go in between."""
+        with self.lock:
+            for source, held in self.held.items():
+                old = self.buttons[source].outputs
+                new = buttons[source].outputs if source in buttons else {}
+                for button in [b for b in held if old.get(b) != new.get(b)]:
+                    if button in old:
+                        self.press(old[button], False)
+                    held.discard(button)
+            targets = {analog.output for analog in analogs.values()}
+            for output in [o for o in self.last if o not in targets]:      # nothing goes there any more
+                out = self.last.pop(output)
+                self.send(output_capability(output), (0.0, 0.0) if isinstance(out, tuple) else 0.0)
+            self.analogs, self.buttons = analogs, buttons
+            self.held = {name: self.held.get(name, set()) for name in buttons}
+            self._feed(self.values)
 
     def _feed(self, values: dict) -> None:
         for source, analog in self.analogs.items():

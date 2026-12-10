@@ -68,3 +68,24 @@ def test_a_trigger_mapped_to_itself_is_left_as_it_is():
 def test_buttons_the_daemon_reads_stay_out_of_the_inputplumber_profile():
     profile = Profile(id="v", name="v", buttons={"VolumeUp": Output(type="gamepad", key="A")})
     assert build_profile(profile, DEVICE, {"mapping": []})["mapping"] == []
+
+
+def test_a_button_the_daemon_reads_itself_does_not_load_anything_into_inputplumber():
+    from app.main import RemapEffect
+    from app.schemas import Profile, Settings
+
+    loaded = []
+
+    class Backend:
+        device = DEVICE
+        def apply(self, profile): loaded.append(profile.id)
+        def healthy(self): return True
+
+    mapped = lambda volume, paddle: Profile(id="p", name="p", buttons={
+        "VolumeUp": [{"type": "gamepad", "key": volume}], "LeftPaddle1": [{"type": "gamepad", "key": paddle}]})
+    effect = RemapEffect(Backend())
+    effect.apply(mapped("X", "A"), Settings())
+    effect.apply(mapped("Y", "A"), Settings())
+    assert loaded == ["p"]
+    effect.apply(mapped("Y", "B"), Settings())
+    assert loaded == ["p", "p"]

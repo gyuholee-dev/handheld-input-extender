@@ -54,12 +54,22 @@ class Wheel:
             except OSError as error:
                 log.warning("wheel output failed: %s", error)
 
-    def close(self) -> None:
+    def change(self, mapping: dict[str, list[Output]]) -> None:
+        """Another mapping: notches that wait are forgotten, a click that now does something else is let go."""
+        self._forget()
+        if self.clicked and mapping.get("click") != self.mapping.get("click"):
+            self.click(False)
+        self.mapping = mapping
+
+    def _forget(self) -> None:
         while not self.notches.empty():
             try:
                 self.notches.get_nowait()
             except queue.Empty:
                 break
+
+    def close(self) -> None:
+        self._forget()
         self.notches.put(None)
         self.worker.join(timeout=2)
         self.click(False)

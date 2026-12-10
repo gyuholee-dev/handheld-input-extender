@@ -31,12 +31,17 @@ def taken_over(profile: Profile, device: Device) -> set[str]:
     as buttons, and the outputs that analog inputs go to."""
     if not device.analog:
         return set()
-    return set(profile.analogs) | {analog.output for analog in profile.analogs.values()} | set(profile.analog_buttons)
+    return profile.takes()
+
+
+def handled_buttons(profile: Profile, device: Device) -> dict:
+    """The mapped body buttons that InputPlumber handles: not those the daemon reads itself."""
+    return {source: chosen for source, chosen in profile.buttons.items() if device.button(source) and not device.button(source).key}
 
 
 def uses_profile(profile: Profile, device: Device) -> bool:
     """Whether InputPlumber needs a profile of ours for this one."""
-    return bool(profile.buttons or profile.layers or taken_over(profile, device))
+    return bool(handled_buttons(profile, device) or profile.layers or taken_over(profile, device))
 
 
 def holders(profile: Profile, device: Device) -> dict[str, str]:
@@ -47,7 +52,7 @@ def holders(profile: Profile, device: Device) -> dict[str, str]:
 
 def build_profile(profile: Profile, device: Device, original: dict[str, Any]) -> dict[str, Any]:
     """The default profile with the mappings of this profile put over it."""
-    changed = {source: chosen for source, chosen in profile.buttons.items() if device.button(source) and not device.button(source).key}
+    changed = handled_buttons(profile, device)
     held_by = holders(profile, device)
     mapping = [entry for entry in original.get("mapping", [])
                if entry.get("source_event", {}).get("gamepad", {}).get("button") not in changed | held_by.keys()]
