@@ -24,26 +24,35 @@ export function touchEvents(before, now, width, height) {
   return events;
 }
 
-/** Every frame is written whole to one of a few files that take turns (the panel reads the newest while the next is made), and
- * `F <file number>` is said on the output for it. A frame of another size is not passed on: the panel takes only its own. */
-export function createFrameSink({ dir, width, height, say, slots = 3 }) {
-  const files = Array.from({ length: slots }, (_, i) => fs.openSync(path.join(dir, `frame${i}.raw`), 'w'));
-  let index = 0;
+/** The file frame.raw is the whole picture, as large as the screen (black at first). What a paint changed is written into it
+ * at its place, and `F x y width height` is said on the output: the panel copies only that. Writing while the panel reads can
+ * show a mix of two frames for the one frame in which it happens; the next word about that area puts it right. A frame of
+ * another size is not passed on: the panel takes only its own. */
+export function createFrameSink({ dir, width, height, say }) {
+  const file = fs.openSync(path.join(dir, 'frame.raw'), 'w');
+  fs.ftruncateSync(file, width * height * 4);
   let wrongSizes = 0;
   return {
-    paint(image) {
+    paint(image, dirty = { x: 0, y: 0, width, height }) {
       const size = image.getSize();
+      if (!size.width || !size.height) return; // an empty frame has nothing to show
       if (size.width !== width || size.height !== height) {
         if (!wrongSizes++) say(`SIZE ${size.width}x${size.height}`);
         return;
       }
-      const bitmap = image.toBitmap(); // BGRA: what hix-panel takes as XRGB
-      const slot = index++ % slots;
-      fs.writeSync(files[slot], bitmap, 0, bitmap.length, 0);
-      say(`F ${slot}`);
+      const x = Math.max(0, dirty.x);
+      const y = Math.max(0, dirty.y);
+      const w = Math.min(width, dirty.x + dirty.width) - x;
+      const h = Math.min(height, dirty.y + dirty.height) - y;
+      if (w <= 0 || h <= 0) return;
+      const part = w === width && h === height ? image : image.crop({ x, y, width: w, height: h });
+      const bitmap = part.toBitmap(); // BGRA: what hix-panel takes as XRGB
+      if (w === width) fs.writeSync(file, bitmap, 0, bitmap.length, y * width * 4);
+      else for (let row = 0; row < h; row++) fs.writeSync(file, bitmap, row * w * 4, w * 4, ((y + row) * width + x) * 4);
+      say(`F ${x} ${y} ${w} ${h}`);
     },
     close() {
-      for (const file of files) fs.closeSync(file);
+      fs.closeSync(file);
     },
   };
 }

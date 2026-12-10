@@ -251,34 +251,34 @@ def test_no_panel_without_the_desktop_app_or_the_web_page(tmp_path):
     assert fake.started == [] and e.candidate() is None
 
 
-def test_the_renderer_passes_on_only_the_newest_frame(tmp_path):
+def test_what_changes_while_the_panel_is_busy_is_put_together(tmp_path):
     gate, shown = threading.Event(), []
 
-    def show(file):
-        shown.append(file.name)
+    def show(file, area):
+        shown.append((file.name, area))
         gate.wait(2)
         return True
 
     render = FakeRender()
     renderer = Renderer(render(None, "", tmp_path, (1, 1)), tmp_path, show, lambda: None)
     renderer.start()
-    render.writers[0].write("F 0\n")
+    render.writers[0].write("F 0 0 100 100\n")
     render.writers[0].flush()
-    assert until(lambda: shown == ["frame0.raw"])
-    render.writers[0].write("F 1\nF 2\n")                   # two more while the panel is busy with the first: only the last counts
+    assert until(lambda: shown == [("frame.raw", (0, 0, 100, 100))])
+    render.writers[0].write("F 10 20 30 40\nF 50 5 10 10\n")      # two more while the panel is busy with the first
     render.writers[0].flush()
     time.sleep(0.1)
     gate.set()
-    assert until(lambda: shown == ["frame0.raw", "frame2.raw"])
+    assert until(lambda: shown[1:] == [("frame.raw", (10, 5, 50, 55))])
     render.writers[0].close()
     renderer.stop()
-    assert shown == ["frame0.raw", "frame2.raw"]
+    assert len(shown) == 2
 
 
 def test_a_renderer_that_ends_lets_go_of_the_panel(tmp_path):
     ended = []
     render = FakeRender()
-    renderer = Renderer(render(None, "", tmp_path, (1, 1)), tmp_path, lambda file: True, lambda: ended.append(True))
+    renderer = Renderer(render(None, "", tmp_path, (1, 1)), tmp_path, lambda file, area: True, lambda: ended.append(True))
     renderer.start()
     render.writers[0].close()                                # the process is gone
     assert until(lambda: ended == [True])
@@ -337,9 +337,28 @@ def test_fingers_are_told_to_the_page_without_waiting_and_moves_are_not_piled_up
         def __init__(self):
             self.stdin = io.StringIO()
 
-    renderer = Renderer(Process(), tmp_path, lambda file: True, lambda: None)
+    renderer = Renderer(Process(), tmp_path, lambda file, area: True, lambda: None)
     renderer.touch([(0, 0.1, 0.1)])
     renderer.touch([(0, 0.2, 0.2)])      # the same finger, moved
     renderer.touch([(0, 0.2, 0.2), (1, 0.5, 0.5)])
     renderer.touch([])
     assert renderer.touches == [[(0, 0.2, 0.2)], [(0, 0.2, 0.2), (1, 0.5, 0.5)], []]
+
+
+def test_the_page_is_not_drawn_while_the_backlight_gives_no_light(tmp_path):
+    node = tmp_path / "backlight" / "amdgpu_bl1"
+    node.mkdir(parents=True)
+    level = node / "actual_brightness"
+    level.write_text("0\n")
+    e = effect(tmp_path, Fake(), eDP_1="disabled", DP_2="enabled")
+    e.backlights = node.parent
+    apply(e)
+    assert e.panel.renderer.dark                     # lit while the screen was dark
+    level.write_text("2639\n")
+    e.backlight_changed()
+    assert not e.panel.renderer.dark
+    level.write_text("0\n")
+    e.backlight_changed()
+    assert e.panel.renderer.dark
+    apply(e, on=False)
+    e.backlight_changed()                            # no panel: nothing to tell

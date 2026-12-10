@@ -115,7 +115,8 @@ class Watchers:
                 loop.call_later(3.0, mode_changed)
 
         loop = asyncio.get_running_loop()
-        self.displays = DisplayWatcher(display_changed)
+        panels = [effect for effect in effects if isinstance(effect, PanelEffect)]
+        self.displays = DisplayWatcher(display_changed, lambda: [panel.backlight_changed() for panel in panels])
         self.overlay = ExitWatcher(process_ended)
         self.panel = ExitWatcher(process_ended)      # the panel process ends: look again, and try again later
         for effect in effects:

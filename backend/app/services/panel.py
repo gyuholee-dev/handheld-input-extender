@@ -8,9 +8,10 @@ hix-panel (native/) lights it and keeps it lit; this effect runs it exactly as l
   (libhix-drm-guard.so) loaded - without it gamescope turns the panel off again within a frame.
 
 What the panel shows is a web page (the daemon's own, #panel) that the desktop app draws offscreen, by the CPU and with the lowest
-priority so that the game comes first; its frames go to hix-panel as they are made, the newest one only. The touch regions, their
+priority so that the game comes first; what its frames change goes to hix-panel as they are made. The touch regions, their
 glow and what moves behind them are all that page; the daemon keeps judging the touches and tells the page what they are. Fingers
-on a page region go to the desktop app, which gives them to the page as touches.
+on a page region go to the desktop app, which gives them to the page as touches. While the backlight gives no light (Steam dims
+it away when nothing is done) the page is not drawn.
 
 What gamescope and the screens are like is not asked here: it is what screens.py last saw. The panel is started only when
 nobody uses it (at the start of game mode gamescope lets go of it with its first mode set). Starting and ending hix-panel take
@@ -39,17 +40,20 @@ from app.services.screens import Screens
 log = logging.getLogger(__name__)
 RETRY_SECONDS = 5.0       # hix-panel that failed or ended is not started again sooner than this
 READY_SECONDS = 3.0       # how long it may take to say that the panel is lit
-FRAME_RATE = 30           # the page is drawn at most this often: the game comes first
+FRAME_RATE = 240          # the page is drawn at most this often, and only when it changes: higher follows a finger closer
 
 
 class Renderer:
-    """The desktop app drawing the page of the panel: its frames (files, three taking turns) go to the panel, the newest one only."""
+    """The desktop app drawing the page of the panel: it keeps the picture in a file and says what changed in it. That goes to
+    the panel; what changes while the panel is busy is put together and goes at once after."""
 
     def __init__(self, process: subprocess.Popen, frames: Path, show: Callable[[Path], bool], on_end: Callable[[], None]):
         self.process, self.frames, self.show, self.on_end = process, frames, show, on_end
         self.condition = threading.Condition()
-        self.slot: str | None = None
+        self.area: tuple[int, int, int, int] | None = None      # changed and not shown yet: left, top, right, bottom
         self.touches: list = []      # not told yet: lists of (finger, x, y)
+        self.dark = False            # nothing is to be drawn
+        self.told_dark = False
         self.stopped = False
         self.threads = [threading.Thread(target=self._read, name="panel-renderer", daemon=True),
                         threading.Thread(target=self._send, name="panel-frames", daemon=True),
@@ -62,9 +66,11 @@ class Renderer:
     def _read(self) -> None:
         for line in self.process.stdout:
             parts = line.split()
-            if parts[:1] == ["F"] and len(parts) >= 2:
+            if parts[:1] == ["F"] and len(parts) == 5:
+                x, y, width, height = map(int, parts[1:])
                 with self.condition:
-                    self.slot = parts[1]
+                    left, top, right, bottom = self.area or (x, y, x + width, y + height)
+                    self.area = (min(left, x), min(top, y), max(right, x + width), max(bottom, y + height))
                     self.condition.notify_all()
             elif parts[:1] in (["FAILED"], ["SIZE"]):
                 log.warning("panel page: %s", line.strip())
@@ -79,11 +85,12 @@ class Renderer:
     def _send(self) -> None:
         while True:
             with self.condition:
-                self.condition.wait_for(lambda: self.slot is not None or self.stopped)
+                self.condition.wait_for(lambda: self.area is not None or self.stopped)
                 if self.stopped:
                     return
-                slot, self.slot = self.slot, None
-            if not self.show(self.frames / f"frame{slot}.raw"):
+                area, self.area = self.area, None
+            left, top, right, bottom = area
+            if not self.show(self.frames / "frame.raw", (left, top, right - left, bottom - top)):
                 log.warning("the panel does not take pictures any more")
                 self.on_end()
                 return
@@ -98,15 +105,24 @@ class Renderer:
                 self.touches.append(fingers)
             self.condition.notify_all()
 
+    def pause(self, dark: bool) -> None:
+        with self.condition:
+            self.dark = dark
+            self.condition.notify_all()
+
     def _tell(self) -> None:
         while True:
             with self.condition:
-                self.condition.wait_for(lambda: self.touches or self.stopped)
+                self.condition.wait_for(lambda: self.touches or self.dark != self.told_dark or self.stopped)
                 if self.stopped:
                     return
-                fingers = self.touches.pop(0)
+                if self.dark != self.told_dark:
+                    self.told_dark = self.dark
+                    line = "pause" if self.dark else "resume"
+                else:
+                    line = f"touch {json.dumps(self.touches.pop(0))}"
             try:
-                self.process.stdin.write(f"touch {json.dumps(fingers)}\n")
+                self.process.stdin.write(f"{line}\n")
                 self.process.stdin.flush()
             except (OSError, ValueError):      # it ended; the reading of its output notices
                 return
@@ -134,10 +150,10 @@ class Panel:
         self.size = size
         self.renderer: Renderer | None = None
 
-    def show(self, file: Path) -> bool:
-        """A picture of XRGB pixels from a file; true when the panel took it."""
+    def show(self, file: Path, area: tuple[int, int, int, int]) -> bool:
+        """A picture of XRGB pixels in a file, of which the area (x, y, width, height) changed; true when the panel took it."""
         try:
-            self.process.stdin.write(f"raw {file}\n")
+            self.process.stdin.write(f"part {' '.join(map(str, area))} {file}\n")
             self.process.stdin.flush()
             while True:       # a line that is not the answer ("hotplug") is not for this call
                 line = self.process.stdout.readline().strip()
@@ -217,7 +233,9 @@ def page_url() -> str | None:
 class PanelEffect:
     def __init__(self, screens: Screens, binary: Path | None = None, start=start_panel, clock=time.monotonic,
                  desktop: Path | None = None, frames: Path | None = None, render=start_renderer,
-                 url: Callable[[], str | None] = page_url, run: Callable[[Callable[[], None]], object] | None = None):
+                 url: Callable[[], str | None] = page_url, run: Callable[[Callable[[], None]], object] | None = None,
+                 backlights: Path = Path("/sys/class/backlight")):
+        self.backlights = backlights
         self.screens = screens
         self.binary = binary if binary is not None else config.panel_binary()
         self.start = start
@@ -234,6 +252,19 @@ class PanelEffect:
         self.panel: Panel | None = None
         self.tried_at = -RETRY_SECONDS
         self.warned: str | None = None
+
+    def dark(self) -> bool:
+        """The built-in screen gives no light."""
+        try:
+            return any(int((node / "actual_brightness").read_text()) == 0 for node in self.backlights.glob("*"))
+        except (OSError, ValueError):
+            return False
+
+    def backlight_changed(self) -> None:
+        panel = self.panel
+        renderer = panel.renderer if panel else None
+        if renderer:
+            renderer.pause(self.dark())
 
     def touch(self, fingers: list) -> None:
         panel = self.panel
@@ -318,6 +349,7 @@ class PanelEffect:
             return
         panel.renderer = Renderer(process, self.frames, panel.show, lambda: panel.process.terminate())      # the panel is lit and shows nothing: let go of it
         panel.renderer.start()
+        panel.renderer.pause(self.dark())
 
     def _end(self) -> None:
         self.on_start(None)

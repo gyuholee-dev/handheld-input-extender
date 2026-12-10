@@ -8,6 +8,7 @@
                  gamescope, and the plugin reporting from Steam
   input devices  inotify on /dev/input (InputPlumber's mouse comes back after a restart)
   child process  a pidfd for its end
+  screens        kernel uevents: a monitor plugged in or out, the built-in backlight changed
 
 Linux only.
 """
@@ -110,11 +111,11 @@ class MountWatcher:
 
 
 class DisplayWatcher:
-    """Kernel uevents of the drm subsystem (a monitor plugged in or pulled out): `changed()`. What the uevent says is not
-    looked at, the caller looks at the screens."""
+    """Kernel uevents of the drm subsystem (a monitor plugged in or pulled out): `changed()`; of the backlight subsystem (the
+    brightness was set): `lighting()`. What the uevent says is not looked at, the caller looks."""
 
-    def __init__(self, changed: Callable[[], None]):
-        self.changed = changed
+    def __init__(self, changed: Callable[[], None], lighting: Callable[[], None] = lambda: None):
+        self.changed, self.lighting = changed, lighting
         self.sock = socket.socket(socket.AF_NETLINK, socket.SOCK_DGRAM | socket.SOCK_NONBLOCK, 15)      # NETLINK_KOBJECT_UEVENT
         self.sock.bind((0, 1))                                                                         # the kernel's group
         asyncio.get_running_loop().add_reader(self.sock.fileno(), self._read)
@@ -124,8 +125,11 @@ class DisplayWatcher:
             data = self.sock.recv(8192)
         except BlockingIOError:
             return
-        if b"\0SUBSYSTEM=drm\0" in data or data.endswith(b"\0SUBSYSTEM=drm"):
+        said = data.split(b"\0")
+        if b"SUBSYSTEM=drm" in said:
             self.changed()
+        elif b"SUBSYSTEM=backlight" in said:
+            self.lighting()
 
     def close(self) -> None:
         asyncio.get_running_loop().remove_reader(self.sock.fileno())

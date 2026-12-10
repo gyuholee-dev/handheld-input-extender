@@ -7,6 +7,8 @@
 //                                               gamescope away from them) and commits a picture. Commands on stdin, one per line:
 //                                                 fill RRGGBB     fill the screen with a colour
 //                                                 raw <path>      show a file of XRGB8888 pixels, as large as the screen
+//                                                 part X Y W H <path>   the same file, of which only this area has changed
+//                                                                       since it was last shown: only that is copied
 //                                                 bars            colour bars with a white stripe that keeps moving
 //                                                 quit
 //                                               It also stops, and gives everything back, when a monitor is plugged in or out.
@@ -134,7 +136,10 @@ static int take_master(pid_t pid) {
 }
 
 // two buffers: one is on the screen while the next picture is drawn into the other, then a page flip swaps them
+struct area { int x0, y0, x1, y1; };      // empty when x1 <= x0
+
 struct buffer {
+    struct area due;      // what the picture file has and this buffer does not yet
     uint32_t handle, fb, pitch;
     uint64_t size;
     uint8_t *map;
@@ -300,6 +305,17 @@ static void start_bars(struct panel *p) {
     p->animate = 1;
 }
 
+static struct area joined(struct area a, struct area b) {
+    if (a.x1 <= a.x0 || a.y1 <= a.y0) return b;
+    if (b.x1 <= b.x0 || b.y1 <= b.y0) return a;
+    return (struct area){a.x0 < b.x0 ? a.x0 : b.x0, a.y0 < b.y0 ? a.y0 : b.y0, a.x1 > b.x1 ? a.x1 : b.x1, a.y1 > b.y1 ? a.y1 : b.y1};
+}
+
+// neither buffer holds the picture file any more (something else was drawn into them)
+static void forget_file(struct panel *p) {
+    for (int i = 0; i < 2; i++) p->buf[i].due = (struct area){0, 0, p->mode.hdisplay, p->mode.vdisplay};
+}
+
 static void paint(const struct panel *p, struct buffer *b, uint32_t pixel) {
     for (uint32_t y = 0; y < p->mode.vdisplay; y++) {
         uint32_t *row = (uint32_t *)(b->map + (uint64_t)y * b->pitch);
@@ -312,18 +328,28 @@ static int fill(struct panel *p, uint32_t pixel) {
     p->animate = 0;
     paint(p, &p->buf[1 - p->front], pixel);
     p->buf[p->front].stale = 1;
+    forget_file(p);
     return flip(p);
 }
 
-static int show_raw(struct panel *p, const char *path) {
-    FILE *file = fopen(path, "rb");
-    if (!file) return -1;
+// the file is the whole picture; `changed` is what is new in it. The buffer that is drawn into also lacks what was new the
+// time before, which only went into the other one.
+static int show_file(struct panel *p, const char *path, struct area changed) {
+    int width = p->mode.hdisplay, height = p->mode.vdisplay;
+    if (changed.x0 < 0 || changed.y0 < 0 || changed.x1 > width || changed.y1 > height) return -1;
+    int file = open(path, O_RDONLY | O_CLOEXEC);
+    if (file < 0) return -1;
     struct buffer *b = &p->buf[1 - p->front];
-    size_t row = (size_t)p->mode.hdisplay * 4;
     p->animate = 0;
-    for (uint32_t y = 0; y < p->mode.vdisplay; y++)
-        if (fread(b->map + (uint64_t)y * b->pitch, 1, row, file) != row) { fclose(file); return -1; }
-    fclose(file);
+    for (int i = 0; i < 2; i++) p->buf[i].due = joined(p->buf[i].due, changed);
+    struct area a = b->due;
+    for (int y = a.y0; y < a.y1; y++) {
+        size_t bytes = (size_t)(a.x1 - a.x0) * 4;
+        off_t at = ((off_t)y * width + a.x0) * 4;
+        if (pread(file, b->map + (uint64_t)y * b->pitch + (size_t)a.x0 * 4, bytes, at) != (ssize_t)bytes) { close(file); return -1; }
+    }
+    close(file);
+    b->due = (struct area){0, 0, 0, 0};
     b->stale = 1;
     p->buf[p->front].stale = 1;
     return flip(p);
@@ -396,6 +422,7 @@ static int run(pid_t pid, const char *connector) {
         return 1;
     }
     p.lit = 1;
+    forget_file(&p);
     int hotplug = open_hotplug();
     hotplug_happened(hotplug); // what came before is not news
     printf("ready %ux%u connector=%u crtc=%u plane=%u\n", p.mode.hdisplay, p.mode.vdisplay, p.connector, p.crtc, p.plane);
@@ -420,7 +447,14 @@ static int run(pid_t pid, const char *connector) {
             if (strcmp(line, "quit") == 0) { stop = 1; }
             else if (sscanf(line, "fill %x", &colour) == 1) puts(fill(&p, colour) ? "error fill" : "ok");
             else if (strcmp(line, "bars") == 0) { start_bars(&p); puts("ok"); }
-            else if (strncmp(line, "raw ", 4) == 0) puts(show_raw(&p, line + 4) ? "error raw" : "ok");
+            else if (strncmp(line, "raw ", 4) == 0) {
+                forget_file(&p);
+                puts(show_file(&p, line + 4, (struct area){0, 0, 0, 0}) ? "error raw" : "ok");
+            } else if (strncmp(line, "part ", 5) == 0) {
+                int x, y, w, h, path = 0;
+                int read_all = sscanf(line, "part %d %d %d %d %n", &x, &y, &w, &h, &path) == 4 && path && w > 0 && h > 0;
+                puts(!read_all || show_file(&p, line + path, (struct area){x, y, x + w, y + h}) ? "error part" : "ok");
+            }
             else puts("error unknown command");
             fflush(stdout);
             used -= end + 1 - line;
