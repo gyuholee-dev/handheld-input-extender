@@ -241,3 +241,16 @@ def test_catalog_marks_the_outputs_that_can_have_a_value():
 
     gamepad = {entry["key"]: entry["analog"] for entry in outputs.catalog()["gamepad"]}
     assert gamepad["LS_RIGHT"] and gamepad["RT"] and not gamepad["A"]
+
+
+def test_a_layer_button_does_not_wait_for_effects_being_applied(tmp_path):
+    import threading
+    from app.services.controller import Controller
+    controller = Controller.__new__(Controller)
+    controller.lock, controller.held_lock, controller.held = threading.RLock(), threading.Lock(), None
+    with controller.lock:                                   # an apply is under way
+        done = []
+        press = threading.Thread(target=lambda: done.append(controller.hold("shift", True)))
+        press.start()
+        press.join(timeout=2)
+        assert done == [True]

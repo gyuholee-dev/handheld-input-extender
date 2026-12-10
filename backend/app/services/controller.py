@@ -36,6 +36,7 @@ class Controller:
         self.error: str | None = None
         self.reported = False               # whether the plugin has told about games at all
         self.held: str | None = None        # the layer whose button is held now
+        self.held_lock = threading.Lock()   # its own: pressing a layer button must not wait for effects being applied
         self.listener = lambda state: None  # told after every change, with the new state
 
     def _restore(self) -> Switching:
@@ -60,7 +61,7 @@ class Controller:
 
     def hold(self, layer_id: str, pressed: bool) -> bool:
         """The button of a layer was pressed or let go. True when the layer in use changed: the runner has to look again."""
-        with self.lock:
+        with self.held_lock:
             held = layer_id if pressed else (None if self.held == layer_id else self.held)
             changed, self.held = held != self.held, held
             return changed

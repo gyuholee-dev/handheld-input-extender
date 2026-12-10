@@ -21,8 +21,9 @@ from app.services.controller import Controller, Effect
 from app.services.inputplumber import InputPlumber, holders, taken_over, uses_profile
 from app.services.inputs import InputEffect
 from app.services.panel import PanelEffect
-from app.services.overlay_feed import RETRY_SECONDS, Feed, OverlayEffect, display_lit
+from app.services.overlay_feed import RETRY_SECONDS, Feed, OverlayEffect
 from app.services.runner import Runner
+from app.services.screens import NOTICE, Screens
 from app.services.store import Store, StoreError
 from app.services.watch import DisplayWatcher, ExitWatcher, FileWatcher, MountWatcher, watch_inputplumber
 from app.web import WebGate
@@ -60,7 +61,7 @@ class Watchers:
     RUNTIME = Path("/run/user")
 
     @classmethod
-    async def start(cls, runner: Runner, effects: list[Effect], look_for_game_mode) -> "Watchers":
+    async def start(cls, runner: Runner, effects: list[Effect], screens: Screens, look_for_game_mode) -> "Watchers":
         self = cls()
 
         def mode_changed() -> None:
@@ -72,7 +73,7 @@ class Watchers:
                 self.files.watch(folder / name)
                 mode_changed()
             elif folder.parent == self.RUNTIME:
-                if name.startswith("gamescope"):
+                if name.startswith("gamescope") or name == NOTICE:      # NOTICE: gamescope has set a mode
                     mode_changed()
             else:
                 runner.trigger()      # an input device appeared or went
@@ -100,25 +101,28 @@ class Watchers:
         self.files.watch(Path("/dev/input"))
         self.bus = await watch_inputplumber(heard)
 
-        def overlay_ended() -> None:
-            runner.trigger()
-            runner.later(RETRY_SECONDS + 0.1)
+        def process_ended() -> None:
+            mode_changed()
+            runner.later(RETRY_SECONDS + 0.1)      # nothing tells when starting it again would work
 
         def display_changed() -> None:
-            """The kernel tells about the monitor before the game moves to it, or away from it: look again after that too."""
-            runner.trigger()
-            runner.later(1.0)
-            runner.later(3.0)
+            """The kernel tells about the monitor before the game moves to it, or away from it. The move itself is told by the
+            guard library; only without that is it looked at again after a while."""
+            mode_changed()
+            if not screens.state.notices:
+                loop.call_later(1.0, mode_changed)
+                loop.call_later(3.0, mode_changed)
 
-        self.displays = DisplayWatcher(display_changed)
-        self.overlay = ExitWatcher(overlay_ended)
-        self.panel = ExitWatcher(overlay_ended)      # the panel process ends: look again, and try again later
         loop = asyncio.get_running_loop()
+        self.displays = DisplayWatcher(display_changed)
+        self.overlay = ExitWatcher(process_ended)
+        self.panel = ExitWatcher(process_ended)      # the panel process ends: look again, and try again later
         for effect in effects:
             if isinstance(effect, OverlayEffect):
                 effect.on_start = lambda pid: loop.call_soon_threadsafe(self.overlay.watch, pid)
             if isinstance(effect, PanelEffect):
                 effect.on_start = lambda pid: loop.call_soon_threadsafe(self.panel.watch, pid)
+                effect.on_change = runner.trigger
             if isinstance(effect, InputEffect):
                 effect.on_lost = runner.trigger
         mode_changed()
@@ -152,13 +156,13 @@ def load_device(paths: config.Paths) -> Device:
     return find_device(paths.devices, os.environ.get("HIX_DEVICE_PRODUCT") or ("83N0" if is_fake() else read_product_name()))
 
 
-def build_effects(device: Device, paths: config.Paths, feed: Feed) -> list[Effect]:
+def build_effects(device: Device, paths: config.Paths, feed: Feed, screens: Screens) -> list[Effect]:
     if is_fake():
         return [FakeEffect()]
     # the buttons first: the wheel grab takes InputPlumber's mouse, which a new profile does not replace
-    panel = PanelEffect(device.touchscreen.display if device.touchscreen else None, frames=paths.runtime / "panel-frames")
-    # the built-in panel lit by hix-panel is not Steam's screen: the overlay window would land on the monitor of the game
-    overlay = OverlayEffect(feed, lit=lambda: display_lit(device.touchscreen.display if device.touchscreen else None) and panel.status() != "on")
+    panel = PanelEffect(screens, frames=paths.runtime / "panel-frames")
+    # the touch regions are drawn only where the game is on the built-in panel: with a monitor the window would land on that
+    overlay = OverlayEffect(feed, lit=lambda: screens.state.lit)
     inputs = InputEffect(device, on_touch=overlay.touch)
     inputs.on_values = overlay.values
     inputs.panel_possible = lambda: panel.candidate() is not None
@@ -184,7 +188,8 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
     device = load_device(paths)
     store = Store(paths)
     feed, states = Feed(), Feed()     # for the overlay, and for the clients that show the state
-    effects = build_effects(device, paths, feed) if effects is None else effects
+    screens = Screens(device.touchscreen.display if device.touchscreen else None)
+    effects = build_effects(device, paths, feed, screens) if effects is None else effects
     watching = game_mode is None and not is_fake()
     game = {"on": True if is_fake() else False}
     controller = Controller(store, effects, game_mode or (lambda: game["on"]))
@@ -200,9 +205,9 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
             effect.on_view = lambda off, hidden: [overlay.set_view(off, hidden) for overlay in overlays]
 
     def look_for_game_mode(watchers: Watchers) -> None:
-        found = session.game_mode_process()
-        game["on"] = found is not None
-        watchers.session.watch(found[0] if found else None)
+        state = screens.look()
+        game["on"] = state.game is not None
+        watchers.session.watch(state.game)
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -212,7 +217,7 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
         watchers = None
         try:
             if watching:
-                watchers = await Watchers.start(runner, effects, look_for_game_mode)
+                watchers = await Watchers.start(runner, effects, screens, look_for_game_mode)
                 loop = asyncio.get_running_loop()
                 app.state.look_again = lambda: loop.call_soon_threadsafe(watchers.look_again)
             for effect in effects:

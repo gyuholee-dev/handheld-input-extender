@@ -11,8 +11,10 @@ What the panel shows is a web page (the daemon's own, #panel) that the desktop a
 priority so that the game comes first; its frames go to hix-panel as they are made, the newest one only. The touch regions, their
 glow and the picture of the game are all that page; the daemon keeps judging the touches and tells the page what they are.
 
-It is looked at again when the monitor comes or goes (the DisplayWatcher), when gamescope ends and when hix-panel ends
-(the ExitWatchers of the daemon). hix-panel gives the panel back by itself on a hotplug event and when gamescope is gone.
+What gamescope and the screens are like is not asked here: it is what screens.py last saw. The panel is started only when
+nobody uses it (at the start of game mode gamescope lets go of it with its first mode set). Starting and ending hix-panel take
+a while and are done on a thread of their own, so that nothing else waits for them. hix-panel gives the panel back by itself on a
+hotplug event and when gamescope is gone.
 """
 from __future__ import annotations
 
@@ -23,40 +25,19 @@ import select
 import subprocess
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Callable
 
 from app import config
 from app.schemas import Profile, Settings
 from app.services import session
+from app.services.screens import GUARD, Screens, external_active, guard_loaded
 
 log = logging.getLogger(__name__)
 RETRY_SECONDS = 5.0       # hix-panel that failed or ended is not started again sooner than this
 READY_SECONDS = 3.0       # how long it may take to say that the panel is lit
-GUARD = "libhix-drm-guard.so"
 FRAME_RATE = 30           # the page is drawn at most this often: the game comes first
-
-
-def external_active(internal: str, drm: Path = Path("/sys/class/drm")) -> bool:
-    """Whether an output other than the built-in panel shows the picture. A cable that is pulled (or a monitor that did not wake
-    up with the device) leaves "enabled" behind on its output, so only a connected output counts."""
-    for node in drm.glob("card*-*"):
-        name = node.name.split("-", 1)[1]
-        if name == internal or name.startswith("Writeback"):
-            continue
-        try:
-            if (node / "status").read_text().strip() == "connected" and (node / "enabled").read_text().strip() == "enabled":
-                return True
-        except OSError:
-            continue
-    return False
-
-
-def guard_loaded(pid: int, proc: Path = session.PROC) -> bool:
-    try:
-        return GUARD in (proc / str(pid) / "maps").read_text()
-    except OSError:
-        return False
 
 
 class Renderer:
@@ -207,22 +188,22 @@ def page_url() -> str | None:
 
 
 class PanelEffect:
-    def __init__(self, internal: str | None, binary: Path | None = None, drm: Path = Path("/sys/class/drm"),
-                 find_game: Callable[[], tuple[int, int] | None] = session.game_mode_process, start=start_panel,
-                 guard=guard_loaded, clock=time.monotonic, desktop: Path | None = None, frames: Path | None = None,
-                 render=start_renderer, url: Callable[[], str | None] = page_url):
-        self.internal = internal
+    def __init__(self, screens: Screens, binary: Path | None = None, start=start_panel, clock=time.monotonic,
+                 desktop: Path | None = None, frames: Path | None = None, render=start_renderer,
+                 url: Callable[[], str | None] = page_url, run: Callable[[Callable[[], None]], object] | None = None):
+        self.screens = screens
         self.binary = binary if binary is not None else config.panel_binary()
-        self.drm = drm
-        self.find_game = find_game
         self.start = start
-        self.guard = guard
         self.clock = clock
         self.desktop = desktop if desktop is not None else config.desktop_binary()      # draws the page
         self.frames = frames if frames is not None else Path("/run") / config.APP_NAME / "panel-frames"
         self.render, self.url = render, url
+        self.worker = None if run else ThreadPoolExecutor(max_workers=1, thread_name_prefix="panel")
+        self.run = run or self.worker.submit
         self.on_start: Callable[[int | None], None] = lambda pid: None      # so that the end of the process can be waited for
+        self.on_change: Callable[[], None] = lambda: None                   # the work on the thread is done: look again
         self.enabled = False
+        self.busy = False
         self.panel: Panel | None = None
         self.tried_at = -RETRY_SECONDS
         self.warned: str | None = None
@@ -234,15 +215,15 @@ class PanelEffect:
 
     def candidate(self) -> int | None:
         """Like target, whatever the switch says: where the panel could be lit now."""
-        if not self.internal or not self.binary.exists() or not self.desktop.exists() or not self.url():
+        state = self.screens.state
+        if not self.screens.internal or state.game is None or not state.external:
             return None
-        game = self.find_game()
-        if game is None or not external_active(self.internal, self.drm):
+        if not self.binary.exists() or not self.desktop.exists() or not self.url():
             return None
-        if not self.guard(game[0]):
+        if not state.guard:
             self._warn("the guard library is not loaded in gamescope: restart game mode once")
             return None
-        return game[0]
+        return state.game
 
     def _warn(self, text: str) -> None:
         if text != self.warned:
@@ -259,41 +240,62 @@ class PanelEffect:
         self.enabled = settings.touch_panel.enabled
         self._follow()
 
+    def _stale(self, wanted: int | None) -> bool:
+        return self.panel is not None and (not self.panel.alive() or self.panel.gamescope != wanted)
+
+    def _startable(self, wanted: int | None) -> bool:
+        return bool(wanted) and self.screens.state.free and self.clock() - self.tried_at >= RETRY_SECONDS
+
     def healthy(self) -> bool:
+        if self.busy:
+            return True      # on_change asks again when it is done
         wanted = self.target()
-        running = self.panel is not None and self.panel.alive()
-        if not wanted:
-            return not running
-        if running:
-            return self.panel.gamescope == wanted
-        return self.clock() - self.tried_at < RETRY_SECONDS      # time to try again when it is over
+        return not (self._stale(wanted) or (self.panel is None and self._startable(wanted)))
 
     def _follow(self) -> None:
-        wanted = self.target()
-        if self.panel and (not self.panel.alive() or self.panel.gamescope != wanted):
+        if not self.busy and not self.healthy():
+            self.busy = True
+            self.run(self._work)
+
+    def _work(self) -> None:
+        try:
+            wanted = self.target()
+            if self._stale(wanted):
+                self._end()
+            if self.panel is None and self._startable(wanted):
+                self._light(wanted)
+        except Exception:      # the thread has nobody to tell
+            log.exception("the built-in panel")
+        finally:
+            self.busy = False
+            self.on_change()
+
+    def _light(self, gamescope: int) -> None:
+        self.tried_at = self.clock()
+        panel = self.start(self.binary, gamescope, self.screens.internal)
+        if not panel:
+            return
+        self.panel = panel
+        self.on_start(panel.process.pid)
+        try:
+            process = self.render(self.desktop, self.url(), self.frames, panel.size)
+        except OSError as error:
+            log.warning("the page of the panel could not be drawn: %s", error)
             self._end()
-        if wanted and self.panel is None and self.clock() - self.tried_at >= RETRY_SECONDS:
-            self.tried_at = self.clock()
-            self.panel = self.start(self.binary, wanted, self.internal)
-            if self.panel:
-                self.on_start(self.panel.process.pid)
-                try:
-                    process = self.render(self.desktop, self.url(), self.frames, self.panel.size)
-                except OSError as error:
-                    log.warning("the page of the panel could not be drawn: %s", error)
-                    self._end()
-                    return
-                panel = self.panel
-                panel.renderer = Renderer(process, self.frames, panel.show, lambda: panel.process.terminate())      # the panel is lit and shows nothing: let go of it
-                panel.renderer.start()
+            return
+        panel.renderer = Renderer(process, self.frames, panel.show, lambda: panel.process.terminate())      # the panel is lit and shows nothing: let go of it
+        panel.renderer.start()
 
     def _end(self) -> None:
         self.on_start(None)
         if self.panel:
             self.panel.stop()
             log.info("built-in panel released")
-        self.panel = None
+            self.panel = None
+            self.screens.look()      # it is nobody's again, or gamescope's
 
     def close(self) -> None:
         self.enabled = False
+        if self.worker:
+            self.worker.shutdown(wait=True)
         self._end()

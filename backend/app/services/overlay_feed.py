@@ -23,16 +23,6 @@ log = logging.getLogger(__name__)
 RETRY_SECONDS = 5.0     # a crashed overlay is not started again sooner than this
 
 
-def display_lit(connector: str | None, drm: Path = Path("/sys/class/drm")) -> bool:
-    """Whether the screen with the touch panel shows the picture. True when it is not known."""
-    for node in drm.glob(f"card*-{connector}") if connector else []:
-        try:
-            return (node / "enabled").read_text().strip() == "enabled"
-        except OSError:
-            return True
-    return True
-
-
 def label_of(output: Output) -> str:
     if output.type == "none":
         return ""

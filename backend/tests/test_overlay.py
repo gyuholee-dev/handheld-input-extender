@@ -109,7 +109,7 @@ def test_the_view_follows_the_app_functions():
 
 
 def test_the_overlay_is_not_drawn_while_another_screen_shows_the_game(tmp_path):
-    from app.services.overlay_feed import display_lit
+    from app.services.screens import display_lit
 
     class Process:
         pid = 1

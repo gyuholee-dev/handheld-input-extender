@@ -5,7 +5,8 @@ import threading
 import time
 
 from app.schemas import Settings, passthrough
-from app.services.panel import GUARD, Panel, PanelEffect, Renderer, external_active, guard_loaded
+from app.services.panel import Panel, PanelEffect, Renderer
+from app.services.screens import GUARD, NOTICE, Screens, external_active, guard_loaded
 
 
 def until(condition, seconds=2.0):
@@ -80,14 +81,16 @@ def screens(tmp_path, **states):
     return tmp_path
 
 
-def effect(tmp_path, fake, game=(500, 1000), guard=True, clock=lambda: 1000.0, **states):
+def effect(tmp_path, fake, game=(500, 1000), guard=True, clock=lambda: 1000.0, run=lambda work: work(), **states):
     binary = tmp_path / "hix-panel"
     binary.write_text("")
     desktop = tmp_path / "desktop"
     desktop.write_text("")
-    drm = screens(tmp_path / "drm", **states) if (tmp_path / "drm").mkdir() is None else None
-    return PanelEffect("eDP-1", binary, drm, lambda: game, fake.start, lambda pid: guard, clock, desktop=desktop, frames=tmp_path / "frames",
-                       render=FakeRender(), url=lambda: "http://127.0.0.1:9476/#panel")
+    (tmp_path / "drm").mkdir()
+    seen = Screens("eDP-1", screens(tmp_path / "drm", **states), lambda: game, lambda pid: guard, runtime=tmp_path / "run")
+    seen.look()
+    return PanelEffect(seen, binary, fake.start, clock, desktop=desktop, frames=tmp_path / "frames", render=FakeRender(),
+                       url=lambda: "http://127.0.0.1:9476/#panel", run=run)
 
 
 def apply(e, on=True):
@@ -125,7 +128,8 @@ def test_gives_the_panel_back_when_the_cable_leaves_a_stale_output(tmp_path):
     e = effect(tmp_path, fake, eDP_1="disabled", DP_2="enabled")
     apply(e)
     assert e.status() == "on"
-    (e.drm / "card1-DP-2" / "status").write_text("disconnected\n")        # "enabled" stays, as after a sleep or a pulled cable
+    (e.screens.drm / "card1-DP-2" / "status").write_text("disconnected\n")        # "enabled" stays, as after a sleep or a pulled cable
+    e.screens.look()
     apply(e)
     assert not fake.alive and e.status() != "on"
 
@@ -159,6 +163,7 @@ def test_unplugging_the_monitor_makes_it_unhealthy_until_the_panel_is_gone(tmp_p
     e = effect(tmp_path, fake, eDP_1="disabled", DP_2="enabled")
     apply(e)
     (tmp_path / "drm" / "card1-DP-2" / "enabled").write_text("disabled\n")
+    e.screens.look()
     assert not e.healthy()
     apply(e)
     assert e.panel is None and e.healthy()
@@ -171,17 +176,21 @@ def test_a_new_gamescope_gets_a_new_panel_and_a_failed_start_waits(tmp_path):
     binary = tmp_path / "hix-panel"
     binary.write_text("")
     (tmp_path / "drm").mkdir()
-    drm = screens(tmp_path / "drm", eDP_1="disabled", DP_2="enabled")
-    e = PanelEffect("eDP-1", binary, drm, lambda: game[0], fake.start, lambda pid: True, lambda: now[0], desktop=binary,
-                    frames=tmp_path / "frames", render=FakeRender(), url=lambda: "http://127.0.0.1:9476/#panel")
+    seen = Screens("eDP-1", screens(tmp_path / "drm", eDP_1="disabled", DP_2="enabled"), lambda: game[0], lambda pid: True, runtime=tmp_path / "run")
+    seen.look()
+    e = PanelEffect(seen, binary, fake.start, lambda: now[0], desktop=binary, frames=tmp_path / "frames", render=FakeRender(),
+                    url=lambda: "http://127.0.0.1:9476/#panel", run=lambda work: work())
     apply(e)
     game[0] = (600, 1000)
+    seen.look()
     assert not e.healthy()
     now[0] += 6
     apply(e)
     assert [pid for pid, _ in fake.started] == [500, 600]
-    fake.alive = False                              # it ended by itself (a hotplug): healthy only for a while
-    assert e.healthy()
+    fake.alive = False                              # it ended by itself (a hotplug): what is left of it is cleared at once ...
+    assert not e.healthy()
+    apply(e)
+    assert e.panel is None and e.healthy()          # ... and it is not started again at once
     now[0] += 6
     assert not e.healthy()
     apply(e)
@@ -273,3 +282,49 @@ def test_a_renderer_that_ends_lets_go_of_the_panel(tmp_path):
     renderer.start()
     render.writers[0].close()                                # the process is gone
     assert until(lambda: ended == [True])
+
+
+def test_waits_until_gamescope_lets_go_of_the_panel(tmp_path):
+    fake = Fake()
+    e = effect(tmp_path, fake, eDP_1="enabled", DP_2="enabled")       # the start of game mode: both still lit by the desktop
+    apply(e)
+    assert fake.started == [] and e.healthy() and e.status() == "waiting"
+    assert not e.screens.state.lit                                    # no overlay either: the game is not on this panel
+    (e.screens.drm / "card1-eDP-1" / "enabled").write_text("disabled\n")
+    assert e.healthy()                                                # nothing asks by itself ...
+    e.screens.look()                                                  # ... gamescope's mode set is what makes it look
+    assert not e.healthy()
+    apply(e)
+    assert fake.started == [(500, "eDP-1")] and e.status() == "on"
+
+
+def test_starting_is_not_waited_for(tmp_path):
+    fake, queued, changed = Fake(), [], []
+    e = effect(tmp_path, fake, run=queued.append, eDP_1="disabled", DP_2="enabled")
+    e.on_change = lambda: changed.append(True)
+    apply(e)
+    assert fake.started == [] and len(queued) == 1 and e.healthy()    # handed to the thread; nothing more until it is done
+    apply(e)
+    assert len(queued) == 1
+    queued[0]()
+    assert fake.started == [(500, "eDP-1")] and changed == [True] and e.healthy()
+
+
+def test_asks_nothing_while_applying(tmp_path):
+    asked = []
+    fake = Fake()
+    e = effect(tmp_path, fake, eDP_1="disabled", DP_2="enabled")
+    e.screens.find_game = lambda: asked.append("proc")
+    e.screens.guard = lambda pid: asked.append("maps")
+    apply(e)
+    e.candidate()
+    e.healthy()
+    assert asked == []
+
+
+def test_screens_know_whether_mode_sets_are_told(tmp_path):
+    seen = Screens("eDP-1", screens(tmp_path, eDP_1="disabled"), lambda: (500, 1000), lambda pid: True, runtime=tmp_path / "run")
+    assert not seen.look().notices
+    (tmp_path / "run" / "1000").mkdir(parents=True)
+    (tmp_path / "run" / "1000" / NOTICE).write_text("")
+    assert seen.look().notices
