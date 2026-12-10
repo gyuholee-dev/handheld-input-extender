@@ -39,10 +39,11 @@ export const ko = {
     grid: '격자', gridOff: '끔', split: '분할', columns: '가로', rows: '세로', full: '전체 화면 편집', exitFull: '전체 화면 끝내기',
     clear: '모두 삭제', remove: '영역 삭제', output: '출력', label: '라벨', labelAuto: '자동', none: '선택한 영역이 없습니다.', count: '영역',
     regions: '터치 영역', drawHint: '＋를 누른 종류({kind})로 화면을 끌어 영역을 만듭니다.', circle: '원 (가로세로 1:1 고정)', size: '크기',
-    kinds: { button: '버튼', stick: '스틱', slider: '슬라이더' }, kind: '종류', draw: '그리는 종류', stick: '움직이는 스틱', trigger: '움직이는 트리거',
+    kinds: { button: '버튼', stick: '스틱', slider: '슬라이더', page: '페이지' }, kind: '종류', draw: '그리는 종류', stick: '움직이는 스틱', trigger: '움직이는 트리거',
     orientation: '방향', vertical: '세로', horizontal: '가로', sensitivity: '감도',
     stickNote: '처음 닿은 손가락만 인정하고, 손가락이 영역을 벗어나도 계속 따라갑니다.', sliderNote: '손가락 위치가 트리거 값이 됩니다.',
     splitHint: '선택한 영역(없으면 화면 전체)을 나눕니다.',
+    pageNote: '외장 모니터 터치 컨트롤러의 화면이 이 영역의 터치를 직접 받습니다. 게임에는 아무것도 보내지 않습니다.',
   },
   overlay: {
     color: '색', opacity: '투명도', labels: '라벨 표시', preview: '미리보기',

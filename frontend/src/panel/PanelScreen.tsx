@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The page the built-in panel shows while an external monitor has the game (#panel): the picture of the game with the touch
-// regions on it. The desktop app draws it offscreen and the daemon puts its frames on the screen; a browser shows the same page.
+// The page the built-in panel shows while an external monitor has the game (#panel): the touch regions on black, with
+// circles that keep moving (the screen is OLED: nothing large or bright is to stand still). The desktop app draws it offscreen and
+// the daemon puts its frames on the screen; a browser shows the same page.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { EMPTY, labelSize, look, Visibility, type Feed, type Region } from './model';
+import { DOTS, drift, DRIFT_STEP_MS, EMPTY, labelSize, look, Visibility, type Feed, type Region } from './model';
 
 function useFeed(): { feed: Feed; visibility: Visibility; now: number } {
   const visibility = useRef(new Visibility()).current;
@@ -27,6 +28,26 @@ function useFeed(): { feed: Feed; visibility: Visibility; now: number } {
   return { ...state, visibility };
 }
 
+/** Moved by a timer, not by a CSS animation: every step is a whole frame to copy to the screen, so there are few of them. */
+function Dots() {
+  const field = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const move = () => DOTS.forEach((dot, i) => {
+      const [x, y] = drift(dot, performance.now());
+      const element = field.current?.children[i] as HTMLElement | undefined;
+      if (element) element.style.transform = `translate(calc(${x} * (100vw - 100%)), calc(${y} * (100vh - 100%)))`;
+    });
+    move();
+    const timer = setInterval(move, DRIFT_STEP_MS);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <div ref={field}>
+      {DOTS.map((dot, i) => <div key={i} className="panel-screen__dot" style={{ width: dot.size, height: dot.size, background: dot.color }} />)}
+    </div>
+  );
+}
+
 function Box({ region, feed, pressed, shown, height }: { region: Region; feed: Feed; pressed: boolean; shown: boolean; height: number }) {
   const l = look(feed.color, feed.opacity);
   const value = feed.values[region.id];
@@ -49,6 +70,18 @@ function Box({ region, feed, pressed, shown, height }: { region: Region; feed: F
   );
 }
 
+/** A ring under each finger the page has (a page region): the page's own touches, to see that they arrive. */
+function Touches() {
+  const [fingers, setFingers] = useState<{ id: number; x: number; y: number }[]>([]);
+  useEffect(() => {
+    const read = (event: TouchEvent) => setFingers(Array.from(event.touches, (t) => ({ id: t.identifier, x: t.clientX, y: t.clientY })));
+    const names = ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const;
+    for (const name of names) window.addEventListener(name, read);
+    return () => { for (const name of names) window.removeEventListener(name, read); };
+  }, []);
+  return <>{fingers.map((f) => <div key={f.id} className="panel-screen__finger" style={{ left: f.x, top: f.y }} />)}</>;
+}
+
 export default function PanelScreen() {
   const { feed, visibility, now } = useFeed();
   const [height, setHeight] = useState(window.innerHeight);
@@ -59,10 +92,11 @@ export default function PanelScreen() {
   }, []);
   return (
     <div className="panel-screen">
-      {feed.game && <img className="panel-screen__picture" src={`/api/panel/picture?game=${feed.game}`} alt="" onError={(event) => { event.currentTarget.style.display = 'none'; }} />}
+      <Dots />
       {feed.regions.map((region) => (
         <Box key={region.id} region={region} feed={feed} pressed={visibility.isPressed(region.id)} shown={visibility.shown(region.id, now)} height={height} />
       ))}
+      <Touches />
     </div>
   );
 }

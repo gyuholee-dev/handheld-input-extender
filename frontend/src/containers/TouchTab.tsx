@@ -14,7 +14,7 @@ import { confirm } from '@/stores/dialogStore';
 const GRIDS = [0, 8, 16, 32];
 const NEW_OUTPUT = { type: 'gamepad', key: 'A' } as const;
 type Kind = Region['type'];
-const KINDS: Kind[] = ['button', 'stick', 'slider'];
+const KINDS: Kind[] = ['button', 'stick', 'slider', 'page'];
 const STICKS: Stick[] = ['LeftStick', 'RightStick'];
 const TRIGGERS: Trigger[] = ['LeftTrigger', 'RightTrigger'];
 
@@ -30,6 +30,7 @@ function make(kind: Kind, from: Pick<Region, 'id' | 'x' | 'y' | 'w' | 'h' | 'lab
     const used = others.flatMap((r) => (r.type === 'slider' ? [r.trigger] : []));
     return { ...base, type: 'slider', trigger: TRIGGERS.find((s) => !used.includes(s)) ?? 'RightTrigger', orientation: base.w > base.h ? 'horizontal' : 'vertical', sensitivity: 1 };
   }
+  if (kind === 'page') return { ...base, type: 'page' };
   return { ...base, type: 'button', outputs: [{ ...NEW_OUTPUT }] };
 }
 
@@ -251,7 +252,8 @@ export function TouchTab() {
                 </div>
               </>
             )}
-            {current.type !== 'button' && (
+            {current.type === 'page' && <p className="sub">{t.touch.pageNote}</p>}
+            {(current.type === 'stick' || current.type === 'slider') && (
               <div className="fld">
                 <span className="fld__label">{t.touch.sensitivity}</span>
                 <Slider

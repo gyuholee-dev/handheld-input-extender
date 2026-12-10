@@ -4,6 +4,7 @@
   - a finger that comes down in a region holds that region until it is lifted, wherever it slides
   - fingers are independent; a region (or output) is released when the last finger on it lifts
   - a finger that comes down outside every region does nothing
+  - a page region passes its fingers on (any number of them), each at its place, until it is lifted
   - a stick or a slider has one finger at most: the one that came down on it. It follows that finger wherever it slides (the
     value stops at the edge) and goes back to nothing when the finger lifts. A second finger on it does nothing
 """
@@ -54,13 +55,19 @@ def side_of(region: AnyRegion) -> str:
     return "right" if region.x >= 0.5 else "both"
 
 
+ANALOG = ("stick", "slider")
+
+
 class TouchEngine:
     def __init__(self, regions: list[AnyRegion], press: Callable[[AnyRegion], None], release: Callable[[AnyRegion], None],
-                 analog: Callable[[AnyRegion, tuple[float, float] | float], None] = lambda region, value: None):
+                 analog: Callable[[AnyRegion, tuple[float, float] | float], None] = lambda region, value: None,
+                 page: Callable[[list[tuple[int, float, float]]], None] = lambda fingers: None):
         self.regions = regions
         self.press = press
         self.release = release
         self.analog = analog
+        self.page = page
+        self.on_page: dict[int, tuple[float, float]] = {}      # slot -> where it is, of the fingers the page has
         self.fingers: dict[int, AnyRegion | None] = {}     # slot -> the region it holds
         self.count: dict[str, int] = {}                    # region id -> fingers on it
         self.values: dict[str, tuple[float, float] | float] = {}      # sticks and sliders in use -> what they send
@@ -69,22 +76,34 @@ class TouchEngine:
         if slot in self.fingers:
             self.up(slot)
         region = region_at(self.regions, x, y)
-        if region and region.type != "button" and region.id in self.count:      # its finger is another one
+        if region and region.type in ANALOG and region.id in self.count:      # its finger is another one
             log.debug("finger %d on %s is ignored: it is held by another", slot, region.id)
             region = None
         self.fingers[slot] = region
         log.debug("finger %d down at (%.3f, %.3f): %s", slot, x, y, region.id if region else "no region")
         if region:
             self.count[region.id] = self.count.get(region.id, 0) + 1
-            if region.type != "button":
+            if region.type in ANALOG:
                 self._set(region, analog_value(region, x, y))
+            elif region.type == "page":
+                self._pass_on(slot, (x, y))
             elif self.count[region.id] == 1:
                 self.press(region)
 
     def move(self, slot: int, x: float, y: float) -> None:
         region = self.fingers.get(slot)
-        if region and region.type != "button":
+        if region and region.type in ANALOG:
             self._set(region, analog_value(region, x, y))
+        elif region and region.type == "page":
+            self._pass_on(slot, (x, y))
+
+    def _pass_on(self, slot: int, at: tuple[float, float] | None) -> None:
+        """The page is told all its fingers each time: who came, moved or left follows from that."""
+        if at is None:
+            self.on_page.pop(slot, None)
+        else:
+            self.on_page[slot] = (round(at[0], 4), round(at[1], 4))
+        self.page([(slot, x, y) for slot, (x, y) in sorted(self.on_page.items())])
 
     def _set(self, region: AnyRegion, value: tuple[float, float] | float) -> None:
         if self.values.get(region.id) != value:
@@ -94,13 +113,15 @@ class TouchEngine:
     def up(self, slot: int) -> None:
         region = self.fingers.pop(slot, None)
         log.debug("finger %d up: %s", slot, region.id if region else "no region")
+        if region and region.type == "page":
+            self._pass_on(slot, None)
         if region:
             self.count[region.id] -= 1
             if not self.count[region.id]:
                 del self.count[region.id]
                 if region.type == "button":
                     self.release(region)
-                else:
+                elif region.type in ANALOG:
                     del self.values[region.id]
                     self.analog(region, at_rest(region))
 

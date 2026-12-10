@@ -211,8 +211,15 @@ class SliderRegion(RegionBase):
     sensitivity: float = Field(default=1.0, ge=0.1, le=4.0)
 
 
+class PageRegion(RegionBase):
+    """The page of the built-in panel gets the fingers that come down here, as touches of its own. Nothing goes to the game;
+    where there is no panel (the game on the built-in screen) it does nothing."""
+
+    type: Literal["page"]
+
+
 # a new kind is a new class here, with a type of its own
-AnyRegion = Annotated[Region | StickRegion | SliderRegion, Field(discriminator="type")]
+AnyRegion = Annotated[Region | StickRegion | SliderRegion | PageRegion, Field(discriminator="type")]
 
 
 class OverlayLook(Strict):

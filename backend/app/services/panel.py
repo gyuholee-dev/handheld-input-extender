@@ -9,7 +9,8 @@ hix-panel (native/) lights it and keeps it lit; this effect runs it exactly as l
 
 What the panel shows is a web page (the daemon's own, #panel) that the desktop app draws offscreen, by the CPU and with the lowest
 priority so that the game comes first; its frames go to hix-panel as they are made, the newest one only. The touch regions, their
-glow and the picture of the game are all that page; the daemon keeps judging the touches and tells the page what they are.
+glow and what moves behind them are all that page; the daemon keeps judging the touches and tells the page what they are. Fingers
+on a page region go to the desktop app, which gives them to the page as touches.
 
 What gamescope and the screens are like is not asked here: it is what screens.py last saw. The panel is started only when
 nobody uses it (at the start of game mode gamescope lets go of it with its first mode set). Starting and ending hix-panel take
@@ -18,6 +19,7 @@ hotplug event and when gamescope is gone.
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
 import pwd
@@ -47,9 +49,11 @@ class Renderer:
         self.process, self.frames, self.show, self.on_end = process, frames, show, on_end
         self.condition = threading.Condition()
         self.slot: str | None = None
+        self.touches: list = []      # not told yet: lists of (finger, x, y)
         self.stopped = False
         self.threads = [threading.Thread(target=self._read, name="panel-renderer", daemon=True),
-                        threading.Thread(target=self._send, name="panel-frames", daemon=True)]
+                        threading.Thread(target=self._send, name="panel-frames", daemon=True),
+                        threading.Thread(target=self._tell, name="panel-touches", daemon=True)]
 
     def start(self) -> None:
         for thread in self.threads:
@@ -61,7 +65,7 @@ class Renderer:
             if parts[:1] == ["F"] and len(parts) >= 2:
                 with self.condition:
                     self.slot = parts[1]
-                    self.condition.notify()
+                    self.condition.notify_all()
             elif parts[:1] in (["FAILED"], ["SIZE"]):
                 log.warning("panel page: %s", line.strip())
         with self.condition:
@@ -82,6 +86,29 @@ class Renderer:
             if not self.show(self.frames / f"frame{slot}.raw"):
                 log.warning("the panel does not take pictures any more")
                 self.on_end()
+                return
+
+    def touch(self, fingers: list) -> None:
+        """All fingers the page has now. Does not wait for the desktop app: the reading of the touchscreen calls this."""
+        with self.condition:
+            # where the same fingers only moved, the newest place is enough
+            if self.touches and [f[0] for f in self.touches[-1]] == [f[0] for f in fingers]:
+                self.touches[-1] = fingers
+            else:
+                self.touches.append(fingers)
+            self.condition.notify_all()
+
+    def _tell(self) -> None:
+        while True:
+            with self.condition:
+                self.condition.wait_for(lambda: self.touches or self.stopped)
+                if self.stopped:
+                    return
+                fingers = self.touches.pop(0)
+            try:
+                self.process.stdin.write(f"touch {json.dumps(fingers)}\n")
+                self.process.stdin.flush()
+            except (OSError, ValueError):      # it ended; the reading of its output notices
                 return
 
     def stop(self) -> None:
@@ -207,6 +234,12 @@ class PanelEffect:
         self.panel: Panel | None = None
         self.tried_at = -RETRY_SECONDS
         self.warned: str | None = None
+
+    def touch(self, fingers: list) -> None:
+        panel = self.panel
+        renderer = panel.renderer if panel else None
+        if renderer:
+            renderer.touch(fingers)
 
     # what should be
     def target(self) -> int | None:

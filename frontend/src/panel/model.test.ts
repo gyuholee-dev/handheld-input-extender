@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { describe, expect, it } from 'vitest';
-import { EMPTY, labelSize, look, Visibility, type Feed } from './model';
+import { DOTS, drift, DRIFT_STEP_MS, EMPTY, labelSize, look, Visibility, type Feed } from './model';
 
 const feed = (extra: Partial<Feed>): Feed => ({ ...EMPTY, regions: [], ...extra });
 
@@ -50,5 +50,19 @@ describe('look', () => {
     expect(labelSize(40)).toBe(14);
     expect(labelSize(400)).toBe(40);
     expect(labelSize(100)).toBe(25);
+  });
+});
+
+describe('drift', () => {
+  it('moves every dot and keeps it on the screen', () => {
+    for (const dot of DOTS) {
+      for (let ms = 0; ms < 150_000; ms += 1000) {
+        const [x, y] = drift(dot, ms);
+        const [nx, ny] = drift(dot, ms + DRIFT_STEP_MS);
+        expect(Math.min(x, y)).toBeGreaterThanOrEqual(0);
+        expect(Math.max(x, y)).toBeLessThanOrEqual(1);
+        expect(Math.abs(nx - x) + Math.abs(ny - y)).toBeGreaterThan(0);
+      }
+    }
   });
 });

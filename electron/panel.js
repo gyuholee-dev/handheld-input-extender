@@ -2,11 +2,11 @@
 // The desktop app in its mode for the built-in panel (--panel): the page the daemon serves (#panel) drawn offscreen, by the CPU
 // (the benchmark showed that costs the game least), and every frame written to a file for the daemon, which hands it to hix-panel.
 // The daemon starts it as the desktop user with the lowest priority and ends it by closing its input. Output: `F <file>` for a
-// frame, FAILED / SIZE when something is wrong.
+// frame, FAILED / SIZE when something is wrong. Input: `touch <fingers>` for what the fingers on the page are now, and `quit`.
 import path from 'node:path';
 import readline from 'node:readline';
 import { app, BrowserWindow } from 'electron';
-import { createFrameSink, parseArguments } from './panel-frames.js';
+import { createFrameSink, parseArguments, touchEvents } from './panel-frames.js';
 
 export function runPanel() {
   const { url, width, height, fps, dir } = parseArguments(process.argv);
@@ -28,7 +28,19 @@ export function runPanel() {
     });
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     void win.loadURL(url);
-    readline.createInterface({ input: process.stdin }).on('line', (line) => { if (line.trim() === 'quit') app.quit(); }).on('close', () => app.quit());
+    // touches go in through the debugger protocol: the page gets them as it would from a touchscreen
+    win.webContents.debugger.attach('1.3');
+    let fingers = [];
+    const touch = (now) => {
+      for (const event of touchEvents(fingers, now, width, height)) {
+        win.webContents.debugger.sendCommand('Input.dispatchTouchEvent', event).catch((error) => say(`FAILED touch ${error.message}`));
+      }
+      fingers = now;
+    };
+    readline.createInterface({ input: process.stdin }).on('line', (line) => {
+      if (line.startsWith('touch ')) touch(JSON.parse(line.slice(6)));
+      else if (line.trim() === 'quit') app.quit();
+    }).on('close', () => app.quit());
   });
   app.on('window-all-closed', () => app.quit());
 }

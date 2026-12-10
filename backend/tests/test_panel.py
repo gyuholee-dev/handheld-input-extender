@@ -328,3 +328,18 @@ def test_screens_know_whether_mode_sets_are_told(tmp_path):
     (tmp_path / "run" / "1000").mkdir(parents=True)
     (tmp_path / "run" / "1000" / NOTICE).write_text("")
     assert seen.look().notices
+
+
+def test_fingers_are_told_to_the_page_without_waiting_and_moves_are_not_piled_up(tmp_path):
+    import io
+
+    class Process:
+        def __init__(self):
+            self.stdin = io.StringIO()
+
+    renderer = Renderer(Process(), tmp_path, lambda file: True, lambda: None)
+    renderer.touch([(0, 0.1, 0.1)])
+    renderer.touch([(0, 0.2, 0.2)])      # the same finger, moved
+    renderer.touch([(0, 0.2, 0.2), (1, 0.5, 0.5)])
+    renderer.touch([])
+    assert renderer.touches == [[(0, 0.2, 0.2)], [(0, 0.2, 0.2), (1, 0.5, 0.5)], []]

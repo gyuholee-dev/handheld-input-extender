@@ -26,6 +26,7 @@ export function regionLabel(region: Region, catalog: Catalog): string {
   if (region.label) return region.label;
   if (region.type === 'stick') return t.analog[region.stick];
   if (region.type === 'slider') return t.analog[region.trigger];
+  if (region.type === 'page') return t.touch.kinds.page;
   return region.outputs.map((output) => shortLabel(output, catalog)).filter(Boolean).join(' + ');
 }
 

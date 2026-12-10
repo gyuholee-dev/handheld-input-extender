@@ -600,3 +600,20 @@ def test_what_any_layer_reads_is_read_all_the_time_and_passed_on_where_nothing_i
     assert set(press()) == {("relay", 115)}
     assert len(FakeGrabber.made) == 2 and not any(g.closed for g in FakeGrabber.made)
     effect.close()
+
+
+def test_a_page_region_passes_its_fingers_on_and_sends_nothing_to_the_game():
+    from app.schemas import Profile
+    from app.services.touch import TouchEngine
+
+    page = Profile.model_validate({"id": "p", "name": "p", "regions": [{"id": "a", "type": "page", "x": 0, "y": 0, "w": 0.5, "h": 1}]}).regions[0]
+    told, pressed = [], []
+    engine = TouchEngine([page], pressed.append, pressed.append, lambda r, v: pressed.append(v), told.append)
+    engine.down(0, 0.1, 0.2)
+    engine.down(1, 0.3, 0.4)
+    engine.move(0, 0.9, 0.2)      # it stays the page's, also outside the region
+    assert engine.pressed == ["a"]
+    engine.up(0)
+    engine.up_all()
+    assert told == [[(0, 0.1, 0.2)], [(0, 0.1, 0.2), (1, 0.3, 0.4)], [(0, 0.9, 0.2), (1, 0.3, 0.4)], [(1, 0.3, 0.4)], []]
+    assert not pressed and not engine.pressed and not engine.values

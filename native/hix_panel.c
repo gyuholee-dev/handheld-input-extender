@@ -390,7 +390,7 @@ static int run(pid_t pid, const char *connector) {
     if (choose(&p, connector) || write_reserved(&p)) { printf("error cannot choose the panel objects\n"); release(&p); return 1; }
     // gamescope has to see the file before this commit: the library reads it at its next write; one frame later is soon enough
     usleep(100 * 1000);
-    if (make_buffer(&p, &p.buf[0]) || make_buffer(&p, &p.buf[1]) || (paint(&p, &p.buf[0], 0x00202020), 0) || commit(&p, 1)) {
+    if (make_buffer(&p, &p.buf[0]) || make_buffer(&p, &p.buf[1]) || (paint(&p, &p.buf[0], 0x00000000), 0) || commit(&p, 1)) {
         printf("error commit: %s\n", strerror(errno));
         release(&p);
         return 1;

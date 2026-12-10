@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { createFrameSink, parseArguments } from '../../electron/panel-frames.js';
+import { createFrameSink, parseArguments, touchEvents } from '../../electron/panel-frames.js';
 
 const image = (width, height, fill) => ({ getSize: () => ({ width, height }), toBitmap: () => Buffer.alloc(width * height * 4, fill) });
 
@@ -35,4 +35,14 @@ test('does not pass on a frame of another size, and says so once', () => {
   sink.paint(image(3, 1, 1));
   sink.close();
   assert.deepEqual(said, ['SIZE 1x1']);
+});
+
+test('fingers become touch events', () => {
+  const types = (before, now) => touchEvents(before, now, 1000, 500).map((e) => `${e.type}:${e.touchPoints.map((p) => `${p.id}@${p.x},${p.y}`).join(' ')}`);
+  assert.deepEqual(types([], [[0, 0.1, 0.2]]), ['touchStart:0@100,100']);
+  assert.deepEqual(types([[0, 0.1, 0.2]], [[0, 0.2, 0.2]]), ['touchMove:0@200,100']);
+  assert.deepEqual(types([[0, 0.1, 0.2]], [[0, 0.1, 0.2], [1, 0.5, 0.5]]), ['touchStart:0@100,100 1@500,250']);
+  assert.deepEqual(types([[0, 0.1, 0.2], [1, 0.5, 0.5]], [[1, 0.5, 0.5]]), ['touchEnd:0@100,100']);
+  assert.deepEqual(types([[1, 0.5, 0.5]], []), ['touchEnd:1@500,250']);
+  assert.deepEqual(types([], []), []);
 });

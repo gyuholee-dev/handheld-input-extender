@@ -110,8 +110,13 @@ class WebGate:
                 self.streams -= 1
         if self.static is None or method not in ("GET", "HEAD"):
             return await PlainTextResponse("Not found", status_code=404)(scope, receive, send)
+        async def asked_again(message: dict) -> None:
+            if message["type"] == "http.response.start":      # or a browser keeps showing the screens of before an update
+                message["headers"] = [*message.get("headers", []), (b"cache-control", b"no-cache")]
+            await with_policy(message)
+
         try:
-            await self.static(scope, receive, with_policy)
+            await self.static(scope, receive, asked_again)
         except Exception as error:      # a file that is not there
             if getattr(error, "status_code", None) != 404:
                 raise

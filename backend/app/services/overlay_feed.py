@@ -36,6 +36,8 @@ def label_of(output: Output) -> str:
 
 
 def region_label(region) -> str:
+    if region.type == "page":
+        return ""
     if region.type == "stick":
         return {"LeftStick": "LS", "RightStick": "RS"}[region.stick]
     if region.type == "slider":

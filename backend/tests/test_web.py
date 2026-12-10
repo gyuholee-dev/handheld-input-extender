@@ -36,6 +36,11 @@ def test_screens_and_profiles_without_a_token(web):
     assert client.get("/nothing.js").status_code == 404
 
 
+def test_the_screens_are_asked_for_anew_each_time(web):
+    client, _ = web
+    assert client.get("/").headers["cache-control"] == "no-cache"
+
+
 def test_only_what_the_screens_need(web):
     client, _ = web
     assert client.get("/api/state").status_code == 403

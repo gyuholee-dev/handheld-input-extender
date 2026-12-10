@@ -25,7 +25,7 @@ from app.services import analog
 from app.services.grabbers import Grabber, find
 from app.services.haptics import Haptics
 from app.services.inputplumber import PadEvents
-from app.services.touch import SlotTracker, TouchEngine, side_of
+from app.services.touch import ANALOG, SlotTracker, TouchEngine, side_of
 from app.services.virtualdev import REL_HWHEEL, VirtualDevices
 from app.services.wheel import Wheel
 
@@ -65,6 +65,7 @@ class InputEffect:
         self.on_layer = lambda layer, pressed: None         # the button of a layer
         self.on_view = lambda touch_off, hidden: None       # what the overlay may show
         self.on_values = lambda values: None                # what the sticks and sliders of the screen send
+        self.on_page = lambda fingers: None                 # the fingers the page of the built-in panel has
         self.panel_possible = lambda: False                 # the built-in screen could be lit beside a monitor that has the game
         self.exclusive = False                              # the touchscreen is the app's alone, with or without regions
         self.lock = threading.RLock()
@@ -128,7 +129,7 @@ class InputEffect:
             needed.add("mouse")   # whatever else the grabbed mouse sends goes out here
         if keys:
             needed.add("keyboard")   # likewise the other keys of a grabbed keyboard
-        if analog_read or any(region.type != "button" for region in regions):
+        if analog_read or any(region.type in ANALOG for region in regions):
             needed.add("gamepad")
 
         dead = [name for name, part in self.parts.items() if not part.grabber.alive]
@@ -276,7 +277,7 @@ class InputEffect:
             except OSError as error:      # the devices are being made anew
                 log.warning("touch %s failed: %s", region.id, error)
 
-        engine = TouchEngine(regions, press, release, analog_out)
+        engine = TouchEngine(regions, press, release, analog_out, lambda fingers: self.on_page(fingers))
         tracker = SlotTracker(engine, limits_x.max, limits_y.max, self.device.touchscreen.rotation)
         dropped = [False]
 

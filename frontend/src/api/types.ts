@@ -13,7 +13,8 @@ interface RegionBase { id: string; x: number; y: number; w: number; h: number; l
 export interface ButtonRegion extends RegionBase { type: 'button'; outputs: Output[] }
 export interface StickRegion extends RegionBase { type: 'stick'; stick: Stick; sensitivity: number }
 export interface SliderRegion extends RegionBase { type: 'slider'; trigger: Trigger; orientation: 'horizontal' | 'vertical'; sensitivity: number }
-export type Region = ButtonRegion | StickRegion | SliderRegion;
+export interface PageRegion extends RegionBase { type: 'page' }
+export type Region = ButtonRegion | StickRegion | SliderRegion | PageRegion;
 
 export interface OverlayLook { color: string; opacity: number; labels: boolean }
 export type WheelInput = 'up' | 'down' | 'click';

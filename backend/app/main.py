@@ -166,6 +166,7 @@ def build_effects(device: Device, paths: config.Paths, feed: Feed, screens: Scre
     overlay = OverlayEffect(feed, lit=lambda: screens.state.lit)
     inputs = InputEffect(device, on_touch=overlay.touch)
     inputs.on_values = overlay.values
+    inputs.on_page = panel.touch
     inputs.panel_possible = lambda: panel.candidate() is not None
     return [RemapEffect(InputPlumber(device, paths.runtime)), inputs, overlay, panel]
 
