@@ -1,0 +1,8 @@
+{
+  "api": 1,
+  "id": "example",
+  "name": "예제 확장",
+  "version": "0.1.0",
+  "apps": ["480"],
+  "command": ["python3", "server.py"]
+}

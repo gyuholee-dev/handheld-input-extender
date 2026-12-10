@@ -11,7 +11,8 @@ What the panel shows is a web page (the daemon's own, #panel) that the desktop a
 priority so that the game comes first; what its frames change goes to hix-panel as they are made. The touch regions, their
 glow and what moves behind them are all that page; the daemon keeps judging the touches and tells the page what they are. Fingers
 on a page region go to the desktop app, which gives them to the page as touches. While the backlight gives no light (Steam dims
-it away when nothing is done) the page is not drawn.
+it away when nothing is done) the page is not drawn. Whether and how large the panel is lit is told to who wants to know
+(the extensions, extensions.py).
 
 What gamescope and the screens are like is not asked here: it is what screens.py last saw. The panel is started only when
 nobody uses it (at the start of game mode gamescope lets go of it with its first mode set). Starting and ending hix-panel take
@@ -247,6 +248,8 @@ class PanelEffect:
         self.run = run or self.worker.submit
         self.on_start: Callable[[int | None], None] = lambda pid: None      # so that the end of the process can be waited for
         self.on_change: Callable[[], None] = lambda: None                   # the work on the thread is done: look again
+        self.on_lit: Callable[[tuple[int, int] | None], None] = lambda size: None      # the panel is lit, or not any more
+        self.extensions = None                                             # who shows pages of its own on it, if anyone
         self.enabled = False
         self.busy = False
         self.panel: Panel | None = None
@@ -350,10 +353,12 @@ class PanelEffect:
         panel.renderer = Renderer(process, self.frames, panel.show, lambda: panel.process.terminate())      # the panel is lit and shows nothing: let go of it
         panel.renderer.start()
         panel.renderer.pause(self.dark())
+        self.on_lit(panel.size)
 
     def _end(self) -> None:
         self.on_start(None)
         if self.panel:
+            self.on_lit(None)
             self.panel.stop()
             log.info("built-in panel released")
             self.panel = None

@@ -18,6 +18,7 @@ from app.api.routes import router
 from app.devicedef import Device, find_device, read_product_name
 from app.services import session
 from app.services.controller import Controller, Effect
+from app.services.extensions import ExtensionHost
 from app.services.inputplumber import InputPlumber, handled_buttons, holders, taken_over, uses_profile
 from app.services.inputs import InputEffect
 from app.services.panel import PanelEffect
@@ -169,6 +170,13 @@ def build_effects(device: Device, paths: config.Paths, feed: Feed, screens: Scre
     inputs.on_values = overlay.values
     inputs.on_page = panel.touch
     inputs.panel_possible = lambda: panel.candidate() is not None
+
+    def show_extension(url: str | None) -> None:
+        feed.change(extension=url)      # the page of the panel puts it underneath
+        inputs.page_open = url is not None      # and the fingers outside the touch regions are its
+
+    panel.extensions = ExtensionHost(paths.data / "extensions", show_extension)
+    panel.on_lit = panel.extensions.panel
     return [RemapEffect(InputPlumber(device, paths.runtime)), inputs, overlay, panel]
 
 
@@ -196,9 +204,14 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
     watching = game_mode is None and not is_fake()
     game = {"on": True if is_fake() else False}
     controller = Controller(store, effects, game_mode or (lambda: game["on"]))
+    hosts = [effect.extensions for effect in effects if isinstance(effect, PanelEffect) and effect.extensions]
+
     def publish(state: dict) -> None:
+        app_id = state["game"]["app_id"] if state["game"] else None
         states.change(state=state)
-        feed.change(game=state["game"]["app_id"] if state["game"] else None)      # the built-in panel shows its picture
+        feed.change(game=app_id)
+        for host in hosts:
+            host.game(app_id)
 
     controller.listener = publish
     overlays = [effect for effect in effects if isinstance(effect, OverlayEffect)]
@@ -237,6 +250,8 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
             feed.close()
             states.close()
             await asyncio.to_thread(controller.stop)
+            for host in hosts:
+                await asyncio.to_thread(host.close)
             log.info("daemon stopped")
 
     app = FastAPI(title="Input Extender", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)

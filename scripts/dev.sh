@@ -52,7 +52,7 @@ case "${1:-}" in
     restart) sync_sources; restart ;;
     setup) sync_sources; on_device "sudo '$target/venv/bin/pip' install -q -r '$target/backend/requirements-dev.txt'"; restart ;;
     test) sync_sources
-        copy --exclude __pycache__ "$root/tools" "$host:$target/"
+        copy --exclude __pycache__ "$root/tools" "$root/extensions" "$host:$target/"
         on_device "cd '$target/backend' && PYTHONDONTWRITEBYTECODE=1 '$target/venv/bin/python' -m pytest -q -p no:cacheprovider" ;;
     status) on_device "systemctl --no-pager status $unit | head -20" ;;
     logs) on_device "sudo journalctl -u $unit --no-pager -n ${2:-60} -o cat" ;;

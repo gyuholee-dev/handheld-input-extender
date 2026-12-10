@@ -3,7 +3,7 @@
 
   - a finger that comes down in a region holds that region until it is lifted, wherever it slides
   - fingers are independent; a region (or output) is released when the last finger on it lifts
-  - a finger that comes down outside every region does nothing
+  - a finger that comes down outside every region does nothing - unless a page is there to have it (an extension's)
   - a page region passes its fingers on (any number of them), each at its place, until it is lifted
   - a stick or a slider has one finger at most: the one that came down on it. It follows that finger wherever it slides (the
     value stops at the edge) and goes back to nothing when the finger lifts. A second finger on it does nothing
@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import logging
+from types import SimpleNamespace
 from typing import Callable
 
 from app.schemas import AnyRegion
@@ -56,17 +57,20 @@ def side_of(region: AnyRegion) -> str:
 
 
 ANALOG = ("stick", "slider")
+ELSEWHERE = SimpleNamespace(id="", type="page")      # all of the screen that no region takes, while a page has it
 
 
 class TouchEngine:
     def __init__(self, regions: list[AnyRegion], press: Callable[[AnyRegion], None], release: Callable[[AnyRegion], None],
                  analog: Callable[[AnyRegion, tuple[float, float] | float], None] = lambda region, value: None,
-                 page: Callable[[list[tuple[int, float, float]]], None] = lambda fingers: None):
+                 page: Callable[[list[tuple[int, float, float]]], None] = lambda fingers: None,
+                 elsewhere: Callable[[], bool] = lambda: False):
         self.regions = regions
         self.press = press
         self.release = release
         self.analog = analog
         self.page = page
+        self.elsewhere = elsewhere
         self.on_page: dict[int, tuple[float, float]] = {}      # slot -> where it is, of the fingers the page has
         self.fingers: dict[int, AnyRegion | None] = {}     # slot -> the region it holds
         self.count: dict[str, int] = {}                    # region id -> fingers on it
@@ -75,7 +79,7 @@ class TouchEngine:
     def down(self, slot: int, x: float, y: float) -> None:
         if slot in self.fingers:
             self.up(slot)
-        region = region_at(self.regions, x, y)
+        region = region_at(self.regions, x, y) or (ELSEWHERE if self.elsewhere() else None)
         if region and region.type in ANALOG and region.id in self.count:      # its finger is another one
             log.debug("finger %d on %s is ignored: it is held by another", slot, region.id)
             region = None
@@ -131,7 +135,7 @@ class TouchEngine:
 
     @property
     def pressed(self) -> list[str]:
-        return sorted(self.count)
+        return sorted(region for region in self.count if region)
 
     @property
     def touching(self) -> bool:

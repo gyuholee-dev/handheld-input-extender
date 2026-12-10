@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The page the built-in panel shows while an external monitor has the game (#panel): the touch regions on black, with
-// circles that keep moving (the screen is OLED: nothing large or bright is to stand still). The desktop app draws it offscreen and
-// the daemon puts its frames on the screen; a browser shows the same page.
+// circles that keep moving (the screen is OLED: nothing large or bright is to stand still). The page of an extension takes the
+// place of the circles once it has loaded. The desktop app draws all this offscreen and the daemon puts its frames on the screen;
+// a browser shows the same page.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { DOTS, drift, DRIFT_STEP_MS, EMPTY, labelSize, look, Visibility, type Feed, type Region } from './model';
 
@@ -90,9 +91,17 @@ export default function PanelScreen() {
     window.addEventListener('resize', resize);
     return () => window.removeEventListener('resize', resize);
   }, []);
+  // its address is of the device itself: a browser of another computer would ask its own
+  const extension = window.location.hostname === '127.0.0.1' ? feed.extension : null;
+  const [loaded, setLoaded] = useState<string | null>(null);
+  const shown = !!extension && loaded === extension;
   return (
     <div className="panel-screen">
-      <Dots />
+      {!shown && <Dots />}
+      {extension && (
+        <iframe key={extension} src={extension} title="extension" sandbox="allow-scripts allow-same-origin allow-forms"
+          className={shown ? 'panel-screen__extension' : 'panel-screen__extension is-loading'} onLoad={() => setLoaded(extension)} />
+      )}
       {feed.regions.map((region) => (
         <Box key={region.id} region={region} feed={feed} pressed={visibility.isPressed(region.id)} shown={visibility.shown(region.id, now)} height={height} />
       ))}

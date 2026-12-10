@@ -66,6 +66,7 @@ class InputEffect:
         self.on_view = lambda touch_off, hidden: None       # what the overlay may show
         self.on_values = lambda values: None                # what the sticks and sliders of the screen send
         self.on_page = lambda fingers: None                 # the fingers the page of the built-in panel has
+        self.page_open = False                              # a page of an extension is there: what no region takes is its
         self.panel_possible = lambda: False                 # the built-in screen could be lit beside a monitor that has the game
         self.exclusive = False                              # the touchscreen is the app's alone, with or without regions
         self.lock = threading.RLock()
@@ -277,7 +278,8 @@ class InputEffect:
             except OSError as error:      # the devices are being made anew
                 log.warning("touch %s failed: %s", region.id, error)
 
-        engine = TouchEngine(regions, press, release, analog_out, lambda fingers: self.on_page(fingers))
+        engine = TouchEngine(regions, press, release, analog_out, lambda fingers: self.on_page(fingers),
+                             elsewhere=lambda: self.exclusive and self.page_open and not self.touch_off)
         tracker = SlotTracker(engine, limits_x.max, limits_y.max, self.device.touchscreen.rotation)
         dropped = [False]
 

@@ -8,6 +8,18 @@
   user-select: none;
   cursor: none;
 
+  &__extension {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+
+    &.is-loading {
+      visibility: hidden;
+    }
+  }
+
   &__finger {
     position: absolute;
     width: 150px;
@@ -29,6 +41,7 @@
 
 .panel-region {
   position: absolute;
+  pointer-events: none;      // the daemon judges the touches; what is given to the page goes to what lies underneath
   box-sizing: border-box;
   display: flex;
   align-items: center;

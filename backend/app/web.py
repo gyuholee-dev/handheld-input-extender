@@ -20,7 +20,7 @@ from starlette.responses import JSONResponse, PlainTextResponse
 from starlette.staticfiles import StaticFiles
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; "
-       "connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
+       "connect-src 'self'; frame-src http://127.0.0.1:*; object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
 PROFILE = r"[a-z0-9-]{1,40}"
 ALLOWED = (
     ("GET", re.compile(r"/api/(info|profiles|settings|events|overlay/stream|panel/picture)")),

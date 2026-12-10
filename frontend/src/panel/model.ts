@@ -25,6 +25,8 @@ export interface Feed {
   mode?: 'always' | 'touch';
   hide_delay_ms?: number;
   game?: string | null;
+  /** the address of the page of an extension on the device */
+  extension?: string | null;
 }
 
 export const EMPTY: Feed = { regions: [], pressed: [], touching: false, values: {} };

@@ -1,4 +1,5 @@
-Input Extender is licensed under GPL-3.0-only (see LICENSE). It includes or uses the following.
+Input Extender is licensed under GPL-3.0-only (see LICENSE). The folder extensions/ (the example extension) is
+licensed under MIT (extensions/LICENSE). It includes or uses the following.
 
 Included in this repository
 - Pretendard (frontend/src/assets/PretendardVariable.woff2), SIL Open Font License 1.1: frontend/src/assets/Pretendard-OFL.txt
