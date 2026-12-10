@@ -3,7 +3,7 @@
 The real touchscreen, wheel and motors are not touched, and the outputs are grabbed so that nothing else receives them.
 Game pad outputs are only recorded here: nothing is put into the body controller.
 
-    sudo /opt/handheld-input-extender-dev/venv/bin/python scripts/device-check-inputs.py
+    sudo /opt/handheld-input-extender/venv/bin/python scripts/device-check-inputs.py
 """
 from __future__ import annotations
 

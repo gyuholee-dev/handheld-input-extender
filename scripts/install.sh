@@ -6,8 +6,8 @@
 #   sh scripts/install.sh uninstall    remove them again (profiles and settings are kept)
 #   sh scripts/install.sh purge        remove them with the profiles and settings
 #
-# Needs InputPlumber, Python 3 with python-evdev, python-xlib and python-pillow, node, yarn, and sudo. The Python
-# packages of the daemon and the build tools are downloaded.
+# Needs InputPlumber, Python 3 with python-evdev, python-xlib and python-pillow, node, yarn, a C compiler, make, libdrm,
+# and sudo. The Python packages of the daemon and the build tools are downloaded.
 set -eu
 
 name=handheld-input-extender
@@ -18,11 +18,12 @@ desktop=/usr/share/applications/$name.desktop
 user=$(id -un 1000 2>/dev/null || id -un)
 home=$(getent passwd "$user" | cut -d: -f6)
 plugin=$home/homebrew/plugins/$name
+guard=$home/.config/systemd/user/gamescope-session.service.d/hix-drm-guard.conf     # loads the guard library into gamescope
 
 uninstall() {
     sudo systemctl disable --now "$unit" 2>/dev/null || true
-    sudo rm -f "/etc/systemd/system/$unit" "$desktop"
-    sudo rm -rf "$target"
+    sudo rm -f "/etc/systemd/system/$unit" "$desktop" "$guard"
+    sudo rm -rf "$target" "/etc/systemd/system/$unit.d"
     sudo systemctl daemon-reload
     if sudo test -d "$plugin"; then
         sudo rm -rf "$plugin"
@@ -38,23 +39,26 @@ case "${1:-install}" in
 esac
 
 missing=""
-for tool in python3 node yarn sudo inputplumber; do
+for tool in python3 node yarn cc make sudo inputplumber; do
     command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
 done
 for module in evdev Xlib PIL; do
     python3 -c "import $module" 2>/dev/null || missing="$missing python:$module"
 done
+[ -e /usr/include/libdrm/drm.h ] || missing="$missing libdrm"
 if [ -n "$missing" ]; then
     echo "Missing:$missing" >&2
-    echo "On Arch-based systems: sudo pacman -S inputplumber python-evdev python-xlib python-pillow nodejs yarn" >&2
+    echo "On Arch-based systems: sudo pacman -S inputplumber python-evdev python-xlib python-pillow nodejs yarn base-devel libdrm" >&2
     exit 1
 fi
 
 echo "Building the desktop app"
 (cd "$root" && yarn install --frozen-lockfile && yarn build:frontend && yarn electron-builder --linux dir)
 
+echo "Building the programs for the built-in panel"
+make -s -C "$root/native"
+
 echo "Installing the daemon into $target"
-sudo systemctl stop hix-dev.service 2>/dev/null || true      # the development service uses the same port
 sudo systemctl stop "$unit" 2>/dev/null || true
 sudo rm -rf "$target"
 sudo mkdir -p "$target"
@@ -63,6 +67,8 @@ sudo mkdir -p "$target/backend"
 sudo mv "$target/app" "$target/requirements.txt" "$target/backend/"
 sudo cp -R "$root/devices" "$root/LICENSE" "$root/THIRD_PARTY_NOTICES" "$target/"
 sudo cp -R "$root/frontend/dist" "$target/web"          # web access
+sudo mkdir "$target/native"
+sudo cp "$root/native/hix-panel" "$root/native/libhix-drm-guard.so" "$target/native/"
 sudo find "$target" -name __pycache__ -type d -prune -exec rm -rf {} +
 sudo python3 -m venv --system-site-packages "$target/venv"
 sudo "$target/venv/bin/pip" install -q -r "$target/backend/requirements.txt"
@@ -85,6 +91,10 @@ ENTRY
 sudo systemctl daemon-reload
 sudo systemctl enable --now "$unit"
 
+sudo -u "$user" mkdir -p "$(dirname "$guard")"
+sed "s|@ROOT@|$target|g" "$root/scripts/hix-drm-guard.conf.in" | sudo -u "$user" tee "$guard" >/dev/null
+sudo -u "$user" env XDG_RUNTIME_DIR="/run/user/$(id -u "$user")" systemctl --user daemon-reload 2>/dev/null || true      # read at the next game mode
+
 if sudo test -d "$home/homebrew/plugins"; then
     echo "Installing the Decky plugin"
     (cd "$root/decky" && yarn install --frozen-lockfile && yarn build)
@@ -99,4 +109,4 @@ else
     echo "Decky Loader is not installed: the plugin was skipped."
 fi
 
-echo "Done. Profiles are edited in the desktop app; they work in game mode."
+echo "Done. Restart game mode once. Profiles are edited in the desktop app; they work in game mode."

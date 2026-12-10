@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Checks on the device itself what the daemon relies on. Run it there as root:
 
-    sudo /opt/handheld-input-extender-dev/venv/bin/python scripts/device-check.py
+    sudo /opt/handheld-input-extender/venv/bin/python scripts/device-check.py
 
 It changes nothing that stays: the test profiles it loads into InputPlumber are replaced by the default profile again.
 """

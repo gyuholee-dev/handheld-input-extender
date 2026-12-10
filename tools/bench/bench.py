@@ -409,7 +409,7 @@ def main() -> None:
     parser.add_argument("--shapes", type=int, default=400)
     parser.add_argument("--fps", type=int, default=60, help="the frame rate limit of the renderer")
     parser.add_argument("--connector", default="eDP-1")
-    parser.add_argument("--panel", default="/opt/handheld-input-extender-dev/native/hix-panel")
+    parser.add_argument("--panel", default="/opt/handheld-input-extender/native/hix-panel")
     parser.add_argument("--runtime", default="/opt/hix-bench", help="the Electron with bench/app as its app.asar")
     parser.add_argument("--frames", default="/run/hixbench")
     parser.add_argument("--user", default="gyuholee", help="who the renderer runs as: the owner of game mode")

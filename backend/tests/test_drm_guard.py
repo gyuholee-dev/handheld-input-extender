@@ -30,13 +30,11 @@ print(drm.drmModeAtomicGetCursor(req), *results)
 
 @pytest.fixture(scope="module")
 def guard(tmp_path_factory) -> Path:
-    out = tmp_path_factory.mktemp("guard")
-    subprocess.run(["make", "-C", str(NATIVE)], check=True, capture_output=True)
-    built = NATIVE / "libhix-drm-guard.so"
-    target = out / built.name
-    shutil.copy(built, target)
-    built.unlink()
-    return target
+    out = tmp_path_factory.mktemp("guard")      # built from a copy: native/ is the installed app's own, in use on the device
+    for source in ("Makefile", "hix_drm_guard.c"):
+        shutil.copy(NATIVE / source, out)
+    subprocess.run(["make", "-C", str(out), "libhix-drm-guard.so"], check=True, capture_output=True)
+    return out / "libhix-drm-guard.so"
 
 
 def run(guard: Path, reserved: Path, ids: list[int]) -> tuple[int, list[int]]:

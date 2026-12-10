@@ -1,0 +1,3 @@
+# Input Extender: keeps gamescope away from the objects that hix-panel reserves for the built-in panel (see /run/hix-drm-reserved)
+[Service]
+Environment="LD_PRELOAD=@ROOT@/native/libhix-drm-guard.so"

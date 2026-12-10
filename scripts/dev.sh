@@ -1,63 +1,62 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# Development on the device from this machine, over ssh.
+# Development on the device from this machine, over ssh. The sources go straight into the installed app (scripts/install.sh
+# has to have been run there once): there is one copy, and it is the newest.
 #
-#   sh scripts/dev.sh sync       copy the sources to the device
-#   sh scripts/dev.sh setup      sync, then create or update the Python environment (downloads packages on the device)
+#   sh scripts/dev.sh sync       copy the sources to the device and build what is built there
+#   sh scripts/dev.sh restart    sync and restart the service
+#   sh scripts/dev.sh setup      sync, add the packages for the tests to the Python environment, and restart
 #   sh scripts/dev.sh test       sync and run the Python tests on the device
-#   sh scripts/dev.sh service    sync and install the development service (runs the daemon as root from the synced sources)
-#   sh scripts/dev.sh restart    sync and restart the development service
-#   sh scripts/dev.sh status | logs [n] | stop | remove
+#   sh scripts/dev.sh status | logs [n] | stop
+#   sh scripts/dev.sh release    take the development settings away again and restart
 #
-# HIX_HOST    ssh destination (default: legion). It needs passwordless sudo for service, restart, logs, stop and remove.
-# HIX_REMOTE  folder on the device (default: /opt/handheld-input-extender-dev)
+# HIX_HOST    ssh destination (default: legion). It needs passwordless sudo.
 set -eu
 
 host=${HIX_HOST:-legion}
-remote=${HIX_REMOTE:-/opt/handheld-input-extender-dev}
-unit=hix-dev.service
+name=handheld-input-extender
+target=/opt/$name
+unit=$name.service
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 
 on_device() { ssh -o BatchMode=yes "$host" "$@"; }
 
-desktop_app() {      # the installed Electron with this app's electron/ as its app.asar: it draws the page of the built-in panel
+copy() { rsync -rltz --delete --rsync-path="sudo rsync" "$@"; }
+
+desktop_app() {      # this app's electron/ as the app.asar of the installed desktop app
     staging=$(mktemp -d)
     mkdir "$staging/app" && cp -R "$root/electron" "$root/package.json" "$staging/app/"
     "$root/node_modules/.bin/asar" pack "$staging/app" "$staging/app.asar"
-    scp -q "$staging/app.asar" "$host:$remote/app.asar.new"
+    scp -q "$staging/app.asar" "$host:/tmp/hix-app.asar"
     rm -rf "$staging"
-    on_device "test -d '$remote/desktop' || cp -R /opt/handheld-input-extender/desktop '$remote/desktop'
-        mv '$remote/app.asar.new' '$remote/desktop/resources/app.asar' && chmod -R a+rX '$remote/desktop'"
+    on_device "sudo install -m 644 /tmp/hix-app.asar '$target/desktop/resources/app.asar' && rm /tmp/hix-app.asar"
 }
 
 sync_sources() {
+    on_device "test -d '$target/desktop'" || { echo "Not installed on $host: run scripts/install.sh there once." >&2; exit 1; }
     (cd "$root" && yarn -s build:frontend >/dev/null)      # the screens the daemon serves for web access
-    on_device "test -d '$remote' || sudo install -d -m 755 -o \$(id -un) -g \$(id -gn) '$remote'"
-    rsync -az --delete --exclude .venv --exclude __pycache__ --exclude .pytest_cache \
-        "$root/backend" "$root/devices" "$root/scripts" "$root/native" "$host:$remote/"
-    rsync -az --delete "$root/frontend/dist/" "$host:$remote/web/"
+    copy --exclude .venv --exclude __pycache__ --exclude .pytest_cache "$root/backend" "$root/devices" "$root/scripts" "$host:$target/"
+    copy --exclude hix-panel --exclude '*.so' "$root/native" "$host:$target/"       # what was built there stays
+    copy "$root/frontend/dist/" "$host:$target/web/"
     desktop_app
-    on_device "make -s -C '$remote/native'"      # hix-panel and the guard library: the sync removed what was built
+    on_device "sudo make -s -C '$target/native' && sudo chmod -R a+rX '$target'
+        sed 's|@ROOT@|$target|g' '$target/scripts/$name.service.in' | sudo tee /etc/systemd/system/$unit >/dev/null
+        sudo install -D -m 644 '$target/scripts/dev.conf' /etc/systemd/system/$unit.d/dev.conf
+        sudo systemctl daemon-reload"
 }
 
-setup() {
-    sync_sources
-    on_device "test -d '$remote/venv' || python3 -m venv --system-site-packages '$remote/venv'
-        '$remote/venv/bin/pip' install -q -r '$remote/backend/requirements-dev.txt'"
-}
+restart() { on_device "sudo systemctl enable -q $unit && sudo systemctl restart $unit && sleep 2 && systemctl is-active $unit"; }
 
 case "${1:-}" in
     sync) sync_sources ;;
-    setup) setup ;;
-    test) sync_sources; on_device "cd '$remote/backend' && '$remote/venv/bin/python' -m pytest -q -p no:cacheprovider" ;;
-    service)
-        sync_sources
-        on_device "sed 's|@ROOT@|$remote|g' '$remote/scripts/hix-dev.service.in' | sudo tee /etc/systemd/system/$unit >/dev/null
-            sudo systemctl daemon-reload && sudo systemctl restart $unit && sleep 2 && systemctl --no-pager status $unit | head -12" ;;
-    restart) sync_sources; on_device "sudo systemctl restart $unit && sleep 2 && systemctl is-active $unit" ;;
+    restart) sync_sources; restart ;;
+    setup) sync_sources; on_device "sudo '$target/venv/bin/pip' install -q -r '$target/backend/requirements-dev.txt'"; restart ;;
+    test) sync_sources
+        copy --exclude __pycache__ "$root/tools" "$host:$target/"
+        on_device "cd '$target/backend' && PYTHONDONTWRITEBYTECODE=1 '$target/venv/bin/python' -m pytest -q -p no:cacheprovider" ;;
     status) on_device "systemctl --no-pager status $unit | head -20" ;;
     logs) on_device "sudo journalctl -u $unit --no-pager -n ${2:-60} -o cat" ;;
     stop) on_device "sudo systemctl stop $unit" ;;
-    remove) on_device "sudo systemctl disable --now $unit 2>/dev/null; sudo rm -f /etc/systemd/system/$unit; sudo systemctl daemon-reload; sudo rm -rf '$remote'" ;;
+    release) on_device "sudo rm -rf /etc/systemd/system/$unit.d && sudo systemctl daemon-reload && sudo systemctl restart $unit" ;;
     *) sed -n '3,15p' "$0"; exit 2 ;;
 esac

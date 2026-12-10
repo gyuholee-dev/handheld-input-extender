@@ -40,7 +40,7 @@ since="-10min"
 run kernel.txt journalctl -k --no-pager --since "$since"
 run gamescope.txt bash -c "journalctl --no-pager --since '$since' -t gamescope-session | grep -v SetManualGpuClock"
 run steam.txt bash -c "journalctl --no-pager --since '$since' -t steam | grep -v -E 'SetManualGpuClock|crash_reporting'"
-run daemon.txt journalctl -u hix-dev -u handheld-input-extender --no-pager --since "$since" -o short-precise
+run daemon.txt journalctl -u handheld-input-extender --no-pager --since "$since" -o short-precise
 run inputplumber.txt journalctl -u inputplumber --no-pager --since "$since"
 run pluginloader.txt journalctl -u plugin_loader --no-pager --since "$since"
 run system-journal.txt bash -c "journalctl --no-pager --since '$since' -p warning | grep -v -E 'SetManualGpuClock|UFW'"
