@@ -179,13 +179,14 @@
   .board__group { position: absolute; width: u(184); z-index: 1; }
   .board__group + .board__group { margin-top: 0; }
 
-  $rows: 24, 144, 264, 384, 504;
-  @each $name in lshoulders, lsystem, lstick, dpad, lsystem2 {
-    .board__group--#{$name} { left: u(48); top: u(nth($rows, index((lshoulders, lsystem, lstick, dpad, lsystem2), $name))); }
-  }
-  @each $name in rshoulders, rsystem, face, rstick, pad {
-    .board__group--#{$name} { left: u(1048); top: u(nth($rows, index((rshoulders, rsystem, face, rstick, pad), $name))); }
-  }
+  // the five rows of the two side columns
+  .board__group--lshoulders, .board__group--lsystem, .board__group--lstick, .board__group--dpad, .board__group--lsystem2 { left: u(48); }
+  .board__group--rshoulders, .board__group--rsystem, .board__group--face, .board__group--rstick, .board__group--pad { left: u(1048); }
+  .board__group--lshoulders, .board__group--rshoulders { top: u(24); }
+  .board__group--lsystem, .board__group--rsystem { top: u(144); }
+  .board__group--lstick, .board__group--face { top: u(264); }
+  .board__group--dpad, .board__group--rstick { top: u(384); }
+  .board__group--lsystem2, .board__group--pad { top: u(504); }
 
   // the extension buttons: a card under the device
   .board__card {
