@@ -1,5 +1,5 @@
 // The overview of the buttons. Wide: everything on one surface of 1280 x 648 units, scaled to the window. Narrow: the picture
-// (672 x 386 units of that surface) above two scrolling columns. Phone: sections one under the other.
+// (672 x 386 units of that surface) above two columns, all of it scrolling. Phone: sections one under the other.
 @use 'mixins' as *;
 
 @function u($n) { @return calc(#{$n} * var(--u)); }
@@ -63,9 +63,13 @@
   &__volume { display: flex; }
 }
 
-// narrow and phone
+// narrow and phone: the whole of the main scrolls, the picture with it
 @include below-wide {
+  .board { height: auto; }
+
   .board__scroll {
+    flex: none;
+    overflow: visible;
     display: flex;
     flex-wrap: wrap;
     align-content: flex-start;
@@ -97,7 +101,7 @@
 
     // the volume buttons lie on the picture, as on the wide surface (which is cut to the part around the device)
     .board {
-      --u: min(1px, calc(100cqw / 672), calc(46cqh / 386));
+      --u: min(1px, calc(100cqw / 672));
       position: relative;
     }
 
@@ -139,8 +143,7 @@
 
 @include phone {
   .board__picture { display: none; }
-  .board { height: auto; }
-  .board__scroll { flex: none; overflow: visible; padding: 0 12px 20px; }
+  .board__scroll { padding: 0 12px 20px; }
   .board__section--volume { padding: 12px 12px 0; }
   .board__section--left, .board__section--right, .board__section--extra { width: 100%; margin-top: 24px; }
   .board__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
