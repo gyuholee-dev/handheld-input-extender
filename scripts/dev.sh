@@ -23,9 +23,10 @@ on_device() { ssh -o BatchMode=yes "$host" "$@"; }
 
 copy() { rsync -rltz --delete --rsync-path="sudo rsync" "$@"; }
 
-desktop_app() {      # this app's electron/ as the app.asar of the installed desktop app
+desktop_app() {      # the app.asar of the installed desktop app: what package.json's build.files names
     staging=$(mktemp -d)
-    mkdir "$staging/app" && cp -R "$root/electron" "$root/package.json" "$staging/app/"
+    mkdir -p "$staging/app/frontend" && cp -R "$root/electron" "$root/package.json" "$staging/app/"
+    cp -R "$root/frontend/dist" "$staging/app/frontend/"
     "$root/node_modules/.bin/asar" pack "$staging/app" "$staging/app.asar"
     scp -q "$staging/app.asar" "$host:/tmp/hix-app.asar"
     rm -rf "$staging"
