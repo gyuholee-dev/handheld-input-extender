@@ -23,10 +23,10 @@ function createWindow() {
     title: 'Input Extender',
     icon: path.join(import.meta.dirname, 'assets', 'icon.png'),
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c1c1c' : '#ebebeb',
-    autoHideMenuBar: true,
     frame: false, // the page's header is the title bar and has the window buttons
     webPreferences: { preload: path.join(import.meta.dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
+  win.removeMenu(); // else letting Alt go (the controller's RB) brings up Electron's menu
   if (SMOKE) {
     win.webContents.once('did-finish-load', async () => {
       await new Promise((resolve) => setTimeout(resolve, 2000));

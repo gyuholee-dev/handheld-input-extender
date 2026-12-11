@@ -34,6 +34,12 @@ function activate(layer: Element, next: Element | null): void {
   if (layer === document.body) useActive.setState({ input: next?.getAttribute('data-input') ?? null });
 }
 
+/** Nothing in the page is selected any more (what was is leaving the screen). */
+export function releaseActive(): void {
+  (document.activeElement as HTMLElement | null)?.blur();
+  activate(document.body, null);
+}
+
 export function trackActive(): void {
   document.addEventListener('focusin', (event) => {
     const element = event.target as Element;

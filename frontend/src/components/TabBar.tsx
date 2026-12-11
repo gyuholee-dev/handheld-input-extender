@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The views, and for the views that have mappings the layer on screen.
+import { useEffect } from 'react';
 import { PASSTHROUGH_ID } from '@/api/types';
+import { releaseActive } from '@/lib/active';
+import { onBumper } from '@/lib/bumpers';
 import { addLayer } from '@/lib/layers';
 import { t } from '@/locales';
 import { currentProfile, useAppStore, type Tab } from '@/stores/appStore';
@@ -16,6 +19,13 @@ export function TabBar() {
   const tabs: Tab[] = ['buttons', 'analog', ...(touch ? (['touch', 'overlay'] as const) : [])];
   const layered = (tab === 'buttons' || tab === 'analog') && profile && profile.id !== PASSTHROUGH_ID;
   const current = profile?.layers.find((item) => item.id === layer);
+
+  // LB and RB: the tab before and after, around the ends
+  useEffect(() => onBumper((step) => {
+    if (document.querySelector('dialog[open]')) return;
+    releaseActive();
+    setTab(tabs[(tabs.indexOf(useAppStore.getState().tab) + step + tabs.length) % tabs.length]);
+  }));
   return (
     <div className="tabbar">
       <nav className="tabbar__tabs">
