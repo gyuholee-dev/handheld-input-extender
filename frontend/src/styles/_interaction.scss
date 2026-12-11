@@ -1,6 +1,6 @@
 // Hover, focus and the change of colours, for everything in one place.
 // Hover (with a mouse): a little lighter in the dark theme, a little darker in the light one, never the accent.
-// Focus: the accent, as a ring, and as the fill of a button.
+// Focus: a white ring (dark in the light theme) lying against the edge, and the accent as the fill of a button.
 
 // every change of colour fades; the built-in panel's page, drawn by the CPU, keeps its own
 *:where(:not(.panel-screen *)), *::before, *::after {
@@ -10,11 +10,11 @@
 
 :where(button, input, textarea, a) {
   outline: 2px solid transparent;
-  outline-offset: 2px;
+  outline-offset: 0;
   -webkit-tap-highlight-color: transparent;
 }
 
-:where(button, input, textarea, a):focus { outline-color: var(--accent); }
+:where(button, input, textarea, a):focus { outline-color: var(--ring); }
 
 // a colour to choose keeps showing its colour
 button:focus:not(:disabled):not(.overlay__color) {
