@@ -4,6 +4,8 @@
   always   the regions are shown all the time
   touch    only the regions that are being pressed are shown, and for hide_delay_ms after they were let go
 A pressed region is filled stronger and gets a bright edge; after the finger lifts the effect fades out.
+A page region is never drawn: its page is on the built-in screen only while the game is on another one, and the overlay is
+only there while it is not.
 """
 from __future__ import annotations
 
@@ -63,7 +65,7 @@ class OverlayModel:
         values = self.state.get("values", {})
         return [Box(r["id"], r["x"], r["y"], r["w"], r["h"], r.get("label") or "", self._glow(r["id"], now), r.get("kind", "button"),
                     tuple(values[r["id"]]) if isinstance(values.get(r["id"]), list) else values.get(r["id"]), bool(r.get("horizontal")))
-                for r in self.state.get("regions", []) if self._shown(r["id"], now)]
+                for r in self.state.get("regions", []) if r.get("kind") != "page" and self._shown(r["id"], now)]
 
     def next_change(self, now: float) -> float | None:
         """Seconds until the picture changes by itself, or None."""

@@ -34,6 +34,12 @@ def test_touch_mode_shows_only_the_regions_being_pressed():
     assert model.next_change(2.5) is not None
 
 
+def test_a_page_region_is_not_drawn():
+    model = OverlayModel()
+    model.update({"regions": [{**REGION, "id": "page", "kind": "page"}, REGION], "mode": "always", "pressed": ["page"]}, 0)
+    assert [box.id for box in model.boxes(0)] == ["a"]
+
+
 def test_picture_is_premultiplied():
     image = draw_box(Box("a", 0, 0, 1, 1, "메뉴", 0), 200, 120, "#ff0000", 0.5, True)
     data = premultiplied_bgra(image)
