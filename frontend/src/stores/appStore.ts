@@ -56,10 +56,10 @@ export const useAppStore = create<AppState>((set, get) => {
   const failed = (error: unknown) => get().notify(error instanceof Error ? error.message : String(error), true);
 
   /** Takes what the daemon holds; a profile that is still being saved stays as it is here. */
-  const load = async () => {
+  const load = async (again = false) => {
     const { api } = get();
     if (!api) return;
-    const [info, stored, settings] = await Promise.all([get().info ?? api.info(), api.profiles(), api.settings()]);
+    const [info, stored, settings] = await Promise.all([(!again && get().info) || api.info(), api.profiles(), api.settings()]);
     const profiles = stored.map((p) => (waiting.has(p.id) || sending.has(p.id) ? get().profiles.find((own) => own.id === p.id) ?? p : p));
     set({ info, profiles, settings });
   };
@@ -110,8 +110,10 @@ export const useAppStore = create<AppState>((set, get) => {
         set({ connected: false });
         return;
       }
+      // a daemon that was gone may be another version now: what it says about itself is asked again
+      const again = !get().connected;
       set({ daemon, connected: true, editing: get().editing || daemon.active_profile });
-      void load().catch(failed);
+      void load(again).catch(failed);
     },
     show: (editing) => set({ editing, layer: null, drawer: null }),
     setTab: (tab) => set({ tab }),
