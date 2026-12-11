@@ -76,7 +76,7 @@ sed "s|@ROOT@|$target|g" "$root/scripts/$name.service.in" | sudo tee "/etc/syste
 
 echo "Installing the desktop app"
 sudo cp -R "$root/dist/linux-unpacked" "$target/desktop"
-sudo cp "$root/electron/assets/icon.png" "$target/icon.png"
+sudo cp "$root/electron/assets/icon.png" "$target/app-icon.png"
 sudo chmod -R a+rX "$target"
 sudo tee "$desktop" >/dev/null <<ENTRY
 [Desktop Entry]
@@ -84,7 +84,7 @@ Type=Application
 Name=Input Extender
 Comment=Remap buttons, touchscreen and wheel
 Exec=$target/desktop/$name
-Icon=$target/icon.png
+Icon=$target/app-icon.png
 Categories=Utility;Game;
 ENTRY
 
