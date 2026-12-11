@@ -6,6 +6,7 @@ import App from './App';
 import { trackActive } from './lib/active';
 import { startLog } from './lib/logger';
 import { startNavigation } from './lib/navigate';
+import { startTheme } from './lib/theme';
 import PanelScreen from './panel/PanelScreen';
 import './styles/style.scss';
 
@@ -18,6 +19,7 @@ const bridge = shell ?? createWebBridge();
 startLog(bridge, location.hash === '#panel' ? 'panel' : shell ? 'desktop' : 'web');
 const api = createHttpApi(bridge);
 if (location.hash !== '#panel') {
+  startTheme();
   trackActive();
   startNavigation();
 }

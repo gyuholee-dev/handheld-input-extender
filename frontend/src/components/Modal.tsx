@@ -1,13 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// A modal <dialog>: Escape (B on the controller) and a click beside it close it. `side` makes it a panel at an edge.
-import { useEffect, useRef, type ReactNode } from 'react';
+// A modal <dialog>: Escape (B on the controller) and a click beside it close it. `side` makes it a panel at an edge,
+// which slides in and out.
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { t } from '@/locales';
 import { Icon } from './Icon';
+
+/** Given to a side panel that was closed: it slides out and then calls this. */
+export const Leaving = createContext<(() => void) | null>(null);
 
 interface Props { title?: ReactNode; side?: 'left' | 'right'; onClose: () => void; children: ReactNode }
 
 export function Modal({ title, side, onClose, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  const leaving = useContext(Leaving);
+  const gone = side ? leaving : null; // a popup opened from a panel is not the panel
   useEffect(() => {
     const dialog = ref.current!;
     const before = document.activeElement as HTMLElement | null;
@@ -23,7 +29,9 @@ export function Modal({ title, side, onClose, children }: Props) {
   }, []);
   return (
     <dialog
-      ref={ref} className={side ? `modal modal--side modal--${side}` : 'modal'}
+      ref={ref} className={side ? `modal modal--side modal--${side}${gone ? ' is-leaving' : ''}` : 'modal'}
+      // the end of its own sliding, not of the backdrop's fading or of something inside
+      onAnimationEnd={(e) => e.target === e.currentTarget && !e.nativeEvent.pseudoElement && gone?.()}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >

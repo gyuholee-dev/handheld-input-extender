@@ -32,8 +32,14 @@
     border-width: 0;
   }
 
-  &--left { margin-right: auto; border-right-width: 1px; }
-  &--right { margin-left: auto; border-left-width: 1px; }
+  &--left { margin-right: auto; border-right-width: 1px; --from: -100%; }
+  &--right { margin-left: auto; border-left-width: 1px; --from: 100%; }
+
+  // in from its edge and out to it again
+  &--side { animation: panel-in .2s ease-out; }
+  &--side::backdrop { animation: backdrop-in .2s ease-out; }
+  &--side.is-leaving { animation: panel-out .2s ease-in forwards; }
+  &--side.is-leaving::backdrop { animation: backdrop-out .2s ease-in forwards; }
 
   &__box { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
 
@@ -60,3 +66,8 @@
 
   > button + button { margin-left: 8px; }
 }
+
+@keyframes panel-in { from { translate: var(--from) 0; } }
+@keyframes panel-out { to { translate: var(--from) 0; } }
+@keyframes backdrop-in { from { opacity: 0; } }
+@keyframes backdrop-out { to { opacity: 0; } }

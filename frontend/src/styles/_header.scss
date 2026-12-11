@@ -6,14 +6,12 @@
   display: flex;
   align-items: center;
   height: 56px;
-  padding-right: 12px;
+  padding-right: 6px;
   border-bottom: 1px solid var(--line);
   -webkit-app-region: drag; // the header is the title bar of the desktop window
   user-select: none;
 
   button { -webkit-app-region: no-drag; }
-
-  @include phone { padding-right: 4px; }
 }
 
 .header {
@@ -24,14 +22,11 @@
     justify-content: center;
     width: 56px;
     height: 56px;
-    margin: 0 8px;
 
     > .icon { width: 34px; height: 20.4px; }
     // the drawing's light parts follow the theme's text colour
     rect[stroke='#eeeeee'] { stroke: var(--text); }
     circle[fill='#eeeeee'] { fill: var(--text); }
-
-    @include phone { margin: 0 2px; }
   }
 
   &__profile {
@@ -43,7 +38,7 @@
     background: var(--card);
 
     @include below-wide { width: 200px; }
-    @include phone { flex: 1; width: auto; min-width: 0; }
+    @include phone { flex: 1; width: auto; min-width: 0; margin-right: 6px; }
   }
 
   &__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -83,7 +78,7 @@
     margin-left: auto;
     background: none;
 
-    @include phone { margin-left: 2px; padding: 0 8px; }
+    @include below-wide { width: 36px; padding: 0; } // the icon alone: square
   }
 
   &__settingslabel { @include below-wide { display: none; } }

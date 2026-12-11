@@ -20,7 +20,8 @@ export function nearest(from: Box, boxes: Box[], way: Way): number {
     const gap = Math.max(0, sign > 0 ? b1 - a2 : a1 - b2);
     const [c1, c2] = across(from), [d1, d2] = across(box);
     const aside = Math.max(0, d1 - c2, c1 - d2);
-    if (aside > ahead * 2) return; // far off to a side is not that way
+    // left and right never leave the row; up and down may drift to a side, though not far
+    if (vertical ? aside > ahead * 2 : aside > 0) return;
     // in line first (nothing aside), then the nearest; the offset of the middles settles ties
     const value = gap + aside * 4 + ahead * 0.1 + Math.abs(middle(across(box)) - middle(across(from))) * 0.2;
     if (value < score) { score = value; best = index; }

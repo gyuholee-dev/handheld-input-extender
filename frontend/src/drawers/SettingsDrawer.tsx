@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { Modal } from '@/components/Modal';
 import { Slider } from '@/components/Slider';
+import { THEMES, useTheme } from '@/lib/theme';
 import { fill, t } from '@/locales';
 import { useAppStore } from '@/stores/appStore';
 
@@ -12,6 +13,7 @@ export function SettingsDrawer() {
   const info = useAppStore((s) => s.info!);
   const panel = useAppStore((s) => s.daemon?.panel);
   const { api, setDrawer, updateSettings, notify } = useAppStore.getState();
+  const { theme, setTheme } = useTheme();
   const [exporting, setExporting] = useState(false);
   const [saved, setSaved] = useState<{ text: string; error: boolean } | null>(null);
   const { overlay, haptics, touch_panel: touchPanel } = settings;
@@ -43,6 +45,13 @@ export function SettingsDrawer() {
 
   return (
     <Modal side="right" title={t.settings.title} onClose={() => setDrawer(null)}>
+      <section className="settings">
+        <h3>{t.settings.screen}</h3>
+        <div className="row">
+          <span className="row__label">{t.settings.theme}</span>
+          {choice([...THEMES], theme, (v) => t.settings.themes[v], setTheme)}
+        </div>
+      </section>
       {info.device.has_touch && (
         <>
           <section className="settings">

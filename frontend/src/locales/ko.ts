@@ -59,6 +59,7 @@ export const ko = {
     perf: '성능 오버레이(MangoHud)를 켜면 터치 영역 표시가 보이지 않습니다.', global: '표시 켜기·끄기와 표시 시점은 환경설정에 있습니다.',
   },
   settings: {
+    screen: '화면', theme: '테마', themes: { system: '시스템', dark: '어둡게', light: '밝게' },
     title: '환경설정', overlay: '터치 영역 표시', show: '표시', mode: '표시 시점', always: '항상', onTouch: '누를 때', hideDelay: '사라지는 시간',
     haptics: '진동', hapticsOn: '터치할 때 진동', strength: '세기', low: '약', mid: '중', high: '강',
     panel: '외장 모니터 터치 컨트롤러', panelNote: '외장 모니터로 게임을 할 때 이 기기의 화면을 터치 컨트롤러로 씁니다. 처음 켠 뒤에는 게임 모드를 한 번 다시 시작해야 합니다.',

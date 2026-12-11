@@ -6,12 +6,10 @@
   display: flex;
   align-items: center;
   height: 40px;
-  padding: 0 20px;
+  padding: 0 6px 0 12px;
   border-top: 1px solid var(--line);
   font-size: 13px;
   color: var(--sub);
-
-  @include phone { padding: 0 12px; }
 }
 
 .footer {

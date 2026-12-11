@@ -18,3 +18,7 @@
   --ok: light-dark(#2e7d32, #7fd085);
   --err: light-dark(#c62828, #ff8a80);
 }
+
+// chosen in the settings (lib/theme.ts); without a choice the system's
+:root[data-theme='dark'] { color-scheme: dark; }
+:root[data-theme='light'] { color-scheme: light; }

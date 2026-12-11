@@ -10,18 +10,26 @@
 
   @include phone { padding: 0 12px; }
 
-  &__tabs { display: flex; flex: none; white-space: nowrap; }
+  // buttons like the layers beside them: the one on screen is filled
+  &__tabs {
+    display: flex;
+    flex: none;
+    padding: 3px;
+    border-radius: 8px;
+    background: var(--card);
+    white-space: nowrap;
+  }
 
   &__tab {
-    min-height: 40px;
+    min-height: 32px;
     padding: 0 16px;
-    border-radius: 0;
-    border-bottom: 3px solid transparent;
+    border-radius: 6px;
     background: none;
     color: var(--sub);
 
     & + & { margin-left: 2px; }
-    &.is-on { border-bottom-color: var(--accent); background: none; color: var(--text); }
+    &.is-on { background: var(--btn); color: var(--text); }
+    @media (hover: hover) { &:hover { color: var(--text); } }
 
     @include phone { padding: 0 8px; }
   }
