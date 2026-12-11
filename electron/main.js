@@ -52,16 +52,28 @@ if (process.argv.includes('--panel')) {
 } else {
   const request = createDaemonClient();
   let win = null;
+  // what goes wrong around the page goes into the daemon's log (the page logs its own)
+  const log = (level, message) => void request('POST', '/api/log', { source: 'desktop', records: [{ level, message: String(message).slice(0, 4000) }] });
+  process.on('uncaughtExceptionMonitor', (error) => log('error', `desktop app: ${error.stack ?? error}`));
+  app.on('render-process-gone', (_event, _contents, details) => log('error', `the page's process ended: ${details.reason} (${details.exitCode})`));
+  app.on('child-process-gone', (_event, details) => log('warn', `a helper process ended: ${details.type} ${details.reason}`));
+  app.on('web-contents-created', (_event, contents) => {
+    contents.on('unresponsive', () => log('warn', 'the window does not answer'));
+    contents.on('responsive', () => log('info', 'the window answers again'));
+    contents.on('did-fail-load', (_failed, code, text) => log('error', `the page did not load: ${code} ${text}`));
+  });
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(() => {
     ipcMain.handle('daemon:request', (_event, method, apiPath, body) => request(method, apiPath, body));
     // one stream for the whole app; a page that (re)loads gets the last state at once
     let last;
-    followDaemon((state) => {
-      last = state;
-      for (const each of BrowserWindow.getAllWindows()) each.webContents.send('daemon:state', state);
+    let line;
+    const tellAll = (channel, value) => { for (const each of BrowserWindow.getAllWindows()) each.webContents.send(channel, value); };
+    followDaemon((state) => { last = state; tellAll('daemon:state', state); }, { logged: (value) => { line = value; tellAll('daemon:log', value); } });
+    ipcMain.on('daemon:subscribe', (event) => {
+      if (last !== undefined) event.sender.send('daemon:state', last);
+      if (line !== undefined) event.sender.send('daemon:log', line);
     });
-    ipcMain.on('daemon:subscribe', (event) => { if (last !== undefined) event.sender.send('daemon:state', last); });
     win = createWindow();
     app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) win = createWindow(); });
   });

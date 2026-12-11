@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import logging
+import signal
 import socket
+import sys
 
 import uvicorn
 
@@ -49,7 +51,9 @@ class Server(uvicorn.Server):
 
 
 def main() -> None:
-    setup_logging()
+    setup_logging(config.paths().logs)
+    # the server sends the signal on after shutting down: leaving this way lets the rest of the log be written
+    signal.signal(signal.SIGTERM, lambda number, frame: sys.exit(0))
     settings = uvicorn.Config(create_app(), log_config=None, access_log=False, timeout_graceful_shutdown=3)
     Server(settings).run(sockets=sockets())
 

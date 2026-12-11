@@ -3,6 +3,7 @@ import asyncio
 import os
 import sys
 import threading
+import traceback
 
 import decky
 
@@ -17,7 +18,12 @@ class Plugin:
 
     async def _call(self, function, *args):
         # a request blocks, so it runs off the event loop
-        return await asyncio.get_running_loop().run_in_executor(None, function, *args)
+        try:
+            return await asyncio.get_running_loop().run_in_executor(None, function, *args)
+        except Exception:
+            decky.logger.exception("request failed")
+            await asyncio.get_running_loop().run_in_executor(None, self.client.log, "error", traceback.format_exc())
+            raise
 
     async def get_state(self):
         return await self._call(self.client.state)
@@ -34,6 +40,9 @@ class Plugin:
     async def report_game(self, app_id, name: str, running: list):
         return await self._call(self.client.report_game, app_id, name, running)
 
+    async def log(self, level: str, message: str):
+        await asyncio.get_running_loop().run_in_executor(None, self.client.log, level, message)
+
     async def _main(self):
         loop = asyncio.get_running_loop()
         self.stopping = threading.Event()
@@ -44,7 +53,9 @@ class Plugin:
         # its own thread: it blocks for as long as the plugin is loaded
         threading.Thread(target=self.client.follow, args=(tell, self.stopping), daemon=True).start()
         decky.logger.info("Input Extender plugin loaded")
+        await self.log("info", "plugin loaded")
 
     async def _unload(self):
         self.stopping.set()
         decky.logger.info("Input Extender plugin unloaded")
+        await self.log("info", "plugin unloaded")

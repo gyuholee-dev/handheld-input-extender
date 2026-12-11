@@ -7,11 +7,13 @@ of input and drawing among it, reads what was kept and asks nothing.
 """
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Callable, NamedTuple
 
 from app.services import session
 
+log = logging.getLogger(__name__)
 GUARD = "libhix-drm-guard.so"
 NOTICE = "hix-modeset"          # the file the guard library replaces in the user's runtime folder after a mode set
 
@@ -70,10 +72,13 @@ class Screens:
         game = self.find_game()
         external = bool(self.internal) and external_active(self.internal, self.drm)
         used = bool(self.internal) and display_lit(self.internal, self.drm)
-        self.state = State(game=game[0] if game else None,
+        before, self.state = self.state, State(game=game[0] if game else None,
                            guard=bool(game) and self.guard(game[0]),
                            external=external,
                            free=bool(self.internal) and not used,
                            lit=(used or not self.internal) and not external,
                            notices=bool(game) and (self.runtime / str(game[1]) / NOTICE).exists())
+        if self.state != before:
+            log.info("screens: game mode %s, monitor %s, built-in screen %s", "on" if self.state.game else "off",
+                     "in use" if self.state.external else "none", "shows the game" if self.state.lit else "free" if self.state.free else "in use")
         return self.state

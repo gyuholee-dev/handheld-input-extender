@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import hmac
 import json
-from typing import Any
+import logging
+import time
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
-from app import __version__, config, outputs
+from app import __version__, config, logsetup, outputs
 from app.info import device_info
 from app.schemas import Profile, ProfileBody, Settings
+from app.services import logexport, session
 from app.services.controller import Controller
 from app.services.picture import game_picture
 from app.web import lan_address
@@ -34,6 +37,17 @@ class GameReport(Strict):
     app_id: str | None
     name: str = ""
     running: list[str] = []
+
+
+class Record(Strict):
+    level: Literal["debug", "info", "warn", "error"]
+    message: str = Field(max_length=4000)
+    time: float | None = None          # when it happened (seconds), for one that was held back while the daemon was away
+
+
+class Records(Strict):
+    source: Literal["desktop", "web", "panel", "decky"]
+    records: list[Record] = Field(max_length=50)
 
 
 def authorised(request: Request) -> None:
@@ -115,12 +129,18 @@ def update_settings(patch: dict[str, Any], control: Controller = Depends(control
 KEEPALIVE_SECONDS = 15.0     # a line now and then, so that a reader that is gone is noticed
 
 
-def server_sent(feed, pick=lambda state: state) -> StreamingResponse:
+def server_sent(feed, parts=lambda state: {"": state}) -> StreamingResponse:
+    """`parts` splits the state into kinds of events ("" is the unnamed one); each is sent when it differs from the last."""
     def events():
-        seen = -1
+        seen, sent = -1, {}
         while not feed.closed:
             seen, state = feed.wait(seen, KEEPALIVE_SECONDS)
-            yield f"data: {json.dumps(pick(state), ensure_ascii=False)}\n\n" if state is not None else ": alive\n\n"
+            news = "" if state is None else "".join(
+                f"{f'event: {kind}{chr(10)}' if kind else ''}data: {json.dumps(value, ensure_ascii=False)}\n\n"
+                for kind, value in parts(state).items() if value is not None and sent.get(kind) != value)
+            if state is not None:
+                sent.update(parts(state))
+            yield news or ": alive\n\n"
 
     return StreamingResponse(events(), media_type="text/event-stream")
 
@@ -133,8 +153,8 @@ def overlay_stream(request: Request) -> StreamingResponse:
 
 @router.get("/events")
 def state_stream(request: Request) -> StreamingResponse:
-    """The state (as /state answers it) now and after every change."""
-    return server_sent(request.app.state.states, lambda state: state.get("state"))
+    """The state (as /state answers it) now and after every change; as events named "log", the last info line of the log."""
+    return server_sent(request.app.state.states, lambda state: {"": state.get("state"), "log": state.get("log")})
 
 
 @router.get("/panel/picture")
@@ -144,3 +164,27 @@ def panel_picture(request: Request) -> FileResponse:
     if picture is None:
         raise HTTPException(404, "no picture of this game")
     return FileResponse(picture, headers={"Cache-Control": "no-cache"})
+
+
+@router.post("/log", status_code=204)
+def add_log(body: Records) -> None:
+    """What the screens and the plugin have to say goes into the one log."""
+    log = logging.getLogger("app.client")
+    now = time.time()
+    for record in body.records:
+        made = log.makeRecord(log.name, logsetup.LEVELS[record.level], "", 0, "%s", (record.message,), None, extra={"source": body.source})
+        if record.time and now - 86400 < record.time < now:
+            made.created = record.time
+        if log.isEnabledFor(made.levelno):
+            log.handle(made)
+
+
+@router.post("/log/export")
+def export_log(request: Request) -> dict[str, str]:
+    home, uid = request.app.state.home(), session.desktop_uid()
+    try:
+        path = logexport.save(logexport.collect(request.app.state.logs, home, uid), home, uid)
+    except logexport.ExportError as error:
+        logging.getLogger("app.export").error("log export failed: %s", error)
+        raise HTTPException(500, str(error)) from error
+    return {"path": str(path)}

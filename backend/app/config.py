@@ -34,6 +34,10 @@ class Paths:
         return self.data / "settings.json"
 
     @property
+    def logs(self) -> Path:
+        return self.data / "logs"
+
+    @property
     def token_file(self) -> Path:
         return self.runtime / "token"
 

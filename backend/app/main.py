@@ -13,7 +13,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from app import __version__, config
+from app import __version__, config, logsetup
 from app.api.routes import router
 from app.devicedef import Device, find_device, read_product_name
 from app.services import session
@@ -78,6 +78,7 @@ class Watchers:
                 if name.startswith("gamescope") or name == NOTICE:      # NOTICE: gamescope has set a mode
                     mode_changed()
             else:
+                log.info("input devices changed: %s", name)
                 runner.trigger()      # an input device appeared or went
 
         def heard(kind: str, name) -> None:
@@ -86,6 +87,8 @@ class Watchers:
                     if isinstance(effect, InputEffect):
                         effect.special(*name)
                 return
+            if kind != "profile":
+                log.info("InputPlumber: %s %s", kind, name or "")
             if any([effect.heard(kind, name) for effect in effects if hasattr(effect, "heard")]) or kind != "profile":
                 runner.trigger()
 
@@ -228,6 +231,7 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.token = write_token(paths)
+        unwatch = logsetup.watch(lambda line: states.change(log=line))      # for the footer of the screens
         runner = Runner(controller)
         app.state.runner = runner
         watchers = None
@@ -247,6 +251,7 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
             if watchers:
                 watchers.close()
             runner.close()
+            unwatch()
             feed.close()
             states.close()
             await asyncio.to_thread(controller.stop)
@@ -256,6 +261,7 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
 
     app = FastAPI(title="Input Extender", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.controller = controller
+    app.state.logs = paths.logs
     app.state.device = device
     app.state.feed = feed
     app.state.home = session.desktop_home
@@ -267,10 +273,13 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
 
     @app.exception_handler(StoreError)
     async def store_error(request: Request, error: StoreError) -> JSONResponse:
+        log.warning("refused %s %s: %s", request.method, request.url.path, error)
         return JSONResponse({"detail": str(error)}, status_code=error.status)
 
     @app.exception_handler(ValidationError)
     async def validation_error(request: Request, error: ValidationError) -> JSONResponse:
-        return JSONResponse({"detail": error.errors(include_url=False, include_context=False, include_input=False)}, status_code=422)
+        detail = error.errors(include_url=False, include_context=False, include_input=False)
+        log.warning("refused %s %s: %s", request.method, request.url.path, detail)
+        return JSONResponse({"detail": detail}, status_code=422)
 
     return app

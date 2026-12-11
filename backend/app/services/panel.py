@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Callable
 
 from app import config
+from app.logsetup import relay
 from app.schemas import Profile, Settings
 from app.services import session
 from app.services.screens import Screens
@@ -199,7 +200,8 @@ def size_of(line: str) -> tuple[int, int]:
 def start_panel(binary: Path, gamescope: int, connector: str) -> Panel | None:
     """Starts hix-panel and waits until it says that the panel is lit; None when it could not."""
     process = subprocess.Popen([str(binary), "run", str(gamescope), connector], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                               text=True, env={"PATH": "/usr/bin:/bin", **{k: v for k, v in os.environ.items() if k.startswith("HIX_")}})
+                               stderr=subprocess.PIPE, text=True, env={"PATH": "/usr/bin:/bin", **{k: v for k, v in os.environ.items() if k.startswith("HIX_")}})
+    relay(process.stderr, "panel")
     ready, _, _ = select.select([process.stdout], [], [], READY_SECONDS)
     line = process.stdout.readline().strip() if ready else ""
     panel = Panel(process, gamescope, size_of(line))
@@ -237,6 +239,7 @@ class PanelEffect:
                  url: Callable[[], str | None] = page_url, run: Callable[[Callable[[], None]], object] | None = None,
                  backlights: Path = Path("/sys/class/backlight")):
         self.backlights = backlights
+        self.was_dark: bool | None = None
         self.screens = screens
         self.binary = binary if binary is not None else config.panel_binary()
         self.start = start
@@ -264,10 +267,14 @@ class PanelEffect:
             return False
 
     def backlight_changed(self) -> None:
+        dark = self.dark()
+        if dark != self.was_dark:      # brightness steps say nothing; only off and on do
+            self.was_dark = dark
+            log.info("built-in screen %s", "dark" if dark else "lit")
         panel = self.panel
         renderer = panel.renderer if panel else None
         if renderer:
-            renderer.pause(self.dark())
+            renderer.pause(dark)
 
     def touch(self, fingers: list) -> None:
         panel = self.panel

@@ -14,7 +14,7 @@ import urllib.request
 from Xlib.error import DisplayError
 
 from app import config
-from app.logsetup import setup_logging
+from app.logsetup import setup_child_logging
 from app.overlay.model import OverlayModel
 from app.overlay.window import OverlayWindow
 
@@ -41,7 +41,7 @@ def follow(updates: queue.Queue, wake: int) -> None:
 
 
 def main() -> None:
-    setup_logging("overlay")
+    setup_child_logging()
     updates: queue.Queue = queue.Queue()
     woken, wake = os.pipe()
     threading.Thread(target=follow, args=(updates, wake), daemon=True).start()

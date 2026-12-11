@@ -10,6 +10,7 @@ address asked for must be this machine's own name or an address (not a foreign n
 from __future__ import annotations
 
 import ipaddress
+import logging
 import re
 import socket
 from pathlib import Path
@@ -19,12 +20,13 @@ from urllib.parse import urlsplit
 from starlette.responses import JSONResponse, PlainTextResponse
 from starlette.staticfiles import StaticFiles
 
+log = logging.getLogger(__name__)
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; "
        "connect-src 'self'; frame-src http://127.0.0.1:*; object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
 PROFILE = r"[a-z0-9-]{1,40}"
 ALLOWED = (
     ("GET", re.compile(r"/api/(info|profiles|settings|events|overlay/stream|panel/picture)")),
-    ("POST", re.compile(r"/api/profiles")),
+    ("POST", re.compile(r"/api/(profiles|log|log/export)")),
     ("PUT", re.compile(rf"/api/profiles/{PROFILE}")),
     ("DELETE", re.compile(rf"/api/profiles/{PROFILE}")),
     ("PATCH", re.compile(r"/api/settings")),
@@ -75,6 +77,7 @@ class WebGate:
             return await send({"type": "websocket.close", "code": 1008})
 
         def refuse(status: int, why: str):
+            log.warning("refused %s %s: %s", scope["method"], scope["path"][:100], why)
             return JSONResponse({"detail": why}, status_code=status)(scope, receive, send)
 
         method, path, host = scope["method"], scope["path"], _header(scope, b"host")

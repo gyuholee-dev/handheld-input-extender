@@ -4,10 +4,15 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('hix', {
   request: (method, path, body) => ipcRenderer.invoke('daemon:request', method, path, body),
   /** `listener(state)` after every change of the daemon, `listener(null)` while it cannot be reached. */
-  subscribe: (listener) => {
+  subscribe: (listener, logged) => {
     const handle = (_event, state) => listener(state);
+    const line = (_event, value) => logged?.(value);
     ipcRenderer.on('daemon:state', handle);
+    ipcRenderer.on('daemon:log', line);
     ipcRenderer.send('daemon:subscribe');
-    return () => ipcRenderer.removeListener('daemon:state', handle);
+    return () => {
+      ipcRenderer.removeListener('daemon:state', handle);
+      ipcRenderer.removeListener('daemon:log', line);
+    };
   },
 });

@@ -65,12 +65,16 @@ class Controller:
         with self.held_lock:
             held = layer_id if pressed else (None if self.held == layer_id else self.held)
             changed, self.held = held != self.held, held
-            return changed
+        if changed:
+            log.info("layer %s", held or "base")
+        return changed
 
     def refresh(self, force: bool = False) -> None:
         """Looks at the mode and the effects, and applies again when something changed."""
         with self.lock:
-            self.game_mode = bool(self.is_game_mode())
+            was, self.game_mode = self.game_mode, bool(self.is_game_mode())
+            if was != self.game_mode:
+                log.info("game mode %s", "started" if self.game_mode else "ended")
             profile, settings = self.effective(), self.store.settings()
             wanted = json.dumps([profile.model_dump(), settings.overlay.model_dump(), settings.haptics.model_dump(), settings.touch_panel.model_dump()], sort_keys=True)
             if not force and wanted == self.applied and all(effect.healthy() for effect in self.effects):
@@ -139,6 +143,7 @@ class Controller:
                 self.switching.choose(profile_id, self.store.settings().game_profiles)
             except Locked as error:
                 raise StoreError(str(error), 409) from error
+            log.info("profile chosen: %s", profile_id)
             self._changed()
 
     def cycle(self, step: int) -> None:
@@ -171,6 +176,7 @@ class Controller:
             except Locked as error:
                 raise StoreError(str(error), 409) from error
             self.store.save_settings(settings)
+            log.info("this game %s its own profile", "uses" if enabled else "no longer uses")
             self._changed()
 
     def update_settings(self, patch: dict[str, Any]) -> Settings:
@@ -185,12 +191,14 @@ class Controller:
             if not self.store.exists(settings.default_profile):
                 raise StoreError("unknown profile", 404)
             self.store.save_settings(settings)
+            log.info("settings changed: %s", json.dumps(patch, ensure_ascii=False))
             self.refresh()
             return settings
 
     def create_profile(self, body: ProfileBody) -> Profile:
         with self.lock:
             profile = self.store.create(body)
+            log.info("profile created: %s (%s)", profile.name, profile.id)
             self.revision += 1
             self.publish()
             return profile
@@ -198,6 +206,7 @@ class Controller:
     def save_profile(self, profile_id: str, body: ProfileBody) -> Profile:
         with self.lock:
             profile = self.store.save(profile_id, body)
+            log.info("profile saved: %s (%s)", profile.name, profile.id)
             self.revision += 1
             self.refresh()
             return profile
@@ -205,6 +214,7 @@ class Controller:
     def delete_profile(self, profile_id: str) -> None:
         with self.lock:
             self.store.delete(profile_id)
+            log.info("profile deleted: %s", profile_id)
             self.revision += 1
             self.switching.forget(profile_id, self.store.settings().default_profile)
             self._changed()

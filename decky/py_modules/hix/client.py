@@ -26,7 +26,8 @@ class Client:
                 self.url + path, method=method, data=None if body is None else json.dumps(body).encode(),
                 headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
             with urllib.request.urlopen(request, timeout=TIMEOUT) as answer:
-                return json.load(answer)
+                body = answer.read()
+                return json.loads(body) if body else {}
         except urllib.error.HTTPError as error:
             if error.code in (404, 409):      # refused (a locked profile, a deleted one): show how things are
                 return self.state() if path != "/state" else None
@@ -52,6 +53,10 @@ class Client:
         self.last_report = {"app_id": app_id, "name": name, "running": running}
         return self.request("PUT", "/state/game", self.last_report)
 
+    def log(self, level: str, message: str) -> None:
+        """Into the daemon's log; lost when the daemon cannot be reached (the plugin's own log keeps it too)."""
+        self.request("POST", "/log", {"source": "decky", "records": [{"level": level, "message": message[:4000]}]})
+
     def follow(self, tell, stop: threading.Event, retry_seconds: float = 2.0) -> None:
         """Blocks: `tell(state)` for every change of the daemon, `tell(None)` when it is gone. While there is no connection
         it tries again after a pause; with a connection it only waits for what the daemon sends."""
@@ -63,11 +68,16 @@ class Client:
                 with urllib.request.urlopen(request, timeout=60) as stream:
                     if self.last_report:
                         self.request("PUT", "/state/game", self.last_report)
+                    named = False      # an event with a name (the log's line) is not a state
                     for line in stream:
                         if stop.is_set():
                             return
-                        if line.startswith(b"data: "):
+                        if line.startswith(b"event: "):
+                            named = True
+                        elif line.startswith(b"data: ") and not named:
                             tell(json.loads(line[6:]))
+                        elif line == b"\n":
+                            named = False
             except (OSError, ValueError):
                 pass
             if stop.is_set():

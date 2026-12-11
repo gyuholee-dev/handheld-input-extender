@@ -28,10 +28,10 @@ export function createDaemonClient({ url = process.env.HIX_API_URL || DEFAULT_UR
   };
 }
 
-/** Follows /api/events: `tell(state)` for every state, `tell(null)` when the daemon is gone. Connects again after a pause;
+/** Follows /api/events: `tell(state)` for every state, `logged(line)` for the log's last info line, `tell(null)` when the daemon is gone. Connects again after a pause;
  * the pause is only waited while there is no connection. Returns a function that stops it. */
 export function followDaemon(tell, { url = process.env.HIX_API_URL || DEFAULT_URL, tokenFile = process.env.HIX_TOKEN_FILE || DEFAULT_TOKEN_FILE,
-  fetchFn = fetch, retryMs = 2000 } = {}) {
+  fetchFn = fetch, retryMs = 2000, logged = () => {} } = {}) {
   const stop = new AbortController();
   const pause = () => new Promise((resolve) => setTimeout(resolve, retryMs));
   (async () => {
@@ -41,12 +41,17 @@ export function followDaemon(tell, { url = process.env.HIX_API_URL || DEFAULT_UR
         const answer = await fetchFn(`${url}/api/events`, { headers: { Authorization: `Bearer ${token}` }, signal: stop.signal });
         if (answer.status !== 200) throw new Error(`status ${answer.status}`);
         let text = '';
+        let kind = ''; // the name of the event that is being read
         const decoder = new TextDecoder();
         for await (const chunk of answer.body) {
           text += decoder.decode(chunk, { stream: true });
           const lines = text.split('\n');
           text = lines.pop();
-          for (const line of lines) if (line.startsWith('data: ')) tell(JSON.parse(line.slice(6)));
+          for (const line of lines) {
+            if (line.startsWith('event: ')) kind = line.slice(7);
+            else if (line.startsWith('data: ')) (kind === 'log' ? logged : tell)(JSON.parse(line.slice(6)));
+            else if (line === '') kind = '';
+          }
         }
       } catch {
         // not reachable (yet): said below

@@ -14,6 +14,7 @@ import time
 from typing import Protocol
 
 from app import outputs
+from app.logsetup import inputs
 
 LEAD = 0.1          # Guide is down this long before the next button or the stick, and stays this long after the stick
 SHORTEST = 0.1      # how long a timed output stays down at least
@@ -43,6 +44,7 @@ class Emitter:
         self.running: set[threading.Thread] = set()
 
     def press(self, kind: str, key: str | None, value: float | None = None) -> None:
+        inputs.note(True, kind, key, value)
         action = outputs.press_for(kind, key, value)
         if action is None or action.device == "app":      # app functions act on the release: no finger is left behind
             return
@@ -69,6 +71,7 @@ class Emitter:
                 self.release(output.type, output.key, output.value)
 
     def release(self, kind: str, key: str | None, value: float | None = None) -> None:
+        inputs.note(False, kind, key, value)
         action = outputs.press_for(kind, key, value)
         if action is not None and action.device == "app":
             self.on_app(key)

@@ -4,7 +4,7 @@
 import { addEventListener, removeEventListener } from "@decky/api";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { getState } from "./api";
+import { getState, log } from "./api";
 import type { State } from "./types";
 
 export function useDaemonState() {
@@ -25,7 +25,10 @@ export function useDaemonState() {
       waiting.current++;
       setPending(true);
       request
-        .catch(() => null)
+        .catch((error) => {
+          void log("error", `panel request failed: ${error}`).catch(() => {});
+          return null;
+        })
         .then((answer) => {
           take(answer);
           if (!--waiting.current && open.current) setPending(false);

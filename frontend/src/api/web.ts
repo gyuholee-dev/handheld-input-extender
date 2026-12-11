@@ -18,8 +18,9 @@ export function createWebBridge(fetchFn: typeof fetch = (...args) => fetch(...ar
         return { status: 0, data: null };
       }
     },
-    subscribe: (listener) => {
+    subscribe: (listener, logged) => {
       const source = events('/api/events');
+      if (logged) source.addEventListener('log', (message) => logged(JSON.parse((message as MessageEvent).data)));
       source.onmessage = (message) => listener(JSON.parse(message.data));
       source.onerror = () => listener(null); // the browser connects again by itself
       return () => source.close();

@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Callable
 
 from app import outputs
+from app.logsetup import relay
 from app.schemas import Output, Profile, Settings
 from app.services import session
 
@@ -82,7 +83,10 @@ def start_overlay() -> subprocess.Popen:
            "XDG_RUNTIME_DIR": f"/run/user/{uid}", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1"}
     env.update({k: v for k, v in os.environ.items() if k.startswith("HIX_")})
     as_user = {"user": uid, "group": user.pw_gid, "extra_groups": os.getgrouplist(user.pw_name, user.pw_gid)} if os.geteuid() == 0 else {}
-    return subprocess.Popen([sys.executable, "-m", "app.overlay"], cwd=Path(__file__).resolve().parents[2], env=env, **as_user)
+    process = subprocess.Popen([sys.executable, "-m", "app.overlay"], cwd=Path(__file__).resolve().parents[2], env=env, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, text=True, errors="replace", **as_user)
+    relay(process.stdout, "overlay")
+    return process
 
 
 class OverlayEffect:
