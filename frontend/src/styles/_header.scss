@@ -26,7 +26,10 @@
     height: 56px;
     margin: 0 8px;
 
-    > img { width: 34px; height: 20.4px; }
+    > .icon { width: 34px; height: 20.4px; }
+    // the drawing's light parts follow the theme's text colour
+    rect[stroke='#eeeeee'] { stroke: var(--text); }
+    circle[fill='#eeeeee'] { fill: var(--text); }
 
     @include phone { margin: 0 2px; }
   }

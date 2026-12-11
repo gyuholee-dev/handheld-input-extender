@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The title bar: the profile on screen, the device, the settings and (in the desktop app) the window buttons.
-import title from '@/assets/icons/app-title.svg';
 import type { Bridge } from '@/api/http';
 import { t } from '@/locales';
 import { currentProfile, useAppStore } from '@/stores/appStore';
@@ -13,7 +12,7 @@ export function Header({ win }: { win?: Bridge['win'] }) {
   const setDrawer = useAppStore((s) => s.setDrawer);
   return (
     <header id="header">
-      <span className="header__logo"><img src={title} alt={t.app.title} /></span>
+      <span className="header__logo"><Icon name="app-title" label={t.app.title} /></span>
       <button className="header__profile" disabled={!profile} onClick={() => setDrawer('profiles')}>
         <span className="header__name">{profile?.name ?? t.app.loading}</span>
         {profile && profile.id === active && <span className="header__inuse">{t.profiles.inUse}</span>}
