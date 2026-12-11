@@ -36,12 +36,9 @@
 
   &__hint + &__button { margin-left: 10px; touch-action: none; user-select: none; }
 
-  &__key {
+  &__key { // holds the ring around the Y; the space to the label is the kbd's own, as for A and B
     position: relative;
     display: inline-flex;
-    margin-right: 6px;
-
-    > kbd { margin-right: 0; }
   }
 
   // the ring that closes while Y is held: how long a hold is
