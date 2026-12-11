@@ -6,6 +6,3 @@ $phone: 600px;
 @mixin below-wide { @media (max-width: $wide - 1) { @content; } }
 @mixin phone { @media (max-width: $phone - 1) { @content; } }
 @mixin above-phone { @media (min-width: $phone) { @content; } }
-
-// The focus of the app, in one place: a ring around what has it.
-@mixin ring { outline: 2px solid var(--ring); outline-offset: 2px; }

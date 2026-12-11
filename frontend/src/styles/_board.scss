@@ -30,12 +30,7 @@
     > .chips { color: var(--accent); }
   }
 
-  &:focus {
-    @include ring;
-    background: var(--selected);
-    color: #fff;
-    > .chips { color: #fff; }
-  }
+  &:focus > .chips { color: #fff; }
 
   &__input {
     display: inline-flex;
@@ -147,7 +142,7 @@
   .board__section--volume { padding: 12px 12px 0; }
   .board__section--left, .board__section--right, .board__section--extra { width: 100%; margin-top: 24px; }
   .board__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-  .board__fold { margin: -10px -8px -10px 0; transition: none; }
+  .board__fold { margin: -10px -8px -10px 0; }
   .board__section.is-folded > .board__groups { display: none; }
   .board__section.is-folded .board__fold > .icon { transform: rotate(180deg); }
   .board__volume > .block + .block { margin-left: 8px; }
