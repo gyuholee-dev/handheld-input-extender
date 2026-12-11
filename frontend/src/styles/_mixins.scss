@@ -1,5 +1,5 @@
 // The widths of the three layouts: wide (with the picture and guide lines), narrow (picture over two columns), phone.
-$wide: 1100px;
+$wide: 960px;
 $phone: 600px;
 
 @mixin wide { @media (min-width: $wide) { @content; } }
