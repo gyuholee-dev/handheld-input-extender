@@ -8,6 +8,7 @@ import { Header } from './components/Header';
 import { TabBar } from './components/TabBar';
 import { DialogHost } from './dialogs/DialogHost';
 import { ProfilesDrawer } from './drawers/ProfilesDrawer';
+import { SettingsDrawer } from './drawers/SettingsDrawer';
 import { t } from './locales';
 import { currentProfile, useAppStore } from './stores/appStore';
 import { AnalogView } from './views/AnalogView';
@@ -40,6 +41,7 @@ export default function App({ api, win }: { api: Api; win?: Bridge['win'] }) {
       </main>
       <Footer />
       {ready && drawer === 'profiles' && <ProfilesDrawer local={!!win} />}
+      {ready && drawer === 'settings' && <SettingsDrawer />}
       <DialogHost />
     </>
   );

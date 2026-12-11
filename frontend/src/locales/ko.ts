@@ -62,6 +62,7 @@ export const ko = {
     title: '환경설정', overlay: '터치 영역 표시', show: '표시', mode: '표시 시점', always: '항상', onTouch: '누를 때', hideDelay: '사라지는 시간',
     haptics: '진동', hapticsOn: '터치할 때 진동', strength: '세기', low: '약', mid: '중', high: '강',
     panel: '외장 모니터 터치 컨트롤러', panelNote: '외장 모니터로 게임을 할 때 이 기기의 화면을 터치 컨트롤러로 씁니다. 처음 켠 뒤에는 게임 모드를 한 번 다시 시작해야 합니다.',
+    panelWaiting: '지금은 켜져 있지 않습니다. 게임 모드에서 외장 모니터를 연결하면 켜집니다.',
     log: '로그', exportLog: '로그 내보내기', exportNote: '앱, InputPlumber, gamescope, Steam의 기록을 묶어 기기의 다운로드 폴더에 저장합니다.',
     exported: '저장했습니다: {path}', web: '웹 접속', webNote: '같은 네트워크의 웹 브라우저에서 열 수 있습니다. 아직 비밀번호가 없으므로 믿을 수 있는 네트워크에서 쓰세요.',
     about: '정보', version: '버전', license: '라이선스', device: '기기', tested: 'Lenovo Legion Go 2에서 개발하고 시험했습니다.',

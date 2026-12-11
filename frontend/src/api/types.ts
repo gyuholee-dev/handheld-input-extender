@@ -80,4 +80,10 @@ export interface DaemonState {
   error: string | null;
 }
 
-export type SettingsPatch = Partial<Pick<Settings, 'default_profile' | 'overlay' | 'haptics' | 'touch_panel'>>;
+/** The daemon puts what is given over what it has. */
+export interface SettingsPatch {
+  default_profile?: string;
+  overlay?: Partial<Settings['overlay']>;
+  haptics?: Partial<Settings['haptics']>;
+  touch_panel?: Partial<Settings['touch_panel']>;
+}
