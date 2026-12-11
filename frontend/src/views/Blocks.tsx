@@ -77,7 +77,7 @@ export function Block({ entry, cell, select }: Props) {
   return (
     <button
       className={`block${cell ? ' block--cell' : ''}${changed ? ' is-changed' : ''}`} onClick={open}
-      onFocus={() => select(id)} onMouseEnter={() => select(id)}
+      data-input={id} onFocus={() => select(id)} onMouseEnter={() => select(id)}
     >
       <span className="block__input">
         <Icon name={icon} label={cell ? label : undefined} />

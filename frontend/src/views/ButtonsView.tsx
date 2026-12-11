@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The buttons: a picture of the device with the inputs around it (wide), above two columns (narrow), or as sections (phone).
 // All three are the same elements; the style sheet places them.
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import { scopeOf } from '@/lib/profiles';
 import { fill, t } from '@/locales';
@@ -57,6 +57,14 @@ export function ButtonsView() {
   const catalog = useAppStore((s) => s.info!.outputs);
   const { edit, setTab } = useAppStore.getState();
   const [selected, setSelected] = useState<string | null>(null);
+  const board = useRef<HTMLDivElement>(null);
+
+  // from the picture to the block of that part; where the page scrolls (narrow), the block is brought into view
+  const pick = (id: string) => {
+    const block = board.current?.querySelector<HTMLElement>(`[data-input="${id}"]`);
+    block?.focus({ preventScroll: true });
+    block?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
 
   const current = profile.layers.find((l) => l.id === layer)?.id ?? null;
   const scope = scopeOf(profile, current);
@@ -88,7 +96,7 @@ export function ButtonsView() {
   };
 
   return (
-    <div className="board">
+    <div className="board" ref={board}>
       <Section name="volume" title={t.map.volume}>
         <div className="board__volume">
           {['VolumeDown', 'VolumeUp'].map((id) => {
@@ -98,7 +106,7 @@ export function ButtonsView() {
         </div>
       </Section>
       <div className="board__picture">
-        <Drawing selected={selected} regions={device.has_touch ? profile.regions : null} catalog={catalog} editTouch={() => setTab('touch')} />
+        <Drawing selected={selected} regions={device.has_touch ? profile.regions : null} catalog={catalog} pick={pick} editTouch={() => setTab('touch')} />
       </div>
       <div className="board__scroll">
         <Section name="left" title={t.map.left}>{LEFT.map(group)}</Section>
