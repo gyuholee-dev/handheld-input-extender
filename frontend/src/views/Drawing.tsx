@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The handheld seen from the front, in the coordinates of the wide layout (1280 x 648), with the lines from the blocks to
+// its parts. The narrow window shows the part of it around the device; the blocks are laid over it in the same coordinates.
+import type { Region } from '@/api/types';
+import { t } from '@/locales';
+
+/** id of a block -> the points of its line (the last one is on the device) */
+const LINES: [string[], string][] = [
+  [['LeftTrigger', 'LeftBumper'], '231.5,84 268,84 331,84'],
+  [['Guide', 'Select'], '231.5,204 268,204 318,150 396,150'],
+  [['LStick', 'LeftStick'], '231.5,324 268,324 341,212'],
+  [['DPadLeft', 'DPadUp', 'DPadDown', 'DPadRight'], '231.5,444 268,444 342,292'],
+  [['Keyboard', 'QuickAccess2'], '231.5,564 268,564 360,361.5'],
+  [['RightTrigger', 'RightBumper'], '1048.5,84 1012,84 949,84'],
+  [['QuickAccess', 'Start'], '1048.5,204 1012,204 962,150 884,150'],
+  [['North', 'West', 'South', 'East'], '1048.5,324 1012,324 946,208'],
+  [['RStick', 'RightStick'], '1048.5,444 1012,444 939,292'],
+  [['Pad', 'Wheel'], '1048.5,564 1012,564 968,364 931,364'],
+  [['LeftPaddle1', 'LeftPaddle2', 'RightPaddle1', 'RightPaddle2', 'LeftStickTouch', 'RightStickTouch'], '640,460.5 640,414'],
+];
+const VOLUME: [string[], string] = [['VolumeDown', 'VolumeUp'], '640,77.5 640,103.5'];
+
+function Line({ line: [ids, points], selected }: { line: [string[], string]; selected: string | null }) {
+  const ends = points.split(' ');
+  const [x1, y1] = ends[0].split(',');
+  const [x2, y2] = ends[ends.length - 1].split(',');
+  return (
+    <g className={selected && ids.includes(selected) ? 'drawing__line is-on' : 'drawing__line'}>
+      <polyline points={points} />
+      <circle cx={x1} cy={y1} r="2.5" />
+      <circle cx={x2} cy={y2} r="2.5" />
+    </g>
+  );
+}
+
+const SCREEN = { x: 432, y: 136, w: 416, h: 260 };
+const TRIGGER = 'M345,72 L345,52 Q345,34 369,34 L401,34 Q425,34 425,52 L425,72 Q425,76 421,76 L349,76 Q345,76 345,72 Z';
+
+interface Props { selected: string | null; regions: Region[] | null; editTouch: () => void }
+
+export function Drawing({ selected, regions, editTouch }: Props) {
+  const part = (id: string, base = '') => `drawing__part ${base}${selected === id ? ' is-on' : ''}`;
+  return (
+    <svg className="drawing" viewBox="0 0 1280 648" role="img" aria-label="Lenovo Legion Go 2">
+      <rect className="drawing__body" x="310" y="118" width="660" height="296" rx="56" />
+      <rect className={part('VolumeDown')} x="594" y="99" width="38" height="9" rx="4" />
+      <rect className={part('VolumeUp')} x="648" y="99" width="38" height="9" rx="4" />
+
+      <g className={regions ? 'drawing__touch' : undefined} onClick={regions ? editTouch : undefined}>
+        <rect className="drawing__screen" x={SCREEN.x} y={SCREEN.y} width={SCREEN.w} height={SCREEN.h} rx="8" />
+        {regions?.map((region) => {
+          const x = SCREEN.x + region.x * SCREEN.w, y = SCREEN.y + region.y * SCREEN.h, w = region.w * SCREEN.w, h = region.h * SCREEN.h;
+          return (
+            <g key={region.id}>
+              {region.type === 'stick'
+                ? <ellipse className="drawing__region" cx={x + w / 2} cy={y + h / 2} rx={w / 2} ry={h / 2} />
+                : <rect className="drawing__region" x={x} y={y} width={w} height={h} rx="6" />}
+              {region.label && <text className="drawing__name drawing__label" x={x + w / 2} y={y + h / 2}>{region.label}</text>}
+            </g>
+          );
+        })}
+        {regions && <text className="drawing__hint" x="640" y="256">{t.map.editTouch}</text>}
+        {regions && <text className="drawing__subhint" x="640" y="278">{t.map.editTouchHint}</text>}
+      </g>
+
+      <circle className={part('LStick')} cx="371" cy="212" r="30" />
+      <circle className={part('LeftStick', 'drawing__cap')} cx="371" cy="212" r="18" />
+      <rect className="drawing__part" x="361" y="263" width="20" height="58" rx="4" />
+      <rect className="drawing__part" x="342" y="282" width="58" height="20" rx="4" />
+      <rect className="drawing__flat" x="362" y="283" width="18" height="18" />
+      <rect className={part('DPadUp', 'drawing__arm')} x="361" y="263" width="20" height="19" rx="4" />
+      <rect className={part('DPadDown', 'drawing__arm')} x="361" y="302" width="20" height="19" rx="4" />
+      <rect className={part('DPadLeft', 'drawing__arm')} x="342" y="282" width="19" height="20" rx="4" />
+      <rect className={part('DPadRight', 'drawing__arm')} x="381" y="282" width="19" height="20" rx="4" />
+      <rect className={part('Keyboard')} x="360" y="347" width="22" height="10" rx="5" />
+      <rect className={part('QuickAccess2')} x="360" y="366" width="22" height="10" rx="5" />
+      <rect className={part('Guide')} x="396" y="136" width="22" height="10" rx="5" />
+      <rect className={part('Select')} x="396" y="154" width="22" height="10" rx="5" />
+      <rect className={part('QuickAccess')} x="862" y="136" width="22" height="10" rx="5" />
+      <rect className={part('Start')} x="862" y="154" width="22" height="10" rx="5" />
+      {([['West', 909, 184, 'Y'], ['North', 885, 208, 'X'], ['East', 933, 208, 'B'], ['South', 909, 232, 'A']] as const).map(([id, x, y, name]) => (
+        <g key={id}>
+          <circle className={part(id)} cx={x} cy={y} r="12.5" />
+          <text className="drawing__name" x={x} y={y}>{name}</text>
+        </g>
+      ))}
+      <circle className={part('RStick')} cx="909" cy="292" r="30" />
+      <circle className={part('RightStick', 'drawing__cap')} cx="909" cy="292" r="18" />
+      <rect className={part('Pad', 'drawing__pad')} x="887" y="342" width="44" height="44" rx="5" />
+
+      {([['Left', 'LeftTrigger', 'LeftBumper', 385, 369, 'LT', 'LB'], ['Right', 'RightTrigger', 'RightBumper', 895, 911, 'RT', 'RB']] as const)
+        .map(([side, trigger, bumper, from, to, high, low]) => (
+          <g key={side} transform={`translate(${to} 108) scale(0.9) translate(${-from} -108)`}>
+            <path className={part(trigger)} d={TRIGGER} transform={side === 'Right' ? 'translate(510 0)' : undefined} />
+            <text className="drawing__name" x={from} y="56">{high}</text>
+            <rect className={part(bumper)} x={from - 45} y="86" width="90" height="22" rx="11" />
+            <text className="drawing__name" x={from} y="97">{low}</text>
+          </g>
+        ))}
+
+      <Line line={VOLUME} selected={selected} />
+      <g className="drawing__lines">
+        {LINES.map((line) => <Line key={line[1]} line={line} selected={selected} />)}
+      </g>
+    </svg>
+  );
+}

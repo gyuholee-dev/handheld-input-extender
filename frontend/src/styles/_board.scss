@@ -1,0 +1,267 @@
+// The overview of the buttons. Wide: everything on one surface of 1280 x 648 units, scaled to the window. Narrow: the picture
+// (672 x 386 units of that surface) above two scrolling columns. Phone: sections one under the other.
+@use 'mixins' as *;
+
+@function u($n) { @return calc(#{$n} * var(--u)); }
+
+.board {
+  --u: 1px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+
+  h2, h3 { margin: 0; }
+  h2 { font-size: 15px; }
+  h3 { margin-bottom: 5px; font-size: 12px; font-weight: 400; color: var(--sub); }
+}
+
+.block {
+  justify-content: space-between;
+  width: 100%;
+  min-height: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: calc(8 * var(--s, 1px));
+  background: var(--card);
+
+  &.is-changed {
+    border-color: var(--accent);
+    > .chips { color: var(--accent); }
+  }
+
+  &:focus {
+    @include ring;
+    background: var(--selected);
+    color: #fff;
+    > .chips { color: #fff; }
+  }
+
+  &__input {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    margin-right: calc(8 * var(--s, 1px));
+
+    > .icon { width: calc(24 * var(--s, 1px)); height: calc(24 * var(--s, 1px)); }
+  }
+
+  &__label { margin-left: calc(8 * var(--s, 1px)); font-size: calc(13 * var(--s, 1px)); }
+}
+
+.board {
+  &__scroll { flex: 1; min-height: 0; overflow: auto; padding: 12px 20px 20px; }
+  &__list > .block + .block { margin-top: 8px; }
+
+  // two by two: the one place besides the extension buttons where equal things stand in a grid
+  &__cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+
+  &__group + &__group { margin-top: 20px; }
+  &__head { display: none; }
+  &__card { display: none; }
+  &__reset { display: flex; justify-content: center; margin-top: 20px; }
+  &__volume { display: flex; }
+}
+
+// narrow and phone
+@include below-wide {
+  .board__scroll {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: space-between;
+    padding-left: max(20px, calc((100% - 660px) / 2));
+    padding-right: max(20px, calc((100% - 660px) / 2));
+  }
+
+  .board__section--left, .board__section--right { width: min(300px, 47%); }
+  .board__section--extra { width: 100%; margin-top: 24px; }
+  .board__reset { width: 100%; }
+
+  .board__section--extra > .board__groups {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+
+    > .board__group + .board__group { margin-top: 0; }
+  }
+}
+
+@include above-phone {
+  @include below-wide {
+    .board__head { display: flex; }
+    .board__fold { display: none; }
+    .board__head h2 { margin-bottom: 12px; }
+    .board__section--extra > .board__head { margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+    .board__section--extra > .board__head h2 { margin-bottom: 8px; }
+
+    // the volume buttons lie on the picture, as on the wide surface (which is cut to the part around the device)
+    .board {
+      --u: min(1px, calc(100cqw / 672), calc(46cqh / 386));
+      position: relative;
+    }
+
+    .board__section--volume { position: absolute; left: 0; right: 0; top: 4px; height: 0; z-index: 1; }
+    .board__section--volume > .board__head { display: none; }
+
+    .board__volume {
+      position: relative;
+      width: u(672);
+      margin: 0 auto;
+
+      > .block {
+        --s: var(--u);
+        position: absolute;
+        top: u(8);
+        width: u(126);
+        height: u(36);
+        padding: 0 u(8);
+      }
+
+      > .block:first-child { left: u(206); }
+      > .block:last-child { left: u(340); }
+    }
+
+    .board__picture {
+      position: relative;
+      flex: none;
+      width: u(672);
+      height: u(386);
+      margin: 4px auto 0;
+      overflow: hidden;
+
+      > .drawing { position: absolute; left: u(-304); top: u(-34); width: u(1280); height: u(648); }
+    }
+
+    .drawing__lines { display: none; }
+  }
+}
+
+@include phone {
+  .board__picture { display: none; }
+  .board { height: auto; }
+  .board__scroll { flex: none; overflow: visible; padding: 0 12px 20px; }
+  .board__section--volume { padding: 12px 12px 0; }
+  .board__section--left, .board__section--right, .board__section--extra { width: 100%; margin-top: 24px; }
+  .board__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .board__fold { margin: -10px -8px -10px 0; transition: none; }
+  .board__section.is-folded > .board__groups { display: none; }
+  .board__section.is-folded .board__fold > .icon { transform: rotate(180deg); }
+  .board__volume > .block + .block { margin-left: 8px; }
+
+  .board__section--extra > .board__groups {
+    display: block;
+
+    > .board__group + .board__group { margin-top: 20px; }
+  }
+}
+
+@include wide {
+  .board {
+    --u: min(1.25px, calc(100cqw / 1280), calc(100cqh / 648));
+    --s: var(--u);
+    display: block;
+    position: relative;
+    width: u(1280);
+    height: u(648);
+    margin: 0 auto;
+  }
+
+  .board__scroll, .board__section, .board__groups, .board__volume { display: contents; }
+  .board__picture { position: absolute; inset: 0; > .drawing { width: 100%; height: 100%; } }
+
+  .board .block { height: u(36); padding: 0 u(8); }
+  .board h3 { height: u(20); margin: 0; padding-left: u(2); font-size: u(12); line-height: u(16); }
+  .board__list > .block + .block { margin-top: u(8); }
+  .board__cells { gap: u(8); }
+  .board__cells > .block { padding: 0 u(10); }
+
+  .board__group { position: absolute; width: u(184); z-index: 1; }
+  .board__group + .board__group { margin-top: 0; }
+
+  $rows: 24, 144, 264, 384, 504;
+  @each $name in lshoulders, lsystem, lstick, dpad, lsystem2 {
+    .board__group--#{$name} { left: u(48); top: u(nth($rows, index((lshoulders, lsystem, lstick, dpad, lsystem2), $name))); }
+  }
+  @each $name in rshoulders, rsystem, face, rstick, pad {
+    .board__group--#{$name} { left: u(1048); top: u(nth($rows, index((rshoulders, rsystem, face, rstick, pad), $name))); }
+  }
+
+  // the extension buttons: a card under the device
+  .board__card {
+    display: block;
+    position: absolute;
+    left: u(336);
+    top: u(460);
+    width: u(608);
+    height: u(148);
+    border: 1px solid var(--line);
+    border-radius: u(12);
+    background: var(--sunken);
+  }
+
+  .board__group--lpaddles, .board__group--rpaddles, .board__group--sides {
+    top: u(474);
+    width: u(168);
+
+    h3 { height: u(28); }
+    .block { height: u(40); }
+  }
+
+  .board__group--lpaddles { left: u(354); }
+  .board__group--rpaddles { left: u(556); }
+  .board__group--sides { left: u(758); }
+  .board__group--rpaddles::before, .board__group--sides::before {
+    content: '';
+    position: absolute;
+    left: u(-17);
+    top: 0;
+    width: 1px;
+    height: u(115);
+    background: var(--line);
+  }
+
+  .board__volume > .block { position: absolute; top: u(42); width: u(126); z-index: 1; }
+  .board__volume > .block:first-child { left: u(510); }
+  .board__volume > .block:last-child { left: u(644); }
+
+  .board__reset {
+    position: absolute;
+    left: u(540);
+    top: u(614);
+    width: u(200);
+    margin: 0;
+    z-index: 1;
+
+    > button { min-height: 0; height: u(28); font-size: u(12); }
+    > button:disabled { visibility: hidden; }
+  }
+}
+
+.drawing {
+  --part: light-dark(#d4d4d4, #2f2f2f);
+  --edge: light-dark(#8a8a8a, #6a6a6a);
+  display: block;
+
+  &__body { fill: light-dark(#f4f4f4, #232323); stroke: light-dark(#8f8f8f, #777); stroke-width: 1.5; }
+  &__screen { fill: light-dark(#e2e2e2, #101010); stroke: light-dark(#999, #555); stroke-width: 1.5; }
+  &__part { fill: var(--part); stroke: var(--edge); stroke-width: 1.5; }
+  &__cap { fill: light-dark(#c4c4c4, #3a3a3a); }
+  &__pad { fill: light-dark(#e2e2e2, #1b1b1b); }
+  &__flat { fill: var(--part); }
+  &__arm { fill: none; stroke: none; }
+  &__part.is-on { fill: var(--selected); stroke: var(--accent); }
+  &__name, &__hint, &__subhint { fill: var(--text); font-size: 11px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  &__hint { font-size: 15px; }
+  &__subhint { font-size: 12px; fill: var(--sub); }
+  &__region { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 4; }
+  &__label { fill: var(--accent); font-size: 13px; }
+  &__touch { cursor: pointer; }
+
+  &__line {
+    fill: var(--dim);
+    > polyline { fill: none; stroke: var(--line); stroke-width: 1.2; }
+    &.is-on { fill: var(--accent); }
+    &.is-on > polyline { stroke: var(--accent); }
+  }
+}

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Layers: while a body button is held, the mappings of the layer are used over the profile's.
 import type { DeviceButton, Layer, Profile } from '@/api/types';
+import { holdersOf } from '@/lib/assign';
+import { REQUIRED } from '@/lib/inputs';
 import { fill, t } from '@/locales';
 import { currentProfile, useAppStore } from '@/stores/appStore';
 
@@ -10,7 +12,9 @@ const TRIGGERS = ['LeftTrigger', 'RightTrigger'];
  *  one that is mapped anywhere or holds another layer is not offered; nor is one the daemon reads itself (it has a `key`):
  *  holding it cannot be told from InputPlumber. */
 export function holders(profile: Profile, buttons: DeviceButton[], own?: string): DeviceButton[] {
+  const needed = REQUIRED.map((name) => holdersOf(profile, name)).filter((list) => list.length === 1).map((list) => list[0]);
   return buttons.filter((b) => !TRIGGERS.includes(b.source) && (b.source === own || (
+    !needed.includes(b.source) &&
     !b.key && !(b.source in profile.buttons) && !profile.layers.some((l) => b.source in l.buttons || l.hold === b.source))));
 }
 

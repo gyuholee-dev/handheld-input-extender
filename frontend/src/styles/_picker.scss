@@ -1,0 +1,84 @@
+// Choosing outputs and buttons in popups.
+.picker {
+  &__now { display: flex; flex-wrap: wrap; align-items: center; min-height: 36px; }
+  &__heading { margin: 8px 12px 8px 0; font-size: .8125rem; color: var(--sub); }
+
+  &__sent {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    margin: 2px 8px 2px 0;
+    padding: 0 4px 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+
+    > * + * { margin-left: 6px; }
+    > .note { margin: 0 6px 0 6px; }
+    > .iconbutton { width: 28px; min-height: 28px; }
+  }
+
+  &__special {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    margin: 12px 0;
+
+    > button { margin-right: 8px; }
+  }
+
+  &__together {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+    cursor: pointer;
+
+    > span { margin-right: 8px; }
+  }
+
+  &__kinds { margin-bottom: 10px; }
+  &__capture { display: flex; align-items: center; margin-bottom: 10px; > .note { margin-left: 10px; } }
+
+  // equal buttons in rows
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    gap: 6px;
+
+    > button {
+      justify-content: flex-start;
+      min-width: 0;
+      min-height: 40px;
+      padding: 0 10px;
+      background: var(--card);
+      border: 1px solid var(--line);
+    }
+
+    > button.is-on { background: var(--selected); border-color: var(--selected); }
+    > button > .icon { width: 24px; height: 24px; }
+    > button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    > button > .chips { margin-left: auto; }
+
+    &--keyboard { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); > button { justify-content: center; } }
+    &--move { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+  }
+}
+
+// a list to choose from
+.menu {
+  display: flex;
+  flex-direction: column;
+
+  &__item {
+    flex: 1;
+    justify-content: flex-start;
+    min-height: 44px;
+    min-width: 0;
+    background: none;
+
+    &.is-on { background: var(--selected); }
+  }
+
+  &__row { display: flex; align-items: center; > .iconbutton { margin-left: 4px; } }
+  > * + * { margin-top: 4px; }
+}
