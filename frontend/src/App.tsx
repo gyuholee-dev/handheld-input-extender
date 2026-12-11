@@ -7,6 +7,7 @@ import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { TabBar } from './components/TabBar';
 import { DialogHost } from './dialogs/DialogHost';
+import { ProfilesDrawer } from './drawers/ProfilesDrawer';
 import { t } from './locales';
 import { currentProfile, useAppStore } from './stores/appStore';
 import { ButtonsView } from './views/ButtonsView';
@@ -15,6 +16,7 @@ export default function App({ api, win }: { api: Api; win?: Bridge['win'] }) {
   const ready = useAppStore((s) => !!s.info && s.profiles.length > 0);
   const builtin = useAppStore((s) => currentProfile(s)?.id === PASSTHROUGH_ID);
   const tab = useAppStore((s) => s.tab);
+  const drawer = useAppStore((s) => s.drawer);
   useEffect(() => {
     void useAppStore.getState().start(api);
     // the daemon says when something changed (the plugin switches the profile, say) or when it is gone
@@ -30,6 +32,7 @@ export default function App({ api, win }: { api: Api; win?: Bridge['win'] }) {
         {ready && !builtin && tab === 'buttons' && <ButtonsView />}
       </main>
       <Footer />
+      {ready && drawer === 'profiles' && <ProfilesDrawer local={!!win} />}
       <DialogHost />
     </>
   );
