@@ -1,0 +1,11 @@
+// The widths of the three layouts: wide (with the picture and guide lines), narrow (picture over two columns), phone.
+$wide: 1100px;
+$phone: 600px;
+
+@mixin wide { @media (min-width: $wide) { @content; } }
+@mixin below-wide { @media (max-width: $wide - 1) { @content; } }
+@mixin phone { @media (max-width: $phone - 1) { @content; } }
+@mixin above-phone { @media (min-width: $phone) { @content; } }
+
+// The focus of the app, in one place: a ring around what has it.
+@mixin ring { outline: 2px solid var(--ring); outline-offset: 2px; }

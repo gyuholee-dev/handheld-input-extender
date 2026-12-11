@@ -1,26 +1,96 @@
-// header
+@use 'mixins' as *;
 
-header {
+#header {
+  position: relative;
   flex: none;
-  height: calc(var(--header-h) + 1px);
-  padding: 0 16px;
   display: flex;
   align-items: center;
+  height: 56px;
+  padding-right: 12px;
   border-bottom: 1px solid var(--line);
+  -webkit-app-region: drag; // the header is the title bar of the desktop window
+  user-select: none;
 
-  .header__info {
+  button { -webkit-app-region: no-drag; }
+
+  @include phone { padding-right: 4px; }
+}
+
+.header {
+  &__logo {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    margin: 0 8px;
+
+    > img { width: 34px; height: 20.4px; }
+
+    @include phone { margin: 0 2px; }
+  }
+
+  &__profile {
+    justify-content: flex-start;
+    width: 224px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--card);
+
+    @include below-wide { width: 200px; }
+    @include phone { flex: 1; width: auto; min-width: 0; }
+  }
+
+  &__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+  &__inuse {
+    flex: none;
+    margin-left: 10px;
+    font-size: 12px;
+    color: var(--ok);
+
+    &::before { content: '● '; }
+  }
+
+  &__profile > &__chevron { margin-left: auto; padding-left: 4px; width: 22px; }
+
+  // in the middle of the header, only read
+  &__device {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    height: 26px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    font-size: 12px;
+    line-height: 24px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--dim);
+
+    @include phone { display: none; }
+  }
+
+  &__settings {
     margin-left: auto;
-    width: 30px;
-    padding: 0;
-    border: 0;
     background: none;
 
-    &:hover {
-      background: var(--ghost-hover);
-    }
+    @include phone { margin-left: 2px; padding: 0 8px; }
+  }
 
-    > .material-icons {
-      margin-left: 0;
-    }
+  &__settingslabel { @include below-wide { display: none; } }
+
+  &__window {
+    display: flex;
+    margin-left: 8px;
+    padding-left: 8px;
+    border-left: 1px solid var(--line);
+
+    > button + button { margin-left: 4px; }
   }
 }

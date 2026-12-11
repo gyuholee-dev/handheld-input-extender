@@ -17,4 +17,4 @@ startLog(bridge, location.hash === '#panel' ? 'panel' : shell ? 'desktop' : 'web
 const api = createHttpApi(bridge);
 
 // #panel: the page that the built-in panel shows, drawn by the desktop app offscreen
-createRoot(document.getElementById('root')!).render(location.hash === '#panel' ? <PanelScreen /> : <App api={api} />);
+createRoot(document.getElementById('root')!).render(location.hash === '#panel' ? <PanelScreen /> : <App api={api} win={shell?.win} />);

@@ -3,9 +3,11 @@
 import { flushLog, log } from '@/lib/logger';
 import { t } from '@/locales';
 import type { Api, LogLine } from './client';
-import type { Info, Profile, ProfileBody, Settings } from './types';
+import type { DaemonState, Info, Profile, ProfileBody, Settings } from './types';
 
 export interface Bridge {
+  /** the window's own buttons, in the desktop app only */
+  win?: { minimize: () => void; maximize: () => void; close: () => void };
   request: (method: string, path: string, body?: unknown) => Promise<{ status: number; data: unknown }>;
   /** `logged` gets the last info line of the daemon's log, now and after every new one. */
   subscribe: (listener: (state: unknown) => void, logged?: (line: LogLine) => void) => () => void;
@@ -32,8 +34,9 @@ export function createHttpApi(bridge: Bridge): Api {
     saveProfile: (profile) => call<Profile>('PUT', `/api/profiles/${profile.id}`, withoutId(profile)),
     deleteProfile: (id) => call<void>('DELETE', `/api/profiles/${id}`),
     settings: () => call<Settings>('GET', '/api/settings'),
-    setDefaultProfile: (id) => call<Settings>('PATCH', '/api/settings', { default_profile: id }),
-    setTouchPanel: (enabled) => call<Settings>('PATCH', '/api/settings', { touch_panel: { enabled } }),
+    updateSettings: (patch) => call<Settings>('PATCH', '/api/settings', patch),
+    activate: async (id) => { await call('POST', '/api/state/activate', { profile_id: id }); },
+    exportLog: async () => (await call<{ path: string }>('POST', '/api/log/export', {})).path,
     subscribe: (changed, logged) => {
       let was: boolean | undefined;
       return bridge.subscribe((state) => {
@@ -43,7 +46,7 @@ export function createHttpApi(bridge: Bridge): Api {
           log(connected ? 'info' : 'warn', connected ? 'Connected to daemon' : 'Lost the daemon');
           if (connected) void flushLog();
         }
-        changed(connected);
+        changed(state as DaemonState | null);
       }, logged);
     },
   };

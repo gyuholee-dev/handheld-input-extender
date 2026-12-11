@@ -1,0 +1,95 @@
+@use 'mixins' as *;
+
+.tabbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 20px;
+
+  @include phone { padding: 0 12px; }
+
+  &__tabs { display: flex; flex: none; white-space: nowrap; }
+
+  &__tab {
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: var(--sub);
+
+    & + & { margin-left: 2px; }
+    &.is-on { border-bottom-color: var(--accent); background: none; color: var(--text); }
+
+    @include phone { padding: 0 8px; }
+  }
+}
+
+.layerbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  margin-left: 12px;
+
+  @include phone { flex: 0 1 124px; margin-left: 4px; }
+
+  &__label {
+    flex: none;
+    margin-right: 8px;
+    font-size: 13px;
+    color: var(--sub);
+
+    @include phone { display: none; }
+  }
+
+  &__list {
+    display: flex;
+    min-width: 0;
+    overflow-x: auto;
+    padding: 3px;
+    border-radius: 8px;
+    background: var(--card);
+
+    @include phone { display: none; }
+  }
+
+  &__item {
+    flex: none;
+    min-height: 32px;
+    border-radius: 6px;
+    background: none;
+    font-size: 13px;
+
+    & + & { margin-left: 2px; }
+    &.is-on { background: var(--btn); color: var(--text); }
+    > .icon { width: 14px; height: 14px; margin-left: 6px; }
+  }
+
+  // the phone has no room for every layer: one button names the one on screen and opens the list
+  &__current {
+    display: none;
+    flex: 1;
+    min-width: 0;
+    justify-content: space-between;
+    min-height: 32px;
+    padding: 0 6px 0 12px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    font-size: 13px;
+
+    > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+    @include phone { display: flex; }
+  }
+
+  &__add {
+    flex: none;
+    width: 32px;
+    min-height: 32px;
+    margin-left: 4px;
+    padding: 0;
+  }
+}

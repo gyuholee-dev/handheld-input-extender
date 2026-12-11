@@ -17,13 +17,13 @@ describe('http api', () => {
     await expect(api.info()).rejects.toMatchObject({ status: 0 });
   });
 
-  it('says only whether the daemon is there when it changes', () => {
-    const heard: boolean[] = [];
+  it('passes on the state, and null when the daemon is gone', () => {
+    const heard: unknown[] = [];
     let tell = (_state: unknown) => {};
     createHttpApi({ request: async () => ({ status: 200, data: {} }), subscribe: (listener) => { tell = listener; return () => {}; } })
-      .subscribe((connected) => heard.push(connected));
+      .subscribe((state) => heard.push(state));
     tell({ active_profile: 'x' });
     tell(null);
-    expect(heard).toEqual([true, false]);
+    expect(heard).toEqual([{ active_profile: 'x' }, null]);
   });
 });

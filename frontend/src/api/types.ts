@@ -68,3 +68,16 @@ export interface Settings {
 }
 
 export const PASSTHROUGH_ID = 'passthrough';
+
+/** What the daemon tells after every change (GET /api/events). */
+export interface DaemonState {
+  active_profile: string;
+  base_profile: string;
+  game: { app_id: string; name: string } | null;
+  locked: boolean;
+  game_mode: boolean;
+  panel: 'on' | 'off' | 'waiting';
+  error: string | null;
+}
+
+export type SettingsPatch = Partial<Pick<Settings, 'default_profile' | 'overlay' | 'haptics' | 'touch_panel'>>;

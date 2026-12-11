@@ -1,41 +1,46 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// What the daemon holds (profiles, settings) and the profile being edited. Edits stay in `draft` until they are saved.
+// What the daemon holds (profiles, settings, state) and what of it is on screen. Every change is saved at once: the screen
+// shows it right away, and saves of one profile follow each other so that the last change is the one that stays.
 import { create } from 'zustand';
-import type { Api } from '@/api/client';
-import { ApiError } from '@/api/http';
-import { PASSTHROUGH_ID, type Info, type Profile, type ProfileBody, type Settings } from '@/api/types';
-import { bodyOf, emptyBody } from '@/lib/profiles';
-import { fill, t } from '@/locales';
+import type { Api, LogLine } from '@/api/client';
+import { PASSTHROUGH_ID, type DaemonState, type Info, type Profile, type ProfileBody, type Settings, type SettingsPatch } from '@/api/types';
+import { emptyBody } from '@/lib/profiles';
+import { t } from '@/locales';
 
-export type Tab = 'buttons' | 'analog' | 'layers' | 'touch' | 'wheel' | 'overlay';
+export type Tab = 'buttons' | 'analog' | 'touch' | 'overlay';
+export type DrawerName = 'profiles' | 'settings';
 
 interface AppState {
   api: Api | null;
   info: Info | null;
   profiles: Profile[];
   settings: Settings | null;
-  selected: string;
-  draft: Profile | null;
-  tab: Tab;
+  daemon: DaemonState | null;
   connected: boolean;
-  status: string;
+  line: LogLine | null;
+  /** the profile on screen (editing it does not put it into use) */
+  editing: string;
+  /** the layer on screen; null: the profile's own mappings */
+  layer: string | null;
+  tab: Tab;
+  drawer: DrawerName | null;
+  /** what the user has to know: shown over the footer until it is closed */
+  notice: { text: string; error: boolean } | null;
 
   start: (api: Api) => Promise<void>;
-  refresh: () => Promise<void>;
-  lost: () => void;
-  select: (id: string) => void;
+  received: (state: DaemonState | null) => void;
+  show: (id: string) => void;
   setTab: (tab: Tab) => void;
-  edit: (change: (draft: Profile) => void) => void;
-  revert: () => void;
-  save: () => Promise<void>;
+  setLayer: (layer: string | null) => void;
+  setDrawer: (drawer: DrawerName | null) => void;
+  notify: (text: string | null, error?: boolean) => void;
+  edit: (change: (profile: Profile) => void) => void;
   create: (body?: ProfileBody) => Promise<void>;
   remove: (id: string) => Promise<void>;
-  makeDefault: (id: string) => Promise<void>;
-  setTouchPanel: (enabled: boolean) => Promise<void>;
+  rename: (id: string, name: string) => void;
+  updateSettings: (patch: SettingsPatch) => Promise<void>;
+  activate: (id: string) => Promise<void>;
 }
-
-export const isDirty = (s: Pick<AppState, 'draft' | 'profiles'>) =>
-  !!s.draft && JSON.stringify(s.draft) !== JSON.stringify(s.profiles.find((p) => p.id === s.draft!.id));
 
 const uniqueName = (name: string, profiles: Profile[]) => {
   const used = new Set(profiles.map((p) => p.name));
@@ -45,83 +50,128 @@ const uniqueName = (name: string, profiles: Profile[]) => {
 };
 
 export const useAppStore = create<AppState>((set, get) => {
-  /** Runs a request and shows what went wrong in the footer. */
-  const request = async (job: (api: Api) => Promise<void>) => {
+  const waiting = new Map<string, Profile>(); // changed and not sent yet
+  const sending = new Set<string>();
+
+  const failed = (error: unknown) => get().notify(error instanceof Error ? error.message : String(error), true);
+
+  /** Takes what the daemon holds; a profile that is still being saved stays as it is here. */
+  const load = async () => {
     const { api } = get();
     if (!api) return;
-    try {
-      await job(api);
-      set({ connected: true });
-    } catch (error) {
-      console.error(error);
-      const unreachable = error instanceof ApiError && error.status === 0;
-      set({ status: error instanceof Error ? error.message : String(error), ...(unreachable ? { connected: false } : {}) });
+    const [info, stored, settings] = await Promise.all([get().info ?? api.info(), api.profiles(), api.settings()]);
+    const profiles = stored.map((p) => (waiting.has(p.id) || sending.has(p.id) ? get().profiles.find((own) => own.id === p.id) ?? p : p));
+    set({ info, profiles, settings });
+  };
+
+  const send = async (id: string) => {
+    const { api } = get();
+    if (!api || sending.has(id)) return;
+    sending.add(id);
+    let refused: unknown;
+    while (waiting.has(id)) {
+      const profile = waiting.get(id)!;
+      waiting.delete(id);
+      try {
+        await api.saveProfile(profile);
+      } catch (error) {
+        refused = error;
+        waiting.delete(id);
+      }
+    }
+    sending.delete(id);
+    if (refused) {
+      failed(refused);
+      await load().catch(() => {}); // what was not taken is not shown as if it were
     }
   };
-  const open = (id: string, profiles: Profile[]) => {
-    const profile = profiles.find((p) => p.id === id) ?? profiles[0];
-    return { selected: profile.id, draft: structuredClone(profile) };
+
+  const store = (profile: Profile) => {
+    set({ profiles: get().profiles.map((p) => (p.id === profile.id ? profile : p)) });
+    waiting.set(profile.id, profile);
+    void send(profile.id);
   };
 
   return {
-    api: null, info: null, profiles: [], settings: null, selected: PASSTHROUGH_ID, draft: null,
-    tab: 'buttons', connected: false, status: '',
+    api: null, info: null, profiles: [], settings: null, daemon: null, connected: false, line: null,
+    editing: '', layer: null, tab: 'buttons', drawer: null, notice: null,
 
     start: async (api) => {
       set({ api });
-      await request(async () => {
-        const [info, profiles, settings] = await Promise.all([api.info(), api.profiles(), api.settings()]);
-        set({ info, profiles, settings, ...open(get().selected, profiles) });
-      });
-    },
-    lost: () => set({ connected: false, status: t.footer.disconnected }),
-    // what the daemon holds can change from outside (the plugin sets the default profile); edits in progress are kept
-    refresh: async () => {
-      const { api, info, connected } = get();
-      if (!api) return;
-      if (!info) return get().start(api);
       try {
-        const [profiles, settings] = await Promise.all([api.profiles(), api.settings()]);
-        const state = get();
-        const draft = isDirty(state) ? state.draft : open(state.selected, profiles).draft;
-        const selected = isDirty(state) ? state.selected : open(state.selected, profiles).selected;
-        set({ profiles, settings, draft, selected, connected: true, status: connected ? state.status : '' });
-      } catch {
-        set({ connected: false, status: t.footer.disconnected });
+        await load();
+        set({ connected: true });
+      } catch (error) {
+        failed(error);
       }
     },
-    select: (id) => set({ ...open(id, get().profiles), status: '' }),
-    setTab: (tab) => set({ tab }),
-    edit: (change) => {
-      const { draft } = get();
-      if (!draft || draft.id === PASSTHROUGH_ID) return;
-      const next = structuredClone(draft);
-      change(next);
-      set({ draft: next, status: '' });
+    received: (daemon) => {
+      if (!daemon) {
+        set({ connected: false });
+        return;
+      }
+      set({ daemon, connected: true, editing: get().editing || daemon.active_profile });
+      void load().catch(failed);
     },
-    revert: () => set({ ...open(get().selected, get().profiles) }),
-    save: () => request(async (api) => {
-      const { draft } = get();
-      if (!draft) return;
-      const layers = draft.layers.map((layer, i) => ({ ...layer, name: layer.name.trim() || fill(t.layers.newName, { n: String(i + 1) }) })); // a name is required
-      const saved = await api.saveProfile({ ...draft, name: draft.name.trim() || t.profiles.untitled, layers });
-      const profiles = get().profiles.map((p) => (p.id === saved.id ? saved : p));
-      set({ profiles, ...open(saved.id, profiles), status: t.editor.saved });
-    }),
-    create: (body) => request(async (api) => {
-      const base = body ?? emptyBody(t.profiles.untitled);
-      const created = await api.createProfile({ ...base, name: uniqueName(base.name, get().profiles) });
-      const profiles = [...get().profiles, created];
-      set({ profiles, ...open(created.id, profiles) });
-    }),
-    remove: (id) => request(async (api) => {
-      await api.deleteProfile(id);
-      const [profiles, settings] = await Promise.all([api.profiles(), api.settings()]);
-      set({ profiles, settings, ...open(PASSTHROUGH_ID, profiles) });
-    }),
-    makeDefault: (id) => request(async (api) => set({ settings: await api.setDefaultProfile(id) })),
-    setTouchPanel: (enabled) => request(async (api) => set({ settings: await api.setTouchPanel(enabled) })),
+    show: (editing) => set({ editing, layer: null, drawer: null }),
+    setTab: (tab) => set({ tab }),
+    setLayer: (layer) => set({ layer }),
+    setDrawer: (drawer) => set({ drawer }),
+    notify: (text, error = false) => set({ notice: text === null ? null : { text, error } }),
+    edit: (change) => {
+      const current = currentProfile(get());
+      if (!current || current.id === PASSTHROUGH_ID) return;
+      const next = structuredClone(current);
+      change(next);
+      if (JSON.stringify(next) !== JSON.stringify(current)) store(next);
+    },
+    rename: (id, name) => {
+      const profile = get().profiles.find((p) => p.id === id);
+      const next = name.trim();
+      if (profile && id !== PASSTHROUGH_ID && next && next !== profile.name) store({ ...profile, name: next.slice(0, 40) });
+    },
+    create: async (body) => {
+      const { api } = get();
+      if (!api) return;
+      try {
+        const base = body ?? emptyBody(t.profiles.untitled);
+        const created = await api.createProfile({ ...base, name: uniqueName(base.name, get().profiles) });
+        set({ profiles: [...get().profiles.filter((p) => p.id !== created.id), created], editing: created.id, layer: null });
+      } catch (error) {
+        failed(error);
+      }
+    },
+    remove: async (id) => {
+      const { api } = get();
+      if (!api) return;
+      try {
+        waiting.delete(id);
+        await api.deleteProfile(id);
+        await load();
+        if (get().editing === id) set({ editing: get().settings?.default_profile ?? PASSTHROUGH_ID, layer: null });
+      } catch (error) {
+        failed(error);
+      }
+    },
+    updateSettings: async (patch) => {
+      const { api } = get();
+      if (!api) return;
+      try {
+        set({ settings: await api.updateSettings(patch) });
+      } catch (error) {
+        failed(error);
+      }
+    },
+    activate: async (id) => {
+      const { api } = get();
+      try {
+        await api?.activate(id);
+      } catch (error) {
+        failed(error);
+      }
+    },
   };
 });
 
-export { bodyOf };
+export const currentProfile = (s: Pick<AppState, 'profiles' | 'editing'>): Profile | undefined =>
+  s.profiles.find((p) => p.id === s.editing) ?? s.profiles[0];

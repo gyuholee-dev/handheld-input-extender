@@ -1,46 +1,79 @@
-// footer: connection, device, the last message
+@use 'mixins' as *;
 
-footer {
+#footer {
+  position: relative;
   flex: none;
   display: flex;
   align-items: center;
-  min-height: 30px;
-  padding: 0 16px;
+  height: 40px;
+  padding: 0 20px;
   border-top: 1px solid var(--line);
-  white-space: nowrap;
-  overflow: hidden;
-  font-size: .75rem;
+  font-size: 13px;
+  color: var(--sub);
 
-  > * + * {
-    margin-left: 12px;
-  }
+  @include phone { padding: 0 12px; }
+}
 
-  .dot {
+.footer {
+  &__dot {
+    flex: none;
     width: 8px;
     height: 8px;
-    border-radius: 50%;
+    margin-right: 8px;
+    border-radius: 4px;
+    background: var(--ok);
+
+    &--off { background: var(--err); }
+  }
+
+  &__line {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  &__hint {
+    display: flex;
     flex: none;
+    align-items: center;
+    margin-left: 16px;
 
-    &--ok {
-      background: var(--ok);
-    }
+    @include phone { margin-left: 10px; }
 
-    &--err {
-      background: var(--err);
-    }
-
-    + span {
-      margin-left: 6px;
-    }
-  }
-
-  .footer__status {
-    margin-left: auto;
-  }
-
-  @media (max-width: 719.98px) {
-    .footer__note {
-      display: none;
+    > kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      margin-right: 6px;
+      border: 1px solid var(--dim);
+      border-radius: 11px;
+      font: 11px system-ui, sans-serif;
+      color: var(--text);
     }
   }
+}
+
+.notice {
+  position: absolute;
+  left: 50%;
+  bottom: 48px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  max-width: min(680px, calc(100vw - 24px));
+  min-height: 44px;
+  padding: 4px 4px 4px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 6px 24px rgb(0 0 0 / .4);
+
+  > span { padding-right: 12px; }
+  &--error { border-color: var(--err); }
 }

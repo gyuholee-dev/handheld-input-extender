@@ -23,6 +23,7 @@ function createWindow() {
     title: 'Input Extender',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c1c1c' : '#ebebeb',
     autoHideMenuBar: true,
+    frame: false, // the page's header is the title bar and has the window buttons
     webPreferences: { preload: path.join(import.meta.dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
   if (SMOKE) {
@@ -64,6 +65,13 @@ if (process.argv.includes('--panel')) {
   });
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(() => {
+    ipcMain.on('window', (event, action) => {
+      const from = BrowserWindow.fromWebContents(event.sender);
+      if (!from) return;
+      if (action === 'minimize') from.minimize();
+      else if (action === 'maximize') from.isMaximized() ? from.unmaximize() : from.maximize();
+      else if (action === 'close') from.close();
+    });
     ipcMain.handle('daemon:request', (_event, method, apiPath, body) => request(method, apiPath, body));
     // one stream for the whole app; a page that (re)loads gets the last state at once
     let last;

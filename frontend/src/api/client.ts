@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // What the app needs from the daemon.
-import type { Info, Profile, ProfileBody, Settings } from './types';
+import type { DaemonState, Info, Profile, ProfileBody, Settings, SettingsPatch } from './types';
 
 /** A line of the daemon's log: `time` in seconds. */
 export interface LogLine { time: number; source: string; message: string }
@@ -12,8 +12,11 @@ export interface Api {
   saveProfile(profile: Profile): Promise<Profile>;
   deleteProfile(id: string): Promise<void>;
   settings(): Promise<Settings>;
-  setDefaultProfile(id: string): Promise<Settings>;
-  setTouchPanel(enabled: boolean): Promise<Settings>;
-  /** `changed(true)` when something changed in the daemon, `changed(false)` when it cannot be reached. Returns the unsubscribe. */
-  subscribe(changed: (connected: boolean) => void, logged?: (line: LogLine) => void): () => void;
+  updateSettings(patch: SettingsPatch): Promise<Settings>;
+  /** Uses a profile now. Only the app on the device may: web access does not switch. */
+  activate(id: string): Promise<void>;
+  /** Saves the logs in the downloads folder of the device and says where. */
+  exportLog(): Promise<string>;
+  /** `changed(state)` when something changed in the daemon, `changed(null)` when it cannot be reached. Returns the unsubscribe. */
+  subscribe(changed: (state: DaemonState | null) => void, logged?: (line: LogLine) => void): () => void;
 }

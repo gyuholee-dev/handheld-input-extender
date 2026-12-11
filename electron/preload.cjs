@@ -2,6 +2,11 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('hix', {
+  win: {
+    minimize: () => ipcRenderer.send('window', 'minimize'),
+    maximize: () => ipcRenderer.send('window', 'maximize'),
+    close: () => ipcRenderer.send('window', 'close'),
+  },
   request: (method, path, body) => ipcRenderer.invoke('daemon:request', method, path, body),
   /** `listener(state)` after every change of the daemon, `listener(null)` while it cannot be reached. */
   subscribe: (listener, logged) => {
