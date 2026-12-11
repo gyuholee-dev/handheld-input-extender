@@ -10,6 +10,7 @@ import { DialogHost } from './dialogs/DialogHost';
 import { ProfilesDrawer } from './drawers/ProfilesDrawer';
 import { t } from './locales';
 import { currentProfile, useAppStore } from './stores/appStore';
+import { AnalogView } from './views/AnalogView';
 import { ButtonsView } from './views/ButtonsView';
 
 export default function App({ api, win }: { api: Api; win?: Bridge['win'] }) {
@@ -30,6 +31,7 @@ export default function App({ api, win }: { api: Api; win?: Bridge['win'] }) {
         {!ready && <p className="empty">{t.app.loading}</p>}
         {ready && builtin && <p className="empty">{t.profiles.passthroughNote}</p>}
         {ready && !builtin && tab === 'buttons' && <ButtonsView />}
+        {ready && !builtin && tab === 'analog' && <AnalogView />}
       </main>
       <Footer />
       {ready && drawer === 'profiles' && <ProfilesDrawer local={!!win} />}

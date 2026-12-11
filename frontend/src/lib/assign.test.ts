@@ -25,6 +25,15 @@ describe('assign', () => {
     expect(mappingOf(draft, 'l1', { kind: 'button', source: 'South' })).toEqual([key]);
   });
 
+  it('keeps the other directions of a stick when a layer changes one', () => {
+    const draft = profile();
+    setMapping(draft, null, { kind: 'direction', analog: 'LeftStick', direction: 'up' }, [key]);
+    draft.layers.push({ id: 'l1', name: 'l', hold: 'LeftPaddle1', buttons: {}, wheel: {}, analogs: {}, analog_buttons: {} });
+    setMapping(draft, 'l1', { kind: 'direction', analog: 'LeftStick', direction: 'down' }, [key]);
+    expect(draft.layers[0].analog_buttons.LeftStick?.outputs).toEqual({ up: [key], down: [key] });
+    expect(draft.analog_buttons.LeftStick?.outputs).toEqual({ up: [key] });
+  });
+
   it('notices the last Steam button being taken away', () => {
     const draft = profile();
     expect(lost(draft, 'Guide', [key])).toBe('GUIDE');

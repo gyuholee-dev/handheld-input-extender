@@ -33,7 +33,8 @@ export function setMapping(draft: Profile, layer: string | null, ref: InputRef, 
   if (ref.kind === 'button') put(scope.buttons, ref.source);
   else if (ref.kind === 'wheel') put(scope.wheel, ref.input);
   else if (ref.kind === 'direction') {
-    const value = scope.analog_buttons[ref.analog] ?? { threshold: 0.5, outputs: {} };
+    // a layer replaces an input's buttons as a whole, so it starts from the profile's: the other directions stay
+    const value = scope.analog_buttons[ref.analog] ?? structuredClone(draft.analog_buttons[ref.analog]) ?? { threshold: 0.5, outputs: {} };
     put(value.outputs, ref.direction);
     if (Object.keys(value.outputs).length) scope.analog_buttons[ref.analog] = value;
     else delete scope.analog_buttons[ref.analog];

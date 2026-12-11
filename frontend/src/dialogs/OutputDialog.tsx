@@ -5,6 +5,7 @@ import type { Catalog, Output } from '@/api/types';
 import { Icon } from '@/components/Icon';
 import { Modal } from '@/components/Modal';
 import { OutputChip } from '@/components/OutputChips';
+import { Slider } from '@/components/Slider';
 import { mappingOf } from '@/lib/assign';
 import { assign } from '@/lib/change';
 import { INPUTS, ORIGINAL, OUTPUT_ICONS } from '@/lib/inputs';
@@ -96,17 +97,12 @@ export function OutputDialog({ input, close }: { input: InputRef; close: () => v
         ))}
       </div>
       {mapped?.map((output, index) => catalog.gamepad.find((e) => output.type === 'gamepad' && e.key === output.key)?.analog && (
-        <label className="row" key={output.key}>
+        <div className="row" key={output.key}>
           <span className="row__label">{t.outputs.amount} · {outputLabel(output, catalog)}</span>
           <span className="row__control">
-            <input
-              type="range" min={5} max={100} step={5} defaultValue={Math.round((output.value ?? 1) * 100)}
-              onPointerUp={(e) => amount(index, Number(e.currentTarget.value))} onKeyUp={(e) => amount(index, Number(e.currentTarget.value))}
-              onInput={(e) => { e.currentTarget.nextElementSibling!.textContent = `${e.currentTarget.value}%`; }}
-            />
-            <span className="row__value">{Math.round((output.value ?? 1) * 100)}%</span>
+            <Slider label={t.outputs.amount} value={Math.round((output.value ?? 1) * 100)} min={5} max={100} step={5} show={(v) => `${v}%`} commit={(v) => amount(index, v)} />
           </span>
-        </label>
+        </div>
       ))}
 
       <div className="picker__special">
