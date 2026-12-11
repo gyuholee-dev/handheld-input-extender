@@ -1,6 +1,7 @@
 // Hover, focus and the change of colours, for everything in one place.
 // Hover (with a mouse): a little lighter in the dark theme, a little darker in the light one, never the accent.
-// Focus: a white ring (dark in the light theme) lying against the edge, and the accent as the fill of a button.
+// Focus (the class `active`, see lib/active.ts): a white ring (dark in the light theme) lying against the edge, and the
+// accent as the fill of a button.
 
 // every change of colour fades; the built-in panel's page, drawn by the CPU, keeps its own
 *:where(:not(.panel-screen *)), *::before, *::after {
@@ -14,10 +15,10 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-:where(button, input, textarea, a):focus { outline-color: var(--ring); }
+:where(button, input, textarea, a).active { outline-color: var(--ring); }
 
 // a colour to choose keeps showing its colour
-button:focus:not(:disabled):not(.overlay__color) {
+button.active:not(:disabled):not(.overlay__color) {
   background-color: var(--selected);
   color: #fff;
 

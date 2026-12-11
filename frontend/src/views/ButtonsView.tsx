@@ -3,6 +3,7 @@
 // All three are the same elements; the style sheet places them.
 import { useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
+import { useActive } from '@/lib/active';
 import { scopeOf } from '@/lib/profiles';
 import { fill, t } from '@/locales';
 import { currentProfile, useAppStore } from '@/stores/appStore';
@@ -56,7 +57,7 @@ export function ButtonsView() {
   const device = useAppStore((s) => s.info!.device);
   const catalog = useAppStore((s) => s.info!.outputs);
   const { edit, setTab } = useAppStore.getState();
-  const [selected, setSelected] = useState<string | null>(null);
+  const selected = useActive((s) => s.input);
   const board = useRef<HTMLDivElement>(null);
 
   // from the picture to the block of that part; where the page scrolls (narrow), the block is brought into view
@@ -78,7 +79,7 @@ export function ButtonsView() {
       <div key={name} className={`board__group board__group--${name}`}>
         <h3>{t.map[title]}</h3>
         <div className={cells ? 'board__cells' : 'board__list'}>
-          {entries.map((entry) => <Block key={entry.id} entry={entry} cell={cells} select={setSelected} />)}
+          {entries.map((entry) => <Block key={entry.id} entry={entry} cell={cells} />)}
         </div>
       </div>
     );
@@ -101,7 +102,7 @@ export function ButtonsView() {
         <div className="board__volume">
           {['VolumeDown', 'VolumeUp'].map((id) => {
             const entry = entryOf(id, profile, current, device);
-            return entry && <Block key={id} entry={entry} select={setSelected} />;
+            return entry && <Block key={id} entry={entry} />;
           })}
         </div>
       </Section>

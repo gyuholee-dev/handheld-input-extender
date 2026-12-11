@@ -69,15 +69,15 @@ export function entryOf(id: string, profile: Profile, layer: string | null, devi
   return { id, ...look, outputs, shown, changed: !!mine || (!current && !!holding), open };
 }
 
-interface Props { entry: Entry; cell?: boolean; select: (id: string | null) => void }
+interface Props { entry: Entry; cell?: boolean }
 
-export function Block({ entry, cell, select }: Props) {
+export function Block({ entry, cell }: Props) {
   const catalog = useAppStore((s) => s.info!.outputs);
   const { id, label, icon, outputs, shown, changed, open } = entry;
   return (
     <button
       className={`block${cell ? ' block--cell' : ''}${changed ? ' is-changed' : ''}`} onClick={open}
-      data-input={id} onFocus={() => select(id)} onBlur={() => select(null)}
+      data-input={id}
     >
       <span className="block__input">
         <Icon name={icon} label={cell ? label : undefined} />

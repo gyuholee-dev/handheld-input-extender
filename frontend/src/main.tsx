@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { createHttpApi, type Bridge } from './api/http';
 import { createWebBridge } from './api/web';
 import App from './App';
+import { trackActive } from './lib/active';
 import { startLog } from './lib/logger';
 import { startNavigation } from './lib/navigate';
 import PanelScreen from './panel/PanelScreen';
@@ -16,7 +17,10 @@ const shell = (window as { hix?: Bridge }).hix;
 const bridge = shell ?? createWebBridge();
 startLog(bridge, location.hash === '#panel' ? 'panel' : shell ? 'desktop' : 'web');
 const api = createHttpApi(bridge);
-if (location.hash !== '#panel') startNavigation();
+if (location.hash !== '#panel') {
+  trackActive();
+  startNavigation();
+}
 
 // #panel: the page that the built-in panel shows, drawn by the desktop app offscreen
 createRoot(document.getElementById('root')!).render(location.hash === '#panel' ? <PanelScreen /> : <App api={api} win={shell?.win} />);
