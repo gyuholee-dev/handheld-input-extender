@@ -26,6 +26,16 @@
     &--off { background: var(--err); }
   }
 
+  // a hint that can also be clicked
+  &__button {
+    min-height: 28px;
+    padding: 0 6px;
+    background: none;
+    color: inherit;
+  }
+
+  &__hint + &__button { margin-left: 10px; }
+
   &__line {
     flex: 1;
     min-width: 0;

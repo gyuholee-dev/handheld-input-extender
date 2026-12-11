@@ -12,7 +12,6 @@ const COMMON: Record<string, string> = {
   trash: '<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13"/>',
   upload: '<path d="M12 15V4m0 0-4 4m4-4 4 4M4 15v5h16v-5"/>',
   download: '<path d="M12 4v11m0 0-4-4m4 4 4-4M4 15v5h16v-5"/>',
-  restore: '<path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v4.500h4.500"/>',
   pin: '<path d="M9 4h6l-1 6 3 3H7l3-3-1-6ZM12 13v7"/>',
   play: '<path d="M8 5v14l11-7Z"/>',
   chevronUp: '<path d="m6 15 6-6 6 6"/>',

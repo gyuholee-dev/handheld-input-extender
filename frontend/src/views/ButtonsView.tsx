@@ -4,10 +4,8 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import { useActive } from '@/lib/active';
-import { scopeOf } from '@/lib/profiles';
 import { fill, t } from '@/locales';
 import { currentProfile, useAppStore } from '@/stores/appStore';
-import { confirm } from '@/stores/dialogStore';
 import { Block, entryOf } from './Blocks';
 import { Drawing } from './Drawing';
 
@@ -56,7 +54,7 @@ export function ButtonsView() {
   const layer = useAppStore((s) => s.layer);
   const device = useAppStore((s) => s.info!.device);
   const catalog = useAppStore((s) => s.info!.outputs);
-  const { edit, setTab } = useAppStore.getState();
+  const { setTab } = useAppStore.getState();
   const selected = useActive((s) => s.input);
   const board = useRef<HTMLDivElement>(null);
 
@@ -68,10 +66,6 @@ export function ButtonsView() {
   };
 
   const current = profile.layers.find((l) => l.id === layer)?.id ?? null;
-  const scope = scopeOf(profile, current);
-  const changed = Object.keys(scope.buttons).length + Object.keys(scope.wheel).length
-    + (scope.analog_buttons.LeftTrigger ? 1 : 0) + (scope.analog_buttons.RightTrigger ? 1 : 0) > 0;
-
   const group = ({ name, title, ids, cells }: Group) => {
     const entries = ids.map((id) => entryOf(id, profile, current, device)).filter((entry) => !!entry);
     if (!entries.length) return null;
@@ -83,17 +77,6 @@ export function ButtonsView() {
         </div>
       </div>
     );
-  };
-
-  const reset = async () => {
-    if (!(await confirm(current ? t.defaults.layerConfirm : t.defaults.confirm))) return;
-    edit((d) => {
-      const mine = scopeOf(d, current);
-      mine.buttons = {};
-      mine.wheel = {};
-      delete mine.analog_buttons.LeftTrigger;
-      delete mine.analog_buttons.RightTrigger;
-    });
   };
 
   return (
@@ -113,9 +96,6 @@ export function ButtonsView() {
         <Section name="left" title={t.map.left}>{LEFT.map(group)}</Section>
         <Section name="right" title={t.map.right}>{RIGHT.map(group)}</Section>
         <Section name="extra" title={t.map.extra}><div className="board__card" />{EXTRA.map(group)}</Section>
-        <div className="board__reset">
-          <button disabled={!changed} onClick={reset}><Icon name="restore" /><span>{t.defaults.button}</span></button>
-        </div>
       </div>
     </div>
   );

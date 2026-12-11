@@ -9,7 +9,7 @@ import { mappingOf } from '@/lib/assign';
 import { scopeOf } from '@/lib/profiles';
 import { t } from '@/locales';
 import { currentProfile, useAppStore } from '@/stores/appStore';
-import { confirm, openDialog } from '@/stores/dialogStore';
+import { openDialog } from '@/stores/dialogStore';
 
 type Direction = 'up' | 'down' | 'left' | 'right' | 'pull';
 const SHAPES: { name: AnalogName; icon: string; with: AnalogName[]; directions: Direction[] }[] = [
@@ -41,15 +41,6 @@ export function AnalogView() {
     const value = target[name] ?? structuredClone(d.analog_buttons[name]);
     if (value) target[name] = { ...value, threshold };
   });
-  const reset = async (names: AnalogName[], ask?: string) => {
-    if (ask && !(await confirm(ask))) return;
-    edit((d) => {
-      for (const name of names) {
-        delete scopeOf(d, current).analogs[name];
-        delete scopeOf(d, current).analog_buttons[name];
-      }
-    });
-  };
   const changed = (name: AnalogName) => !!(own.analogs[name] || own.analog_buttons[name]);
 
   return (
@@ -64,7 +55,6 @@ export function AnalogView() {
             <section className={changed(name) ? 'card analog__card is-changed' : 'card analog__card'} key={name}>
               <div className="analog__head">
                 <h2 className="card__title"><Icon name={icon} /><span>{t.analog[name]}</span></h2>
-                <button disabled={!changed(name)} onClick={() => void reset([name])}><Icon name="restore" /><span>{current ? t.map.follows : t.defaults.button}</span></button>
               </div>
               <div className="row">
                 <span className="row__label">{t.analog.output}</span>
@@ -109,11 +99,6 @@ export function AnalogView() {
             </section>
           );
         })}
-      </div>
-      <div className="page__reset">
-        <button disabled={!SHAPES.some((s) => changed(s.name))} onClick={() => void reset(SHAPES.map((s) => s.name), current ? t.defaults.layerConfirm : t.defaults.confirm)}>
-          <Icon name="restore" /><span>{t.defaults.button}</span>
-        </button>
       </div>
     </div>
   );

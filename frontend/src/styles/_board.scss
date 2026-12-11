@@ -54,7 +54,6 @@
   &__group + &__group { margin-top: 20px; }
   &__head { display: none; }
   &__card { display: none; }
-  &__reset { display: flex; justify-content: center; margin-top: 20px; }
   &__volume { display: flex; }
 }
 
@@ -75,7 +74,6 @@
 
   .board__section--left, .board__section--right { width: min(300px, 47%); }
   .board__section--extra { width: 100%; margin-top: 24px; }
-  .board__reset { width: 100%; }
 
   .board__section--extra > .board__groups {
     display: grid;
@@ -223,18 +221,6 @@
   .board__volume > .block { position: absolute; top: u(42); width: u(126); z-index: 1; }
   .board__volume > .block:first-child { left: u(510); }
   .board__volume > .block:last-child { left: u(644); }
-
-  .board__reset {
-    position: absolute;
-    left: u(540);
-    top: u(614);
-    width: u(200);
-    margin: 0;
-    z-index: 1;
-
-    > button { min-height: 0; height: u(28); font-size: u(12); }
-    > button:disabled { visibility: hidden; }
-  }
 }
 
 .drawing {

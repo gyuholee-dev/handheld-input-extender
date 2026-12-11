@@ -4,7 +4,6 @@ import { useEffect, useRef } from 'react';
 import { Icon } from '@/components/Icon';
 import { Slider } from '@/components/Slider';
 import { regionLabel } from '@/lib/outputs';
-import { emptyBody } from '@/lib/profiles';
 import { t } from '@/locales';
 import { currentProfile, useAppStore } from '@/stores/appStore';
 import { regionBox } from './regionBox';
@@ -50,9 +49,6 @@ export function OverlayView() {
           <span className="row__label">{t.overlay.labels}</span>
           <input type="checkbox" className="switch" checked={look.labels} onChange={(e) => edit((d) => { d.overlay.labels = e.target.checked; })} />
         </label>
-        <div className="dialog__buttons">
-          <button onClick={() => edit((d) => { d.overlay = emptyBody(d.name).overlay; })}><Icon name="restore" /><span>{t.defaults.button}</span></button>
-        </div>
         <p className="note">{t.overlay.global}</p>
         <button onClick={() => setDrawer('settings')}><Icon name="settings" /><span>{t.settings.title}</span></button>
         <p className="note">{t.overlay.perf}</p>
