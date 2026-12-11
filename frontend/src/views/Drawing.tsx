@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The handheld seen from the front, in the coordinates of the wide layout (1280 x 648), with the lines from the blocks to
 // its parts. The narrow window shows the part of it around the device; the blocks are laid over it in the same coordinates.
-import type { Region } from '@/api/types';
+import type { Catalog, Region } from '@/api/types';
+import { regionLabel } from '@/lib/outputs';
 import { t } from '@/locales';
 
 /** id of a block -> the points of its line (the last one is on the device) */
@@ -36,9 +37,9 @@ function Line({ line: [ids, points], selected }: { line: [string[], string]; sel
 const SCREEN = { x: 432, y: 136, w: 416, h: 260 };
 const TRIGGER = 'M345,72 L345,52 Q345,34 369,34 L401,34 Q425,34 425,52 L425,72 Q425,76 421,76 L349,76 Q345,76 345,72 Z';
 
-interface Props { selected: string | null; regions: Region[] | null; editTouch: () => void }
+interface Props { selected: string | null; regions: Region[] | null; catalog: Catalog; editTouch: () => void }
 
-export function Drawing({ selected, regions, editTouch }: Props) {
+export function Drawing({ selected, regions, catalog, editTouch }: Props) {
   const part = (id: string, base = '') => `drawing__part ${base}${selected === id ? ' is-on' : ''}`;
   return (
     <svg className="drawing" viewBox="0 0 1280 648" role="img" aria-label="Lenovo Legion Go 2">
@@ -55,7 +56,7 @@ export function Drawing({ selected, regions, editTouch }: Props) {
               {region.type === 'stick'
                 ? <ellipse className="drawing__region" cx={x + w / 2} cy={y + h / 2} rx={w / 2} ry={h / 2} />
                 : <rect className="drawing__region" x={x} y={y} width={w} height={h} rx="6" />}
-              {region.label && <text className="drawing__name drawing__label" x={x + w / 2} y={y + h / 2}>{region.label}</text>}
+              {region.type !== 'page' && <text className="drawing__name drawing__label" x={x + w / 2} y={y + h / 2}>{regionLabel(region, catalog).slice(0, 8)}</text>}
             </g>
           );
         })}

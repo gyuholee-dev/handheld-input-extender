@@ -54,6 +54,7 @@ export function ButtonsView() {
   const profile = useAppStore((s) => currentProfile(s)!);
   const layer = useAppStore((s) => s.layer);
   const device = useAppStore((s) => s.info!.device);
+  const catalog = useAppStore((s) => s.info!.outputs);
   const { edit, setTab } = useAppStore.getState();
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -97,7 +98,7 @@ export function ButtonsView() {
         </div>
       </Section>
       <div className="board__picture">
-        <Drawing selected={selected} regions={device.has_touch ? profile.regions : null} editTouch={() => setTab('touch')} />
+        <Drawing selected={selected} regions={device.has_touch ? profile.regions : null} catalog={catalog} editTouch={() => setTab('touch')} />
       </div>
       <div className="board__scroll">
         <Section name="left" title={t.map.left}>{LEFT.map(group)}</Section>

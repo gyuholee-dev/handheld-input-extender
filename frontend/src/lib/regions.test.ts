@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { describe, expect, it } from 'vitest';
-import { circular, free, fromDrag, insideScreen, moved, overlaps, resized, snap, split } from './regions';
+import { circular, free, fromDrag, insideScreen, moved, overlaps, resized, snap, split, place } from './regions';
 
 describe('regions', () => {
   const box = { x: 0, y: 0, w: 0.5, h: 0.5 };
@@ -42,5 +42,15 @@ describe('circular', () => {
     expect(rect.h).toBeCloseTo(rect.w * 1.6, 5);
     expect(rect.h).toBeLessThanOrEqual(0.4 + 1e-9);
     expect(rect.w).toBeCloseTo(0.25, 5);
+  });
+});
+
+describe('place', () => {
+  it('finds a free place and says when there is none', () => {
+    const first = place(0.5, 0.5, [])!;
+    expect(first).toEqual({ x: 0, y: 0.5, w: 0.5, h: 0.5 });
+    const second = place(0.5, 0.5, [first])!;
+    expect(second).toEqual({ x: 0.5, y: 0.5, w: 0.5, h: 0.5 });
+    expect(place(0.5, 0.5, [{ x: 0, y: 0, w: 1, h: 1 }])).toBeNull();
   });
 });

@@ -49,6 +49,8 @@ export const ko = {
     hint: '빈 곳을 끌어 영역을 만듭니다. 영역을 끌면 이동하고, 오른쪽 아래 모서리를 끌면 크기가 바뀝니다.',
     kinds: { button: '버튼', stick: '스틱', slider: '슬라이더', page: '페이지' }, stick: '움직이는 스틱', trigger: '움직이는 트리거',
     orientation: '방향', vertical: '세로', horizontal: '가로', sensitivity: '감도', add: '영역 추가', noRoom: '영역을 넣을 빈 곳이 없습니다.',
+    position: '위치', size: '크기', width: '너비', height: '높이', moveLeft: '왼쪽으로', moveRight: '오른쪽으로', moveUp: '위로', moveDown: '아래로',
+    narrower: '좁게', wider: '넓게', shorter: '낮게', taller: '높게',
     stickNote: '처음 닿은 손가락만 인정하고, 영역을 벗어나도 계속 따라갑니다.', sliderNote: '손가락 위치가 트리거 값이 됩니다.',
     pageNote: '외장 모니터 터치 컨트롤러의 화면이 이 영역의 터치를 직접 받습니다. 게임에는 아무것도 보내지 않습니다.',
   },

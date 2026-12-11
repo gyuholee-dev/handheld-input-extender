@@ -64,3 +64,12 @@ export function circular(rect: Rect): Rect {
   const w = round(Math.min(rect.w, rect.h / ASPECT));
   return { ...rect, w, h: round(w * ASPECT) };
 }
+
+/** A free place for a rectangle of this size, looked for from the lower middle up (where thumbs reach); null when there is none. */
+export function place(w: number, h: number, others: Rect[]): Rect | null {
+  const step = 1 / 32;
+  const spots: Rect[] = [];
+  for (let y = 1 - h; y >= -EPS; y -= step)
+    for (let x = 0; x <= 1 - w + EPS; x += step) spots.push({ x: round(Math.max(x, 0)), y: round(Math.max(y, 0)), w, h });
+  return spots.find((spot) => free(spot, others)) ?? null;
+}

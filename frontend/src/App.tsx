@@ -12,12 +12,15 @@ import { t } from './locales';
 import { currentProfile, useAppStore } from './stores/appStore';
 import { AnalogView } from './views/AnalogView';
 import { ButtonsView } from './views/ButtonsView';
+import { OverlayView } from './views/OverlayView';
+import { TouchView } from './views/TouchView';
 
 export default function App({ api, win }: { api: Api; win?: Bridge['win'] }) {
   const ready = useAppStore((s) => !!s.info && s.profiles.length > 0);
   const builtin = useAppStore((s) => currentProfile(s)?.id === PASSTHROUGH_ID);
   const tab = useAppStore((s) => s.tab);
   const drawer = useAppStore((s) => s.drawer);
+  const shown = useAppStore((s) => currentProfile(s)?.id);
   useEffect(() => {
     void useAppStore.getState().start(api);
     // the daemon says when something changed (the plugin switches the profile, say) or when it is gone
@@ -27,11 +30,13 @@ export default function App({ api, win }: { api: Api; win?: Bridge['win'] }) {
     <>
       <Header win={win} />
       {ready && <TabBar />}
-      <main id="main">
+      <main id="main" key={shown}>
         {!ready && <p className="empty">{t.app.loading}</p>}
         {ready && builtin && <p className="empty">{t.profiles.passthroughNote}</p>}
         {ready && !builtin && tab === 'buttons' && <ButtonsView />}
         {ready && !builtin && tab === 'analog' && <AnalogView />}
+        {ready && !builtin && tab === 'touch' && <TouchView />}
+        {ready && !builtin && tab === 'overlay' && <OverlayView />}
       </main>
       <Footer />
       {ready && drawer === 'profiles' && <ProfilesDrawer local={!!win} />}
