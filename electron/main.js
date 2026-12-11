@@ -21,6 +21,7 @@ function createWindow() {
     minHeight: 480,
     show: false,
     title: 'Input Extender',
+    icon: path.join(import.meta.dirname, 'assets', 'icon.png'),
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c1c1c' : '#ebebeb',
     autoHideMenuBar: true,
     frame: false, // the page's header is the title bar and has the window buttons

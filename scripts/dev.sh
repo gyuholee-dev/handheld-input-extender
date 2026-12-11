@@ -31,6 +31,7 @@ desktop_app() {      # the app.asar of the installed desktop app: what package.j
     scp -q "$staging/app.asar" "$host:/tmp/hix-app.asar"
     rm -rf "$staging"
     on_device "sudo install -m 644 /tmp/hix-app.asar '$target/desktop/resources/app.asar' && rm /tmp/hix-app.asar"
+    copy "$root/electron/assets/icon.png" "$host:$target/icon.png"      # the menu entry's
 }
 
 sync_sources() {
