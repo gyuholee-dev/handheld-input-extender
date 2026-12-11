@@ -22,7 +22,7 @@ guard=$home/.config/systemd/user/gamescope-session.service.d/hix-drm-guard.conf 
 
 uninstall() {
     sudo systemctl disable --now "$unit" 2>/dev/null || true
-    sudo rm -f "/etc/systemd/system/$unit" "$desktop" "$guard"
+    sudo rm -f "/etc/systemd/system/$unit" "$desktop" "$guard" "$home/.config/autostart/$name.desktop"     # the last: if chosen in the app
     sudo rm -rf "$target" "/etc/systemd/system/$unit.d"
     sudo systemctl daemon-reload
     if sudo test -d "$plugin"; then

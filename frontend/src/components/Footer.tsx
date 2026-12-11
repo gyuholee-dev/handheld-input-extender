@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Whether the daemon is there, the last info line of its log (for looking into things) and what the controller buttons do.
+// Whether the daemon is there, the last info line of its log (for looking into things) and what the controller buttons do:
+// each of those can be clicked as well.
 // What the user has to know is not left to that line: it is shown above the footer.
 import { t } from '@/locales';
 import { useAppStore } from '@/stores/appStore';
@@ -7,6 +8,20 @@ import { Icon } from './Icon';
 import { ResetHint } from './ResetHint';
 
 const clock = (seconds: number) => new Date(seconds * 1000).toLocaleTimeString('en-GB');
+
+// A: press what is selected in the page. B: the same Escape the controller sends.
+// (Under a popup the footer cannot be clicked; a click there closes the popup.)
+const select = () => [...document.querySelectorAll<HTMLElement>('.active')].find((e) => !e.closest('dialog'))?.click();
+const back = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+// it takes neither the focus nor the selection
+function Hint({ button, label, press }: { button: string; label: string; press: () => void }) {
+  return (
+    <button className="footer__hint" tabIndex={-1} data-passive onPointerDown={(e) => e.preventDefault()} onClick={press}>
+      <kbd>{button}</kbd>{label}
+    </button>
+  );
+}
 
 export function Footer() {
   const connected = useAppStore((s) => s.connected);
@@ -25,8 +40,8 @@ export function Footer() {
       )}
       <span className={connected ? 'footer__dot' : 'footer__dot footer__dot--off'} role="img" aria-label={connected ? t.footer.connected : t.footer.disconnected} />
       <span className="footer__line">{line ? `[${clock(line.time)}] ${line.message}` : ''}</span>
-      <span className="footer__hint"><kbd>A</kbd>{t.footer.select}</span>
-      <span className="footer__hint"><kbd>B</kbd>{t.footer.back}</span>
+      <Hint button="A" label={t.footer.select} press={select} />
+      <Hint button="B" label={t.footer.back} press={back} />
       <ResetHint />
     </footer>
   );

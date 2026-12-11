@@ -71,7 +71,7 @@
     white-space: nowrap;
     color: var(--dim);
 
-    @include phone { display: none; }
+    @media (max-width: 719px) { display: none; } // narrower, it would lie on the profile button
   }
 
   &__settings {

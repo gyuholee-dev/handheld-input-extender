@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The profiles. Choosing one puts it on screen to look at or change; it does not put it into use.
+// The profiles. Choosing one puts it on screen to look at or change; it does not put it into use. The panel stays open
+// whatever is done in it: the user closes it.
 import { useRef, useState } from 'react';
 import { PASSTHROUGH_ID, type Profile } from '@/api/types';
 import { Icon } from '@/components/Icon';
@@ -34,7 +35,6 @@ export function ProfilesDrawer({ local }: { local: boolean }) {
   const importFile = async (chosen: File) => {
     try {
       await create(parseProfileFile(await chosen.text()));
-      close();
     } catch {
       notify(t.profiles.importFail, true);
     }
@@ -55,7 +55,7 @@ export function ProfilesDrawer({ local }: { local: boolean }) {
         {local && item('play', t.profiles.use, () => void activate(profile.id), profile.id === active)}
         {item('pin', t.profiles.makeDefault, () => void updateSettings({ default_profile: profile.id }), profile.id === settings?.default_profile)}
         {!builtin && item('edit', t.profiles.rename, () => setNaming(profile.id))}
-        {item('copy', t.profiles.duplicate, () => void create({ ...bodyOf(profile), name: `${profile.name} ${t.profiles.copySuffix}` }).then(close))}
+        {item('copy', t.profiles.duplicate, () => void create({ ...bodyOf(profile), name: `${profile.name} ${t.profiles.copySuffix}` }))}
         {item('download', t.profiles.export, () => download(profile))}
         {!builtin && item('trash', t.profiles.delete, () => void confirm(fill(t.profiles.deleteConfirm, { name: profile.name }), t.dialog.delete)
           .then(async (ok) => { if (ok) await remove(profile.id); }))}
@@ -98,7 +98,7 @@ export function ProfilesDrawer({ local }: { local: boolean }) {
         ))}
       </ul>
       <div className="profiles__actions">
-        <button onClick={() => void create().then(close)}><Icon name="plus" /><span>{t.profiles.new}</span></button>
+        <button onClick={() => void create()}><Icon name="plus" /><span>{t.profiles.new}</span></button>
         <button onClick={() => file.current!.click()}><Icon name="upload" /><span>{t.profiles.import}</span></button>
         <input
           ref={file} type="file" accept=".json,application/json" hidden

@@ -1,7 +1,9 @@
 // Hover, focus and the change of colours, for everything in one place.
 // Hover (with a mouse): a little lighter in the dark theme, a little darker in the light one, never the accent.
-// Focus (the class `active`, see lib/active.ts): a white ring (dark in the light theme) lying against the edge, and the
-// accent as the fill of a button.
+// Focus (the class `active`, see lib/active.ts): where the controller or keyboard is. A white ring (dark in the light
+// theme) lying against the edge, and nothing else.
+// Chosen (`is-on`): what holds now (the tab, the layer, the profile, a setting). The accent as the fill; styled with
+// each of them. Focus and choice show together. A block is chosen by being focused, so it has both from the focus.
 
 // every change of colour fades; the built-in panel's page, drawn by the CPU, keeps its own
 *:where(:not(.panel-screen *)), *::before, *::after {
@@ -17,12 +19,9 @@
 
 :where(button, input, textarea, a).active { outline-color: var(--ring); }
 
-// a colour to choose keeps showing its colour
-button.active:not(:disabled):not(.overlay__color) {
+button.block.active:not(:disabled) {
   background-color: var(--selected);
   color: #fff;
-
-  :is(.chips, .note, .mark, .header__inuse) { color: inherit; }
 }
 
 @media (hover: hover) {

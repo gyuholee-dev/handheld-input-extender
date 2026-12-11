@@ -26,7 +26,7 @@
   background: color-mix(in srgb, var(--accent) 22%, transparent);
   cursor: move;
 
-  &.is-on { border: 2px solid var(--ring); background: color-mix(in srgb, var(--selected) 70%, transparent); }
+  &.is-on { border: 2px solid var(--accent); background: color-mix(in srgb, var(--selected) 70%, transparent); }
   &--stick { border-radius: 50%; }
   &--slider { border-radius: 10px; }
   &--page { border-style: dashed; background: none; }

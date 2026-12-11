@@ -20,6 +20,7 @@ button {
 
   &:disabled { opacity: .45; cursor: default; }
   &.is-on, &.is-primary { background: var(--selected); color: #fff; }
+  &.is-on :is(.chips, .note, .mark) { color: inherit; }
 
   > .icon { width: 18px; height: 18px; }
   > .icon + span, > span + .icon { margin-left: 8px; }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // What holds for the whole app (what belongs to a profile is changed in the profile), the log and what the app is.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { Bridge, DesktopOptions } from '@/api/http';
 import { Icon } from '@/components/Icon';
 import { Modal } from '@/components/Modal';
 import { Slider } from '@/components/Slider';
@@ -8,12 +9,14 @@ import { THEMES, useTheme } from '@/lib/theme';
 import { fill, t } from '@/locales';
 import { useAppStore } from '@/stores/appStore';
 
-export function SettingsDrawer() {
+export function SettingsDrawer({ desktop }: { desktop?: Bridge['desktop'] }) {
   const settings = useAppStore((s) => s.settings!);
   const info = useAppStore((s) => s.info!);
   const panel = useAppStore((s) => s.daemon?.panel);
   const { api, setDrawer, updateSettings, notify } = useAppStore.getState();
   const { theme, setTheme } = useTheme();
+  const [options, setOptions] = useState<DesktopOptions | null>(null);
+  useEffect(() => { void desktop?.options().then(setOptions); }, [desktop]);
   const [exporting, setExporting] = useState(false);
   const [saved, setSaved] = useState<{ text: string; error: boolean } | null>(null);
   const { overlay, haptics, touch_panel: touchPanel } = settings;
@@ -29,6 +32,10 @@ export function SettingsDrawer() {
       <input type="checkbox" className="switch" checked={checked} onChange={(e) => change(e.target.checked)} />
     </label>
   );
+
+  const choose = (patch: Partial<DesktopOptions>) => {
+    void desktop!.set(patch).then(setOptions, (error: unknown) => notify(error instanceof Error ? error.message : String(error), true));
+  };
 
   // the answer is shown here: the panel lies over the notices of the window
   const exportLog = async () => {
@@ -52,6 +59,13 @@ export function SettingsDrawer() {
           {choice([...THEMES], theme, (v) => t.settings.themes[v], setTheme)}
         </div>
       </section>
+      {options && (
+        <section className="settings">
+          <h3>{t.settings.app}</h3>
+          {toggle(t.settings.autostart, options.autostart, (autostart) => choose({ autostart }))}
+          {toggle(t.settings.tray, options.tray, (tray) => choose({ tray }))}
+        </section>
+      )}
       {info.device.has_touch && (
         <>
           <section className="settings">

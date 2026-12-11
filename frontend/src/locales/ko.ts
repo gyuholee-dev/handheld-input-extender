@@ -31,7 +31,7 @@ export const ko = {
     togetherNote: '켜면 고르는 출력이 더해지고 모두 함께 눌립니다.',
   },
   required: {
-    GUIDE: 'Steam 버튼', QUICK: '퀵메뉴',
+    GUIDE: 'Steam', QUICK: '퀵메뉴',
     last: '{function} 기능은 앞면 버튼 어딘가에 있어야 합니다.', move: '옮길 버튼 고르기', pick: '{function} 기능을 옮길 버튼',
     taken: '{button}의 지금 지정을 {function} 기능으로 바꿀까요?',
   },
@@ -60,6 +60,7 @@ export const ko = {
   },
   settings: {
     screen: '화면', theme: '테마', themes: { system: '시스템', dark: '어둡게', light: '밝게' },
+    app: '앱', autostart: '시스템 시작 시 자동 실행', tray: '트레이로 최소화',
     title: '환경설정', overlay: '터치 영역 표시', show: '표시', mode: '표시 시점', always: '항상', onTouch: '누를 때', hideDelay: '사라지는 시간',
     haptics: '진동', hapticsOn: '터치할 때 진동', strength: '세기', low: '약', mid: '중', high: '강',
     panel: '외장 모니터 터치 컨트롤러', panelNote: '외장 모니터로 게임을 할 때 이 기기의 화면을 터치 컨트롤러로 씁니다. 처음 켠 뒤에는 게임 모드를 한 번 다시 시작해야 합니다.',

@@ -7,6 +7,10 @@ contextBridge.exposeInMainWorld('hix', {
     maximize: () => ipcRenderer.send('window', 'maximize'),
     close: () => ipcRenderer.send('window', 'close'),
   },
+  desktop: {
+    options: () => ipcRenderer.invoke('desktop:options'),
+    set: (patch) => ipcRenderer.invoke('desktop:set', patch),
+  },
   request: (method, path, body) => ipcRenderer.invoke('daemon:request', method, path, body),
   /** `listener(state)` after every change of the daemon, `listener(null)` while it cannot be reached. */
   subscribe: (listener, logged) => {

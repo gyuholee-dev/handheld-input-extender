@@ -115,7 +115,7 @@ export const useAppStore = create<AppState>((set, get) => {
       set({ daemon, connected: true, editing: get().editing || daemon.active_profile });
       void load(again).catch(failed);
     },
-    show: (editing) => set({ editing, layer: null, drawer: null }),
+    show: (editing) => set({ editing, layer: null }),
     setTab: (tab) => set({ tab }),
     setLayer: (layer) => set({ layer }),
     setDrawer: (drawer) => set({ drawer }),

@@ -94,7 +94,7 @@
 
     // the volume buttons lie on the picture, as on the wide surface (which is cut to the part around the device)
     .board {
-      --u: min(1px, calc(100cqw / 672));
+      --u: min(1px, calc((100cqw - 40px) / 672)); // as far in from the sides as the columns below
       position: relative;
     }
 

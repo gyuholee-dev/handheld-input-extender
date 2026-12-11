@@ -1,19 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The desktop shell: one window showing the app, and the way to the daemon for it.
+// It can start with the desktop session and, closed, stay in the tray (desktop-options.js).
 //   HIX_DEV_URL      load the page from the Vite server instead of the built files
 //   HIX_API_URL      the daemon's address (default http://127.0.0.1:9475)
 //   HIX_TOKEN_FILE   where its token is (default /run/handheld-input-extender/token)
 //   HIX_SMOKE=1      a self check: the window is not shown, the page's text is printed after loading and the app quits
 //   --panel          not the app: the page of the built-in panel drawn offscreen for the daemon (panel.js)
 import path from 'node:path';
-import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, nativeTheme, shell, Tray } from 'electron';
 import { createDaemonClient, followDaemon } from './daemon-client.js';
+import { AUTOSTART, createDesktopOptions } from './desktop-options.js';
 
 const DEV_URL = process.env.HIX_DEV_URL;
 const SMOKE = process.env.HIX_SMOKE === '1';
 const root = path.join(import.meta.dirname, '..');
+const icon = path.join(import.meta.dirname, 'assets', 'icon.png');
 
-function createWindow() {
+function createWindow({ hidden = false } = {}) {
   const win = new BrowserWindow({
     width: 1100,
     height: 720,
@@ -21,7 +24,7 @@ function createWindow() {
     minHeight: 480,
     show: false,
     title: 'Input Extender',
-    icon: path.join(import.meta.dirname, 'assets', 'icon.png'),
+    icon,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c1c1c' : '#ebebeb',
     frame: false, // the page's header is the title bar and has the window buttons
     webPreferences: { preload: path.join(import.meta.dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false },
@@ -33,7 +36,7 @@ function createWindow() {
       console.log(`[smoke] ${(await win.webContents.executeJavaScript('document.body.innerText')).replace(/\n+/g, ' | ')}`);
       app.quit();
     });
-  } else {
+  } else if (!hidden) {
     win.once('ready-to-show', () => win.show());
   }
   // the app is one page: nothing else is opened in it
@@ -64,8 +67,39 @@ if (process.argv.includes('--panel')) {
     contents.on('responsive', () => log('info', 'the window answers again'));
     contents.on('did-fail-load', (_failed, code, text) => log('error', `the page did not load: ${code} ${text}`));
   });
-  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  const showWindow = () => {
+    if (!win || win.isDestroyed()) return;
+    win.show();
+    if (win.isMinimized()) win.restore();
+    win.focus();
+  };
+  app.on('second-instance', showWindow); // started again while it runs (it may be in the tray)
   app.whenReady().then(() => {
+    const options = createDesktopOptions({
+      entry: path.join(app.getPath('appData'), 'autostart', 'handheld-input-extender.desktop'),
+      file: path.join(app.getPath('userData'), 'options.json'),
+      command: app.isPackaged ? [process.execPath] : [process.execPath, app.getAppPath()],
+    });
+    // the tray's icon is there as long as closing goes there
+    let tray = null;
+    const placeTray = (wanted) => {
+      if (wanted && !tray) {
+        tray = new Tray(icon);
+        tray.setToolTip('Input Extender');
+        tray.setContextMenu(Menu.buildFromTemplate([{ label: '열기', click: showWindow }, { label: '종료', click: () => app.quit() }]));
+        tray.on('click', showWindow);
+      } else if (!wanted && tray) {
+        tray.destroy();
+        tray = null;
+        showWindow(); // without the icon a hidden window could not be reached
+      }
+    };
+    ipcMain.handle('desktop:options', () => options.read());
+    ipcMain.handle('desktop:set', (_event, patch) => {
+      const now = options.set(patch);
+      if (typeof patch?.tray === 'boolean') placeTray(now.tray);
+      return now;
+    });
     ipcMain.on('window', (event, action) => {
       const from = BrowserWindow.fromWebContents(event.sender);
       if (!from) return;
@@ -83,7 +117,26 @@ if (process.argv.includes('--panel')) {
       if (last !== undefined) event.sender.send('daemon:state', last);
       if (line !== undefined) event.sender.send('daemon:log', line);
     });
-    win = createWindow();
+    // the installed app only: a self check or a run from the sources does not enter itself into the user's session
+    if (app.isPackaged && !SMOKE) {
+      try {
+        options.init();
+      } catch (error) {
+        log('warn', `the autostart could not be set: ${error.message}`);
+      }
+    }
+    const { tray: inTray } = options.read();
+    if (inTray && !SMOKE) placeTray(true);
+    // started by the desktop session: it waits in the tray, if there is one
+    win = createWindow({ hidden: inTray && process.argv.includes(AUTOSTART) });
+    // closed (the header's button, Alt+F4, the task bar) it goes into the tray and keeps running; quitting really quits
+    let quitting = false;
+    app.on('before-quit', () => { quitting = true; });
+    win.on('close', (event) => {
+      if (!tray || quitting) return;
+      event.preventDefault();
+      win.hide();
+    });
     app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) win = createWindow(); });
   });
   app.on('window-all-closed', () => app.quit());

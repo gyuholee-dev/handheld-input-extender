@@ -28,8 +28,8 @@
     color: var(--sub);
 
     & + & { margin-left: 2px; }
-    &.is-on { background: var(--btn); color: var(--text); }
-    @media (hover: hover) { &:hover { color: var(--text); } }
+    &.is-on { background: var(--selected); color: #fff; }
+    @media (hover: hover) { &:hover:not(.is-on) { color: var(--text); } }
 
     @include phone { padding: 0 8px; }
   }
@@ -72,7 +72,7 @@
     font-size: 13px;
 
     & + & { margin-left: 2px; }
-    &.is-on { background: var(--btn); color: var(--text); }
+    &.is-on { background: var(--selected); color: #fff; }
     > .icon { width: 14px; height: 14px; margin-left: 6px; }
   }
 

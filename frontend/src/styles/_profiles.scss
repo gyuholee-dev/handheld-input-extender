@@ -15,7 +15,7 @@
     border: 1px solid var(--line);
     background: var(--card);
 
-    &.is-on { border-color: var(--accent); background: var(--btn); color: var(--text); }
+    &.is-on { border-color: var(--selected); background: var(--selected); color: #fff; }
   }
 
   &__input { flex: 1; min-height: 52px; }

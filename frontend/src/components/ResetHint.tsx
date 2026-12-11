@@ -62,7 +62,7 @@ export function ResetHint() {
   return (
     // it takes neither the focus nor the selection: it acts on what is selected
     <button
-      className={`footer__hint footer__button${holding ? ' is-holding' : ''}`} disabled={!resettable} tabIndex={-1} data-passive
+      className={holding ? 'footer__hint is-holding' : 'footer__hint'} disabled={!resettable} tabIndex={-1} data-passive
       onPointerDown={(event) => { event.preventDefault(); press(); }} onPointerUp={release} onPointerLeave={() => hold(false)}
       onPointerCancel={() => hold(false)} onContextMenu={(event) => event.preventDefault()}
     >

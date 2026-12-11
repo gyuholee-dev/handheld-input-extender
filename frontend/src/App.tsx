@@ -17,7 +17,7 @@ import { ButtonsView } from './views/ButtonsView';
 import { OverlayView } from './views/OverlayView';
 import { TouchView } from './views/TouchView';
 
-export default function App({ api, win }: { api: Api; win?: Bridge['win'] }) {
+export default function App({ api, win, desktop }: { api: Api; win?: Bridge['win']; desktop?: Bridge['desktop'] }) {
   const ready = useAppStore((s) => !!s.info && s.profiles.length > 0);
   const builtin = useAppStore((s) => currentProfile(s)?.id === PASSTHROUGH_ID);
   const tab = useAppStore((s) => s.tab);
@@ -46,7 +46,7 @@ export default function App({ api, win }: { api: Api; win?: Bridge['win'] }) {
       <Footer />
       <Leaving.Provider value={panel && !drawer ? () => setPanel(null) : null}>
         {ready && panel === 'profiles' && <ProfilesDrawer local={!!win} />}
-        {ready && panel === 'settings' && <SettingsDrawer />}
+        {ready && panel === 'settings' && <SettingsDrawer desktop={desktop} />}
       </Leaving.Provider>
       <DialogHost />
     </>

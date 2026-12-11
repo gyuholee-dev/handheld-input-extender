@@ -5,7 +5,11 @@ import { t } from '@/locales';
 import type { Api, LogLine } from './client';
 import type { DaemonState, Info, Profile, ProfileBody, Settings } from './types';
 
+export interface DesktopOptions { autostart: boolean; tray: boolean }
+
 export interface Bridge {
+  /** what only the desktop app has: starting with the desktop session, minimising into the tray */
+  desktop?: { options: () => Promise<DesktopOptions>; set: (patch: Partial<DesktopOptions>) => Promise<DesktopOptions> };
   /** the window's own buttons, in the desktop app only */
   win?: { minimize: () => void; maximize: () => void; close: () => void };
   request: (method: string, path: string, body?: unknown) => Promise<{ status: number; data: unknown }>;
