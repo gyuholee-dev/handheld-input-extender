@@ -23,7 +23,7 @@ export const ko = {
     editTouchHint: '화면을 눌러 들어갑니다', fold: '{name} 접기', holds: '{name} 켜기', follows: '프로필 그대로',
     padNote: '터치 패드의 지정은 아직 지원하지 않습니다. 원래대로 마우스로 동작합니다.',
   },
-  defaults: { footer: '기본값', overlayConfirm: '오버레이 모양을 기본값으로 되돌릴까요?', confirm: '이 화면의 지정을 모두 기본값으로 되돌릴까요?', layerConfirm: '이 레이어의 지정을 모두 지우고 기본을 따를까요?' },
+  defaults: { footer: '기본값' },
   outputs: {
     original: '기본값', none: '없음', together: '함께 누르기', pick: '출력 선택', gamepad: '게임패드', keyboard: '키보드', mouse: '마우스',
     system: '시스템', app: '앱', amount: '밀리는 정도', remove: '빼기', capture: '키를 눌러 입력', capturing: '원하는 키를 누르세요',

@@ -1,55 +1,70 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Back to the defaults what the tab on screen shows: asked first, then saved like any other change.
+// Back to the defaults: the selected block, or all that the tab on screen shows. Saved like any other change.
 import type { AnalogName, Profile } from '@/api/types';
 import { emptyBody, scopeOf } from '@/lib/profiles';
-import { t } from '@/locales';
 import { currentProfile, useAppStore, type Tab } from '@/stores/appStore';
-import { confirm } from '@/stores/dialogStore';
+import { refOfButton } from './assign';
+import { assign } from './change';
 
 const ANALOGS: AnalogName[] = ['LeftStick', 'RightStick', 'LeftTrigger', 'RightTrigger'];
+const STICK_BLOCKS: Record<string, AnalogName> = { LStick: 'LeftStick', RStick: 'RightStick' };
 
-interface Reset { ask: string; apply: (draft: Profile) => void }
+const clearAnalogs = (draft: Profile, layer: string | null, names: AnalogName[]) => {
+  for (const name of names) {
+    delete scopeOf(draft, layer).analogs[name];
+    delete scopeOf(draft, layer).analog_buttons[name];
+  }
+};
 
-/** What a reset would do now; null when there is nothing to put back. */
-export function resetOf(profile: Profile, layer: string | null, tab: Tab): Reset | null {
-  const current = profile.layers.find((l) => l.id === layer)?.id ?? null;
+const layerOn = (profile: Profile, layer: string | null) => profile.layers.find((l) => l.id === layer)?.id ?? null;
+
+/** The change that puts the whole tab back; null when there is nothing to put back. */
+export function tabReset(profile: Profile, layer: string | null, tab: Tab): ((draft: Profile) => void) | null {
+  const current = layerOn(profile, layer);
   const own = scopeOf(profile, current);
-  const ask = current ? t.defaults.layerConfirm : t.defaults.confirm;
   if (tab === 'buttons') {
     const changed = Object.keys(own.buttons).length || Object.keys(own.wheel).length || own.analog_buttons.LeftTrigger || own.analog_buttons.RightTrigger;
-    return changed ? {
-      ask,
-      apply: (d) => {
-        const mine = scopeOf(d, current);
-        mine.buttons = {};
-        mine.wheel = {};
-        delete mine.analog_buttons.LeftTrigger;
-        delete mine.analog_buttons.RightTrigger;
-      },
+    return changed ? (d) => {
+      const mine = scopeOf(d, current);
+      mine.buttons = {};
+      mine.wheel = {};
+      delete mine.analog_buttons.LeftTrigger;
+      delete mine.analog_buttons.RightTrigger;
     } : null;
   }
   if (tab === 'analog') {
-    return ANALOGS.some((name) => own.analogs[name] || own.analog_buttons[name]) ? {
-      ask,
-      apply: (d) => {
-        for (const name of ANALOGS) {
-          delete scopeOf(d, current).analogs[name];
-          delete scopeOf(d, current).analog_buttons[name];
-        }
-      },
-    } : null;
+    return ANALOGS.some((name) => own.analogs[name] || own.analog_buttons[name]) ? (d) => clearAnalogs(d, current, ANALOGS) : null;
   }
   if (tab === 'overlay') {
     const look = emptyBody(profile.name).overlay;
     const changed = profile.overlay.color !== look.color || profile.overlay.opacity !== look.opacity || profile.overlay.labels !== look.labels;
-    return changed ? { ask: t.defaults.overlayConfirm, apply: (d) => { d.overlay = emptyBody(d.name).overlay; } } : null;
+    return changed ? (d) => { d.overlay = emptyBody(d.name).overlay; } : null;
   }
   return null;
 }
 
-export async function resetTab(): Promise<void> {
+export function resetTab(): void {
   const state = useAppStore.getState();
   const profile = currentProfile(state);
-  const reset = profile && resetOf(profile, state.layer, state.tab);
-  if (reset && (await confirm(reset.ask))) useAppStore.getState().edit(reset.apply);
+  const change = profile && tabReset(profile, state.layer, state.tab);
+  if (change) state.edit(change);
+}
+
+/** Puts back the block that is selected: an input of the overview, or a card of the sticks and triggers. */
+export function resetSelected(): void {
+  const state = useAppStore.getState();
+  const profile = currentProfile(state);
+  const selected = [...document.querySelectorAll('.active')].find((element) => !element.closest('dialog'));
+  if (!profile || !selected) return;
+  const current = layerOn(profile, state.layer);
+  if (state.tab === 'analog') {
+    const name = selected.closest('[data-analog]')?.getAttribute('data-analog') as AnalogName | undefined;
+    if (name) state.edit((d) => clearAnalogs(d, current, [name]));
+    return;
+  }
+  const id = state.tab === 'buttons' ? selected.getAttribute('data-input') : null;
+  if (!id || id === 'Pad') return;
+  if (STICK_BLOCKS[id]) state.edit((d) => clearAnalogs(d, current, [STICK_BLOCKS[id]]));
+  else if (id === 'Wheel') state.edit((d) => { scopeOf(d, current).wheel = {}; });
+  else void assign(current, refOfButton(id), undefined); // asks first when the Steam button or quick menu would be gone
 }

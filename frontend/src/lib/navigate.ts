@@ -28,7 +28,7 @@ export function nearest(from: Box, boxes: Box[], way: Way): number {
   return best;
 }
 
-const FOCUSABLE = 'button:not(:disabled), input:not(:disabled):not([type=file]), a[href]';
+const FOCUSABLE = 'button:not(:disabled):not([tabindex="-1"]), input:not(:disabled):not([type=file]), a[href]';
 
 const visible = (element: HTMLElement) => element.checkVisibility({ visibilityProperty: true });
 

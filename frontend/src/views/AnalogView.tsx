@@ -52,7 +52,7 @@ export function AnalogView() {
           const taken = new Set(Object.entries(analogs).filter(([source]) => source !== name).map(([, other]) => other!.output));
           const buttons = pushed[name];
           return (
-            <section className={changed(name) ? 'card analog__card is-changed' : 'card analog__card'} key={name}>
+            <section className={changed(name) ? 'card analog__card is-changed' : 'card analog__card'} key={name} data-analog={name}>
               <div className="analog__head">
                 <h2 className="card__title"><Icon name={icon} /><span>{t.analog[name]}</span></h2>
               </div>

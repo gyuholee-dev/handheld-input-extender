@@ -7,6 +7,7 @@ import { create } from 'zustand';
 export const useActive = create<{ input: string | null }>(() => ({ input: null }));
 
 const CONTROL = 'button, input, textarea, a';
+const PASSIVE = '[data-passive]'; // used on what is selected, so it does not take the selection
 const marked = new WeakSet<Element>();
 
 const layerOf = (element: Element) => element.closest('dialog') ?? document.body;
@@ -36,13 +37,14 @@ function activate(layer: Element, next: Element | null): void {
 export function trackActive(): void {
   document.addEventListener('focusin', (event) => {
     const element = event.target as Element;
-    if (element.matches(CONTROL)) activate(layerOf(element), element);
+    if (element.matches(CONTROL) && !element.matches(PASSIVE)) activate(layerOf(element), element);
   });
   // a click also counts where the browser gives no focus for it; one beside every control lets go. Before the page's own
   // handlers (capture), which may move the focus from the picture to a block.
   document.addEventListener('click', (event) => {
     const target = event.target as Element;
     const control = target.closest(CONTROL);
+    if (control?.matches(PASSIVE)) return;
     if (control) activate(layerOf(control), control);
     else if (!target.closest('label')) activate(layerOf(target), null);
   }, true);
