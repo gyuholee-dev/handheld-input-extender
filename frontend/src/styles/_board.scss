@@ -15,34 +15,6 @@
   h3 { margin-bottom: 5px; font-size: 12px; font-weight: 400; color: var(--sub); }
 }
 
-.block {
-  justify-content: space-between;
-  width: 100%;
-  min-height: 0;
-  height: 44px;
-  padding: 0 12px;
-  border-radius: calc(8 * var(--s, 1px));
-  background: var(--card);
-
-  &.is-changed {
-    background: color-mix(in srgb, var(--accent) 16%, var(--card));
-    > .chips { color: var(--accent); }
-  }
-
-  &.active > .chips { color: #fff; }
-
-  &__input {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    margin-right: calc(8 * var(--s, 1px));
-
-    > .icon { width: calc(24 * var(--s, 1px)); height: calc(24 * var(--s, 1px)); }
-  }
-
-  &__label { margin-left: calc(8 * var(--s, 1px)); font-size: calc(13 * var(--s, 1px)); }
-}
-
 .board {
   &__scroll { flex: 1; min-height: 0; overflow: auto; padding: 12px 20px 20px; }
   &__list > .block + .block { margin-top: 8px; }
@@ -224,33 +196,4 @@
   .board__volume > .block { position: absolute; top: u(42); width: u(126); z-index: 1; }
   .board__volume > .block:first-child { left: u(510); }
   .board__volume > .block:last-child { left: u(644); }
-}
-
-.drawing {
-  --part: light-dark(#d4d4d4, #2f2f2f);
-  --edge: light-dark(#8a8a8a, #6a6a6a);
-  display: block;
-
-  &__body { fill: light-dark(#f4f4f4, #232323); stroke: light-dark(#8f8f8f, #777); stroke-width: 1.5; }
-  &__screen { fill: light-dark(#e2e2e2, #101010); stroke: light-dark(#999, #555); stroke-width: 1.5; }
-  &__part { fill: var(--part); stroke: var(--edge); stroke-width: 1.5; }
-  &__cap { fill: light-dark(#c4c4c4, #3a3a3a); }
-  &__pad { fill: light-dark(#e2e2e2, #1b1b1b); }
-  &__flat { fill: var(--part); }
-  &__arm { fill: none; stroke: none; pointer-events: all; }
-  [data-part] { cursor: pointer; }
-  &__part.is-on { fill: var(--selected); stroke: var(--accent); }
-  &__name, &__hint, &__subhint { fill: var(--text); font-size: 11px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-  &__hint { font-size: 15px; }
-  &__subhint { font-size: 12px; fill: var(--sub); }
-  &__region { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 4; }
-  &__label { fill: var(--accent); font-size: 13px; }
-  &__touch { cursor: pointer; }
-
-  &__line {
-    fill: var(--dim);
-    > polyline { fill: none; stroke: var(--line); stroke-width: 1.2; }
-    &.is-on { fill: var(--accent); }
-    &.is-on > polyline { stroke: var(--accent); }
-  }
 }

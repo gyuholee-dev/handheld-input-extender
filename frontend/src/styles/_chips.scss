@@ -1,3 +1,5 @@
+@use 'mixins' as *;
+
 // What an input sends: icons, key caps and short texts. `--s` is one pixel of the surface they are on.
 .chips {
   display: inline-flex;
@@ -11,12 +13,12 @@
   display: inline-flex;
   align-items: center;
   min-width: 0;
-  font-size: calc(12 * var(--s, 1px));
+  font-size: s(12);
   white-space: nowrap;
 
-  & + & { margin-left: calc(5 * var(--s, 1px)); }
-  > .icon { width: calc(24 * var(--s, 1px)); height: calc(24 * var(--s, 1px)); }
-  > .icon + .chip__text { margin-left: calc(4 * var(--s, 1px)); }
+  & + & { margin-left: s(5); }
+  > .icon { width: s(24); height: s(24); }
+  > .icon + .chip__text { margin-left: s(4); }
   > small { margin-left: 2px; font-size: .8em; }
 }
 
@@ -25,10 +27,10 @@
 .keycap {
   display: inline-flex;
   align-items: center;
-  height: calc(22 * var(--s, 1px));
-  padding: 0 calc(7 * var(--s, 1px));
+  height: s(22);
+  padding: 0 s(7);
   border: 1.5px solid currentColor;
   border-bottom-width: 3px;
-  border-radius: calc(5 * var(--s, 1px));
-  font: 700 calc(11 * var(--s, 1px))/1 system-ui, sans-serif;
+  border-radius: s(5);
+  font: 700 s(11)/1 system-ui, sans-serif;
 }

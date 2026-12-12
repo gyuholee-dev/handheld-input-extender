@@ -1,0 +1,33 @@
+// The overlay's page: how the touch regions look over the game, and a preview of it.
+@use 'mixins' as *;
+
+.overlay {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+
+  &__form { flex: none; width: 400px; }
+  &__preview { flex: 1; max-width: 720px; min-width: 0; margin-left: 16px; > .card__title { margin-top: 0; } }
+  &__colors { flex-wrap: wrap; }
+
+  &__color {
+    width: 28px;
+    min-height: 28px;
+    padding: 0;
+    margin: 2px 0 2px 6px;
+    border: 2px solid var(--line);
+    border-radius: 50%;
+
+    &.is-on { border-color: var(--selected); box-shadow: 0 0 0 3px var(--selected); }
+  }
+
+  &__custom { width: 40px; height: 30px; margin-left: 6px; padding: 0; border: 0; background: none; }
+
+  @include below-wide {
+    flex-direction: column;
+    align-items: stretch;
+
+    > .overlay__form { width: auto; }
+    > .overlay__preview { margin: 16px 0 0; max-width: none; flex: none; }
+  }
+}

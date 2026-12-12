@@ -61,7 +61,7 @@ input[type=range] {
   &::-webkit-slider-runnable-track {
     height: 6px;
     border-radius: 3px;
-    background: linear-gradient(to right, var(--selected) var(--p), light-dark(#d0d0d0, #3a3a3a) var(--p));
+    background: linear-gradient(to right, var(--selected) var(--p), var(--track) var(--p));
   }
 
   &::-webkit-slider-thumb {
@@ -74,7 +74,7 @@ input[type=range] {
     background: var(--selected);
   }
 
-  &::-moz-range-track { height: 6px; border-radius: 3px; background: light-dark(#d0d0d0, #3a3a3a); }
+  &::-moz-range-track { height: 6px; border-radius: 3px; background: var(--track); }
   &::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--selected); }
   &::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: var(--selected); }
 }
@@ -121,29 +121,4 @@ input.switch {
   > button { min-height: 30px; padding: 0 12px; background: none; }
   > button.is-on { background: var(--selected); }
   > button + button { margin-left: 2px; }
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  min-height: 48px;
-  padding: 6px 0;
-
-  & + & { border-top: 1px solid var(--line); }
-
-  &__label { display: flex; flex-direction: column; flex: 1 1 8em; min-width: 0; margin-right: 12px; }
-  &__control { display: flex; align-items: center; justify-content: flex-end; flex: 0 1 auto; min-width: 0; }
-  &__value { min-width: 3.5em; margin-left: 8px; text-align: right; font-variant-numeric: tabular-nums; }
-}
-
-.note { margin: 4px 0; font-size: .8125rem; color: var(--sub); }
-
-.card {
-  padding: 8px 16px;
-  border-radius: 12px;
-  background: var(--card);
-
-  &__title { margin: 6px 0; font-size: 15px; }
 }

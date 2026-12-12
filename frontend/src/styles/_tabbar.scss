@@ -29,7 +29,7 @@
 
     & + & { margin-left: 2px; }
     &.is-on { background: var(--selected); color: #fff; }
-    @media (hover: hover) { &:hover:not(.is-on) { color: var(--text); } }
+    &:not(.is-on) { @include pointed { color: var(--text); } }
 
     @include phone { padding: 0 8px; }
   }

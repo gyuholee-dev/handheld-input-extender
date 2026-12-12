@@ -1,0 +1,36 @@
+// The picture of the device (an SVG, drawn by views/Drawing.tsx) and its guide lines to the blocks.
+.drawing {
+  // what the device is drawn in (the outlines are lines by nature, and stay)
+  --body: light-dark(#f4f4f4, #232323);
+  --body-edge: light-dark(#8f8f8f, #777);
+  --part: light-dark(#d4d4d4, #2f2f2f);
+  --edge: light-dark(#8a8a8a, #6a6a6a);
+  --cap: light-dark(#c4c4c4, #3a3a3a);
+  --pad: light-dark(#e2e2e2, #1b1b1b);
+  --screen-edge: light-dark(#999, #555);
+  --outline: 1.5; // the width of the drawn lines
+  display: block;
+
+  &__body { fill: var(--body); stroke: var(--body-edge); stroke-width: var(--outline); }
+  &__screen { fill: var(--screen); stroke: var(--screen-edge); stroke-width: var(--outline); }
+  &__part { fill: var(--part); stroke: var(--edge); stroke-width: var(--outline); }
+  &__cap { fill: var(--cap); }
+  &__pad { fill: var(--pad); }
+  &__flat { fill: var(--part); }
+  &__arm { fill: none; stroke: none; pointer-events: all; }
+  [data-part] { cursor: pointer; }
+  &__part.is-on { fill: var(--selected); stroke: var(--accent); }
+  &__name, &__hint, &__subhint { fill: var(--text); font-size: 11px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  &__hint { font-size: 15px; }
+  &__subhint { font-size: 12px; fill: var(--sub); }
+  &__region { fill: none; stroke: var(--accent); stroke-width: var(--outline); stroke-dasharray: 4 4; }
+  &__label { fill: var(--accent); font-size: 13px; }
+  &__touch { cursor: pointer; }
+
+  &__line {
+    fill: var(--dim);
+    > polyline { fill: none; stroke: var(--line); stroke-width: 1.2; }
+    &.is-on { fill: var(--accent); }
+    &.is-on > polyline { stroke: var(--accent); }
+  }
+}

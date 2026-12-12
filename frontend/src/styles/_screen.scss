@@ -4,7 +4,7 @@
   width: 100%;
   aspect-ratio: 16 / 10;
   border-radius: 8px;
-  background-color: light-dark(#e2e2e2, #070707);
+  background-color: var(--screen);
   overflow: hidden;
   user-select: none;
 

@@ -1,5 +1,7 @@
 @use 'mixins' as *;
 
+$device-label: 720px; // from this width the device's name fits between the profile button and the settings
+
 #header {
   position: relative;
   flex: none;
@@ -67,7 +69,7 @@
     white-space: nowrap;
     color: var(--dim);
 
-    @media (max-width: 719px) { display: none; } // narrower, it would lie on the profile button
+    @media (max-width: $device-label - 1) { display: none; } // narrower, it would lie on the profile button
   }
 
   &__settings {

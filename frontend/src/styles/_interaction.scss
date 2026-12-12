@@ -1,3 +1,5 @@
+@use 'mixins' as *;
+
 // Hover (with a mouse) and focus (the class `active`, see lib/active.ts: where the controller or keyboard is) look the same: a
 // lighter shade over the thing, never a line around it and never the accent.
 // Chosen (`is-on`): what holds now (the tab, the layer, the profile, a setting). The accent as the fill; styled with
@@ -5,7 +7,7 @@
 
 // every change of colour fades; the built-in panel's page, drawn by the CPU, keeps its own
 *:where(:not(.panel-screen *)), *::before, *::after {
-  transition: color .15s, background-color .15s, border-color .15s, outline-color .15s, box-shadow .15s, fill .15s,
+  transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s, fill .15s,
     stroke .15s, opacity .15s, filter .15s;
 }
 
@@ -27,28 +29,19 @@ button[data-opened] {
   :is(.chips, .note, .mark, .header__inuse) { color: inherit; }
 }
 
-// the shade (focus: always; hover: where there is a mouse)
-button.active:not(:disabled):not(.overlay__color),
-input:is([type=text], [type=number], .switch, :not([type])).active:not(:disabled),
-textarea.active:not(:disabled) {
-  box-shadow: inset 0 0 0 999px var(--hover);
+// the shade over what is pointed at
+button:not(:disabled, .overlay__color),
+input:is([type=text], [type=number], .switch, :not([type])):not(:disabled),
+textarea:not(:disabled),
+.region:not(.region--shown, .region--drawn) {
+  @include pointed { box-shadow: inset 0 0 0 999px var(--hover); }
 }
 
-.overlay__color.active:not(.is-on) { border-color: var(--dim); }
-input:is([type=range], [type=color]).active:not(:disabled) { filter: brightness(1.15); }
+.overlay__color:not(.is-on) { @include pointed { border-color: var(--dim); } }
+input:is([type=range], [type=color]):not(:disabled), a { @include pointed { filter: brightness(1.15); } }
 
+// the picture of the device (hover only: its parts take the focus through their blocks)
 @media (hover: hover) {
-  button:hover:not(:disabled):not(.overlay__color),
-  input:is([type=text], [type=number], .switch, :not([type])):hover:not(:disabled),
-  textarea:hover:not(:disabled),
-  .region:hover:not(.region--shown, .region--drawn) {
-    box-shadow: inset 0 0 0 999px var(--hover);
-  }
-
-  .overlay__color:hover:not(.is-on) { border-color: var(--dim); }
-  input:is([type=range], [type=color]):hover:not(:disabled), a:hover { filter: brightness(1.15); }
-
-  // the picture of the device
   .drawing [data-part]:hover:not(.is-on) { fill: color-mix(in srgb, var(--part), var(--text) 14%); }
-  .drawing__touch:hover > .drawing__screen { fill: color-mix(in srgb, light-dark(#e2e2e2, #070707), var(--text) 6%); }
+  .drawing__touch:hover > .drawing__screen { fill: color-mix(in srgb, var(--screen), var(--text) 6%); }
 }

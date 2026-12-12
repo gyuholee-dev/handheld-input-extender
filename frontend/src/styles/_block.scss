@@ -1,0 +1,30 @@
+// A block: one input of the device and what it sends. Its size follows `--s` (see mixins: s()).
+@use 'mixins' as *;
+
+.block {
+  justify-content: space-between;
+  width: 100%;
+  min-height: 0;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: s(8);
+  background: var(--card);
+
+  &.is-changed {
+    background: color-mix(in srgb, var(--accent) 16%, var(--card));
+    > .chips { color: var(--accent); }
+  }
+
+  &.active > .chips { color: #fff; }
+
+  &__input {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    margin-right: s(8);
+
+    > .icon { width: s(24); height: s(24); }
+  }
+
+  &__label { margin-left: s(8); font-size: s(13); }
+}

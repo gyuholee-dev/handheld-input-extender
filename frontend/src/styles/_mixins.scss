@@ -6,3 +6,12 @@ $phone: 600px;
 @mixin below-wide { @media (max-width: $wide - 1) { @content; } }
 @mixin phone { @media (max-width: $phone - 1) { @content; } }
 @mixin above-phone { @media (min-width: $phone) { @content; } }
+
+// Hover (where there is a mouse) and focus (the class `active`, lib/active.ts) are one state: what it looks like is said once.
+@mixin pointed {
+  &.active { @content; }
+  @media (hover: hover) { &:hover { @content; } }
+}
+
+// Sizes that follow the surface they are on: `--s` is one pixel of it (1px where nothing sets it).
+@function s($n) { @return calc(#{$n} * var(--s, 1px)); }
