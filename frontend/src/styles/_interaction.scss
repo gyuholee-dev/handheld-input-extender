@@ -5,11 +5,8 @@
 // Chosen (`is-on`): what holds now (the tab, the layer, the profile, a setting). The accent as the fill; styled with
 // each of them. Focus and choice show together. A block is chosen by being focused, so it has both from the focus.
 
-// every change of colour fades; the built-in panel's page, drawn by the CPU, keeps its own
-*:where(:not(.panel-screen *)), *::before, *::after {
-  transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s, fill .15s,
-    stroke .15s, opacity .15s, filter .15s;
-}
+// No change of colour fades, here or in the pages: moving the focus fast or switching a tab would leave what is left still fading out
+// while the next fades in. (Only the built-in panel's page, drawn by the CPU, has its own, in _panel.scss.)
 
 :where(button, input, textarea, a) {
   outline: none;
@@ -23,23 +20,25 @@ button.block[data-active]:not(:disabled) {
 
 // the button that opened a popup or a panel is chosen for as long as it is open (set by components/Modal.tsx)
 button[data-opened] {
-  transition: none; // the popup comes at once, so does this
   background-color: var(--selected);
   color: #fff;
 
   :is(.chips, .note, .mark, .header__inuse) { color: inherit; }
 }
 
-// what is pointed at gets lighter. A button: its own colour (`--face`) a little lighter, unless it is chosen. A field: a shade over it
-// (a shadow always there, clear, so that only its colour fades: not a shade growing in from the edge)
+// what is pointed at gets lighter. A button: its own colour (`--face`) a little lighter; a chosen one and a field: a shade over it
 button:not(:disabled, .is-on, .is-primary, .overlay__color, [data-opened]) {
   @include pointed { background-color: color-mix(in srgb, var(--face), var(--text) 12%); }
+}
+
+// a chosen button (the fill is the accent): a shade over it, as over a field
+button:is(.is-on, .is-primary, [data-opened], .block[data-active]):not(:disabled, .overlay__color) {
+  @include pointed { box-shadow: inset 0 0 0 999px var(--hover); }
 }
 
 input:is([type=text], [type=number], .switch, :not([type])):not(:disabled),
 textarea:not(:disabled),
 .region:not(.region--shown, .region--drawn) {
-  box-shadow: inset 0 0 0 999px transparent;
   @include pointed { box-shadow: inset 0 0 0 999px var(--hover); }
 }
 

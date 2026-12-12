@@ -93,7 +93,6 @@ input.switch {
   border-radius: 12px;
   background: var(--field);
   cursor: pointer;
-  transition: background-color .15s;
 
   &::after {
     content: '';
@@ -104,7 +103,7 @@ input.switch {
     height: 18px;
     border-radius: 50%;
     background: var(--sub);
-    transition: transform .15s, background-color .15s;
+    transition: transform .15s;
   }
 
   &:checked { background: var(--selected); }

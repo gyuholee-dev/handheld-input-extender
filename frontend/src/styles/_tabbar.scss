@@ -26,7 +26,6 @@
     border-radius: 6px;
     --face: transparent;
     color: var(--sub);
-    transition: none; // the chosen one changes at once: no fading in of the fill and out of the one that is left
 
     & + & { margin-left: 2px; }
     &.is-on { background: var(--selected); color: #fff; }
@@ -70,7 +69,6 @@
     border-radius: 6px;
     --face: transparent;
     font-size: 13px;
-    transition: none;
 
     & + & { margin-left: 2px; }
     &.is-on { background: var(--selected); color: #fff; }
