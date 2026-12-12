@@ -31,7 +31,9 @@ class Controller:
         self.state_file = store.paths.runtime / "session.json"
         self.switching = self._restore()
         self.game_name = ""
+        self.own_app = False                # this app itself is what the game mode screen shows (it is no game)
         self.game_mode = False
+        self.app_windows = 0                # windows of the device's own app that are up (they are not the web screens)
         self.applied: str | None = None     # what is in effect now, as text, to apply only on a change
         self.error: str | None = None
         self.revision = 0                   # counts changes of the stored profiles, whose content the state does not carry
@@ -51,8 +53,9 @@ class Controller:
     # ---- putting into effect
 
     def effective(self) -> Profile:
-        """The profile in effect: the one in use in game mode, nothing outside it."""
-        if not self.game_mode:
+        """The profile in effect: the one in use in game mode, nothing outside it and nothing while this app is on screen (it is
+        used with the controller as Steam's desktop layout sends it, so that it can be reached with the arrows and Enter)."""
+        if not self.game_mode or self.own_app:
             return passthrough()
         profile_id = self.switching.active(self.store.settings().game_profiles)
         try:
@@ -129,6 +132,8 @@ class Controller:
                 "game_switch": bool(game) and game in settings.game_profiles,
                 "locked": self.switching.locked(settings.game_profiles),
                 "game_mode": self.game_mode,
+                "app_on_screen": self.own_app,
+                "app_open": self.app_windows > 0,
                 "profiles": [{"id": profile.id, "name": profile.name} for profile in self.store.profiles()],
                 "revision": self.revision,
                 "settings": settings.model_dump(),
@@ -159,11 +164,24 @@ class Controller:
             except StoreError as error:
                 log.info("profile not changed: %s", error)
 
-    def report_game(self, app_id: str | None, name: str, running: list[str]) -> None:
+    def app_opened(self) -> None:
         with self.lock:
-            if not self.reported or app_id != self.switching.game:
+            self.app_windows += 1
+            self.publish()
+
+    def app_closed(self) -> None:
+        with self.lock:
+            self.app_windows -= 1
+            self.publish()
+
+    def report_game(self, app_id: str | None, name: str, running: list[str], own: bool = False) -> None:
+        with self.lock:
+            if own:
+                app_id, name = None, ""
+            if not self.reported or app_id != self.switching.game or own != self.own_app:
                 self.reported = True
-                log.info("game on screen: %s %s", app_id or "none", name)
+                log.info("game on screen: %s %s", "this app" if own else app_id or "none", name)
+            self.own_app = own
             self.switching.set_game(app_id, running, self.store.settings().game_profiles)
             self.game_name = name if app_id else ""
             self._changed()

@@ -26,6 +26,14 @@ body {
   container-type: size;
 }
 
+.appnote {
+  flex: none;
+  margin: 0;
+  padding: 6px 20px;
+  font-size: .8125rem;
+  color: var(--sub);
+}
+
 .empty {
   max-width: 30em;
   margin: 3em auto;

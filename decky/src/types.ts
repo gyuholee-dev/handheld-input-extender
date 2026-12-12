@@ -19,6 +19,7 @@ export interface State {
   game_switch: boolean; // "use this profile in this game"
   locked: boolean; // the profile cannot be changed while the switch is on
   game_mode: boolean;
+  app_on_screen: boolean; // this app itself is on screen
   profiles: { id: string; name: string }[];
   settings: Settings;
 }

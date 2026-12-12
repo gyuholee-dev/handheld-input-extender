@@ -76,6 +76,8 @@ export interface DaemonState {
   game: { app_id: string; name: string } | null;
   locked: boolean;
   game_mode: boolean;
+  app_on_screen: boolean; // this app itself is what the game mode screen shows: nothing is mapped then
+  app_open: boolean; // a window of the device's own app is up
   panel: 'on' | 'off' | 'waiting';
   error: string | null;
 }

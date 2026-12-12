@@ -31,14 +31,14 @@ export function createDaemonClient({ url = process.env.HIX_API_URL || DEFAULT_UR
 /** Follows /api/events: `tell(state)` for every state, `logged(line)` for the log's last info line, `tell(null)` when the daemon is gone. Connects again after a pause;
  * the pause is only waited while there is no connection. Returns a function that stops it. */
 export function followDaemon(tell, { url = process.env.HIX_API_URL || DEFAULT_URL, tokenFile = process.env.HIX_TOKEN_FILE || DEFAULT_TOKEN_FILE,
-  fetchFn = fetch, retryMs = 2000, logged = () => {} } = {}) {
+  fetchFn = fetch, retryMs = 2000, logged = () => {}, screen = false } = {}) {
   const stop = new AbortController();
   const pause = () => new Promise((resolve) => setTimeout(resolve, retryMs));
   (async () => {
     while (!stop.signal.aborted) {
       try {
         const token = (await fs.readFile(tokenFile, 'utf8')).trim();
-        const answer = await fetchFn(`${url}/api/events`, { headers: { Authorization: `Bearer ${token}` }, signal: stop.signal });
+        const answer = await fetchFn(`${url}/api/events${screen ? '?screen=desktop' : ''}`, { headers: { Authorization: `Bearer ${token}` }, signal: stop.signal });
         if (answer.status !== 200) throw new Error(`status ${answer.status}`);
         let text = '';
         let kind = ''; // the name of the event that is being read

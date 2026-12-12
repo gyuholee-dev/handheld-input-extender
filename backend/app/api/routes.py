@@ -37,6 +37,7 @@ class GameReport(Strict):
     app_id: str | None
     name: str = ""
     running: list[str] = []
+    own: bool = False                  # what is on screen is this app itself (Steam's shortcut of it): no game, and no mapping
 
 
 class Record(Strict):
@@ -92,7 +93,7 @@ def game_switch(body: GameSwitch, control: Controller = Depends(controller)) -> 
 @router.put("/state/game")
 def game(body: GameReport, request: Request, control: Controller = Depends(controller)) -> dict[str, Any]:
     request.app.state.look_again()      # the report comes from Steam's game mode screens: they are up now
-    control.report_game(body.app_id, body.name, body.running)
+    control.report_game(body.app_id, body.name, body.running, body.own)
     return control.state()
 
 
@@ -151,10 +152,40 @@ def overlay_stream(request: Request) -> StreamingResponse:
     return server_sent(request.app.state.feed)
 
 
+class DeviceAppStream(StreamingResponse):
+    """The stream the device's own app holds while its window is up: the daemon knows of the window as long as the reader is there."""
+
+    def __init__(self, stream: StreamingResponse, control: Controller):
+        super().__init__(stream.body_iterator, media_type=stream.media_type)
+        self.control = control
+
+    async def __call__(self, scope, receive, send):
+        there = True
+
+        def left() -> None:
+            nonlocal there
+            if there:
+                there = False
+                self.control.app_closed()
+
+        async def watched():
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                left()      # at once: the stream itself only ends at its next line
+            return message
+
+        self.control.app_opened()
+        try:
+            await super().__call__(scope, watched, send)
+        finally:
+            left()
+
+
 @router.get("/events")
-def state_stream(request: Request) -> StreamingResponse:
+def state_stream(request: Request, screen: Literal["desktop"] | None = None, control: Controller = Depends(controller)) -> StreamingResponse:
     """The state (as /state answers it) now and after every change; as events named "log", the last info line of the log."""
-    return server_sent(request.app.state.states, lambda state: {"": state.get("state"), "log": state.get("log")})
+    stream = server_sent(request.app.state.states, lambda state: {"": state.get("state"), "log": state.get("log")})
+    return DeviceAppStream(stream, control) if screen else stream
 
 
 @router.get("/panel/picture")

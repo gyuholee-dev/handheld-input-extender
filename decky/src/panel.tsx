@@ -42,6 +42,11 @@ export function Panel() {
             <Field focusable description={<KeepAll>{strings.notGameMode}</KeepAll>} />
           </PanelSectionRow>
         )}
+        {state.app_on_screen && (
+          <PanelSectionRow>
+            <Field focusable description={<KeepAll>{strings.appOnScreen}</KeepAll>} />
+          </PanelSectionRow>
+        )}
         <PanelSectionRow>
           <Field focusable label={strings.currentGame} description={game?.name ?? strings.noGame} />
         </PanelSectionRow>

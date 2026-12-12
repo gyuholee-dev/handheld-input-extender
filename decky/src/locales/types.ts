@@ -14,6 +14,7 @@ export interface Strings {
   defaultProfile: string;
   defaultProfileNote: string;
   notGameMode: string;
+  appOnScreen: string;
   overlaySection: string;
   overlayEnabled: string;
   overlayMode: string;

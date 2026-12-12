@@ -16,6 +16,7 @@ export const ko: LocaleStrings = {
   defaultProfile: "기본 프로필",
   defaultProfileNote: "부팅한 뒤 처음 쓰는 프로필",
   notGameMode: "게임 모드가 아니어서 매핑이 적용되지 않습니다.",
+  appOnScreen: "게임 모드의 이 앱에서는 매핑이 적용되지 않습니다.",
   overlaySection: "오버레이",
   overlayEnabled: "터치 영역 표시",
   overlayMode: "표시 시점",

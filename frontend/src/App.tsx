@@ -21,6 +21,10 @@ export default function App({ api, win, desktop }: { api: Api; win?: Bridge['win
   const ready = useAppStore((s) => !!s.info && s.profiles.length > 0);
   const builtin = useAppStore((s) => currentProfile(s)?.id === PASSTHROUGH_ID);
   const tab = useAppStore((s) => s.tab);
+  const unmapped = useAppStore((s) => !!s.daemon?.app_on_screen);
+  // the web screen is locked while the device's own app is in use, so that the two cannot overwrite each other: in game mode
+  // while it is what the screen shows, in desktop mode while its window is up
+  const locked = useAppStore((s) => !win && !!s.daemon && (s.daemon.game_mode ? s.daemon.app_on_screen : s.daemon.app_open));
   const drawer = useAppStore((s) => s.drawer);
   // a closed side panel stays until it has slid out, whatever closed it
   const [panel, setPanel] = useState(drawer);
@@ -31,10 +35,12 @@ export default function App({ api, win, desktop }: { api: Api; win?: Bridge['win
     // the daemon says when something changed (the plugin switches the profile, say) or when it is gone
     return api.subscribe((state) => useAppStore.getState().received(state), (line) => useAppStore.setState({ line }));
   }, [api]);
+  if (locked) return <p className="empty">{t.app.locked}</p>;
   return (
     <>
       <Header win={win} />
       {ready && <TabBar />}
+      {ready && win && unmapped && <p className="appnote">{t.app.unmapped}</p>}
       <main id="main" key={shown}>
         {!ready && <p className="empty">{t.app.loading}</p>}
         {ready && builtin && <p className="empty">{t.profiles.passthroughNote}</p>}

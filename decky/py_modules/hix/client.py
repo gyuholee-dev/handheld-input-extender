@@ -49,8 +49,8 @@ class Client:
             return None
         return self.state()
 
-    def report_game(self, app_id, name: str, running: list):
-        self.last_report = {"app_id": app_id, "name": name, "running": running}
+    def report_game(self, app_id, name: str, running: list, own: bool = False):
+        self.last_report = {"app_id": app_id, "name": name, "running": running, "own": own}
         return self.request("PUT", "/state/game", self.last_report)
 
     def log(self, level: str, message: str) -> None:

@@ -132,6 +132,17 @@ if (process.argv.includes('--panel')) {
     if (inTray && !SMOKE) placeTray(true);
     // started by the desktop session: it waits in the tray, if there is one
     win = createWindow({ hidden: inTray && process.argv.includes(AUTOSTART) });
+    // while the window is up (not in the tray) a second stream says so to the daemon, which locks the web screens meanwhile
+    let leave = null;
+    const tellPresence = (window) => {
+      const there = () => { leave ??= followDaemon(() => {}, { screen: true }); };
+      const gone = () => { leave?.(); leave = null; };
+      window.on('show', there);
+      window.on('hide', gone);
+      window.on('closed', gone);
+      if (window.isVisible()) there();
+    };
+    tellPresence(win);
     // closed (the header's button, Alt+F4, the task bar) it goes into the tray and keeps running; quitting really quits
     let quitting = false;
     app.on('before-quit', () => { quitting = true; });
@@ -140,7 +151,7 @@ if (process.argv.includes('--panel')) {
       event.preventDefault();
       win.hide();
     });
-    app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) win = createWindow(); });
+    app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) { win = createWindow(); tellPresence(win); } });
   });
   app.on('window-all-closed', () => app.quit());
 }

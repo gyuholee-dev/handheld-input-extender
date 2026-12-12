@@ -16,6 +16,7 @@ export const en: Strings = {
   defaultProfile: "Default profile",
   defaultProfileNote: "The profile used after a boot",
   notGameMode: "Mapping is not applied outside game mode.",
+  appOnScreen: "Mapping is not applied in this app in game mode.",
   overlaySection: "Overlay",
   overlayEnabled: "Show touch regions",
   overlayMode: "Show them",

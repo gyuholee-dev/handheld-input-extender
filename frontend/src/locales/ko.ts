@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Button names are the same in every language (lib/inputs.ts); everything else is here.
 export const ko = {
-  app: { title: 'Input Extender', loading: '불러오는 중' },
+  app: { title: 'Input Extender', loading: '불러오는 중', unmapped: '게임 모드의 이 앱에서는 매핑이 적용되지 않습니다. 편집한 내용은 게임을 할 때 적용됩니다.', locked: '장치에서 앱을 사용 중입니다. 앱을 닫거나 게임으로 돌아가면 다시 편집할 수 있습니다.' },
   window: { minimize: '최소화', maximize: '최대화', close: '닫기' },
   dialog: { ok: '확인', cancel: '취소', close: '닫기', change: '바꾸기', delete: '삭제' },
   profiles: {

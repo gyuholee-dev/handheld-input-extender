@@ -106,6 +106,29 @@ def test_daemon_restores_nothing_mapped_when_it_stops(paths, monkeypatch):
     assert effect.applied[-1] == "passthrough"
 
 
+def test_the_app_on_screen_maps_nothing_and_is_no_game(world):
+    client, effect, _, _ = world
+    profile = new(client)
+    client.post("/api/state/activate", json={"profile_id": profile})
+    client.put("/api/state/game", json={"app_id": "10", "name": "Game", "running": ["10"]})
+    assert effect.applied[-1] == profile
+    state = client.put("/api/state/game", json={"app_id": "20", "name": "Input Extender", "running": ["10", "20"], "own": True}).json()
+    assert effect.applied[-1] == "passthrough"
+    assert state["app_on_screen"] is True and state["game"] is None and state["game_switch"] is False
+    state = client.put("/api/state/game", json={"app_id": "10", "name": "Game", "running": ["10"]}).json()
+    assert effect.applied[-1] == profile and state["app_on_screen"] is False and state["game"]["app_id"] == "10"
+
+
+def test_the_window_of_the_device_app_shows_in_the_state(world):
+    client = world[0]
+    control = client.app.state.controller
+    assert client.get("/api/state").json()["app_open"] is False
+    control.app_opened()
+    assert client.get("/api/state").json()["app_open"] is True
+    control.app_closed()
+    assert client.get("/api/state").json()["app_open"] is False
+
+
 def test_a_report_of_the_plugin_makes_the_daemon_look_at_the_mode_again(world):
     client = world[0]
     looked = []

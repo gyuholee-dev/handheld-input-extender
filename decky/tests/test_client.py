@@ -47,7 +47,7 @@ class ClientTest(unittest.TestCase):
 
     def test_requests_carry_the_token(self):
         self.assertEqual(self.client.report_game("10", "Game", ["10"]), {"path": "/api/state/game"})
-        self.assertEqual(Daemon.seen[0], ("PUT", "/api/state/game", {"app_id": "10", "name": "Game", "running": ["10"]}, "Bearer secret"))
+        self.assertEqual(Daemon.seen[0], ("PUT", "/api/state/game", {"app_id": "10", "name": "Game", "running": ["10"], "own": False}, "Bearer secret"))
 
     def test_a_refused_change_answers_the_state(self):
         self.assertEqual(self.client.activate("p-1"), {"path": "/api/state"})
