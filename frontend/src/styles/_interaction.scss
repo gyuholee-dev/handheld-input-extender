@@ -30,9 +30,12 @@ button[data-opened] {
   :is(.chips, .note, .mark, .header__inuse) { color: inherit; }
 }
 
-// the shade over what is pointed at
+// what is pointed at gets lighter. A button: its own colour (`--face`) a little lighter, unless it is chosen. A field: a shade over it
 // (a shadow always there, clear, so that only its colour fades: not a shade growing in from the edge)
-button:not(:disabled, .overlay__color),
+button:not(:disabled, .is-on, .is-primary, .overlay__color, [data-opened]) {
+  @include pointed { background-color: color-mix(in srgb, var(--face), var(--text) 12%); }
+}
+
 input:is([type=text], [type=number], .switch, :not([type])):not(:disabled),
 textarea:not(:disabled),
 .region:not(.region--shown, .region--drawn) {

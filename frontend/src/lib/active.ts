@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// What looks focused has the attribute `data-active`: one in the page and one in each popup. Opening a popup moves the browser's
-// focus into it, but the button that opened it keeps the mark, until something else in its own layer takes it. An attribute, not a
+// What looks focused has the attribute `data-active`: one in the page and one in each popup, and only where the controller or
+// keyboard is, not after a click. Opening a popup moves the browser's focus into it, but the button that opened it keeps the mark,
+// until something else in its own layer takes it. An attribute, not a
 // class: React writes the whole class name when it changes one, which took the mark away for a moment (a flicker).
 import { create } from 'zustand';
 
@@ -28,24 +29,19 @@ export function releaseActive(): void {
 }
 
 export function trackActive(): void {
-  // While a button of the mouse is down the browser moves the focus, but the mark waits for the click: otherwise a control would
-  // light up at the press and change again at the release (a tab: lit grey, then blue), and the one it leaves would fade twice.
-  let pressed = false;
-  const release = () => { pressed = false; };
-  document.addEventListener('pointerdown', () => { pressed = true; }, true);
-  document.addEventListener('pointerup', release, true);
-  document.addEventListener('pointercancel', release, true);
+  // Only where the controller or keyboard is (the browser's `:focus-visible`): a click with the mouse or a touch moves no mark, so
+  // what is chosen by it shows only its choice, never the choice and a focus together.
   document.addEventListener('focusin', (event) => {
     const element = event.target as Element;
-    if (!pressed && element.matches(CONTROL) && !element.matches(PASSIVE)) activate(layerOf(element), element);
+    if (!element.matches(CONTROL) || element.matches(PASSIVE)) return;
+    activate(layerOf(element), element.matches(':focus-visible') ? element : null);
   });
-  // a click also counts where the browser gives no focus for it; one beside every control lets go. Before the page's own
-  // handlers (capture), which may move the focus from the picture to a block.
+  // a click with the mouse or a touch (not Enter, which has no position) lets go of the mark of its layer. Before the page's own
+  // handlers (capture).
   document.addEventListener('click', (event) => {
+    if (event.detail === 0) return;
     const target = event.target as Element;
-    const control = target.closest(CONTROL);
-    if (control?.matches(PASSIVE)) return;
-    if (control) activate(layerOf(control), control);
-    else activate(layerOf(target), null);
+    if (target.closest(CONTROL)?.matches(PASSIVE)) return;
+    activate(layerOf(target), null);
   }, true);
 }

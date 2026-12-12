@@ -48,7 +48,6 @@
       min-width: 0;
       min-height: 40px;
       padding: 0 10px;
-      background: var(--btn);
     }
 
     > button.is-on { background: var(--selected); }
@@ -71,7 +70,7 @@
     justify-content: flex-start;
     min-height: 44px;
     min-width: 0;
-    background: none;
+    --face: transparent;
 
     &.is-on { background: var(--selected); }
   }

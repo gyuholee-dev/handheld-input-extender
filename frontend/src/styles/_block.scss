@@ -8,10 +8,10 @@
   height: 44px;
   padding: 0 12px;
   border-radius: s(8);
-  background: var(--card);
+  --face: var(--card);
 
   &.is-changed {
-    background: color-mix(in srgb, var(--accent) 16%, var(--card));
+    --face: color-mix(in srgb, var(--accent) 16%, var(--card));
     > .chips { color: var(--accent); }
   }
 

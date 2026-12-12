@@ -12,7 +12,6 @@
     min-width: 0;
     min-height: 52px;
     justify-content: space-between;
-    background: var(--btn);
 
     &.is-on { background: var(--selected); color: #fff; }
   }

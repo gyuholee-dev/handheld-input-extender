@@ -19,7 +19,8 @@ export function Modal({ title, side, onClose, children }: Props) {
     const before = document.activeElement as HTMLElement | null;
     // the control that opened it (where the browser gives no focus for a click, the one that was clicked last) shows it while it is open
     const opener = before?.matches('button') ? before : [...document.querySelectorAll<HTMLElement>('button[data-active]')].at(-1);
-    opener?.setAttribute('data-opened', '');
+    // not in the header: there the panel slides over it, and a mark changing colour beside that stands out
+    if (opener && !opener.closest('header')) opener.setAttribute('data-opened', '');
     if (!dialog.open) dialog.showModal();
     // the arrows start from the choice that is made, else from the first thing of the content
     const body = dialog.querySelector('.modal__body')!;
@@ -27,7 +28,7 @@ export function Modal({ title, side, onClose, children }: Props) {
     return () => {
       dialog.close();
       // the popup is gone at once, so the mark goes at once too, not fading out in plain sight
-      if (opener) {
+      if (opener?.hasAttribute('data-opened')) {
         opener.style.transition = 'none';
         opener.removeAttribute('data-opened');
         void opener.offsetWidth; // the style is settled with no fading before the fading is back

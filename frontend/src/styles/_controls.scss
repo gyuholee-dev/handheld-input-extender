@@ -14,7 +14,8 @@ button {
   padding: 0 14px;
   border: 0;
   border-radius: 8px;
-  background: var(--btn);
+  --face: var(--btn); // what it looks like at rest; pointed at, it is this a little lighter (see _interaction.scss)
+  background: var(--face);
   cursor: pointer;
   white-space: nowrap;
 
@@ -30,7 +31,7 @@ button {
   width: 40px;
   min-height: 40px;
   padding: 0;
-  background: none;
+  --face: transparent;
 
   > .icon { width: 20px; height: 20px; }
 }
@@ -118,7 +119,7 @@ input.switch {
   border-radius: 10px;
   background: var(--sunken);
 
-  > button { min-height: 30px; padding: 0 12px; background: none; }
+  > button { min-height: 30px; padding: 0 12px; --face: transparent; }
   > button.is-on { background: var(--selected); }
   > button + button { margin-left: 2px; }
 }
