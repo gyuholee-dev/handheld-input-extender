@@ -17,8 +17,9 @@
     height: 8px;
     margin-right: 8px;
     border-radius: 4px;
-    background: var(--ok);
+    background: var(--sub); // not known yet
 
+    &--on { background: var(--ok); }
     &--off { background: var(--err); }
   }
 

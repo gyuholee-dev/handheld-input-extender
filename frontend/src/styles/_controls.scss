@@ -36,7 +36,7 @@ button {
   > .icon { width: 20px; height: 20px; }
 }
 
-input[type=text], input[type=number], input:not([type]) {
+input[type=text], input[type=number], input:not([type]), textarea {
   min-height: 36px;
   padding: 0 10px;
   border: 0;
@@ -97,8 +97,8 @@ input.switch {
   &::after {
     content: '';
     position: absolute;
-    left: 2px;
-    top: 2px;
+    left: 3px; // the same room on every side: (24 - 18) / 2, and 40 - 2 * 3 - 18 = 16 to move
+    top: 3px;
     width: 18px;
     height: 18px;
     border-radius: 50%;
@@ -116,7 +116,7 @@ input.switch {
   flex-wrap: wrap;
   padding: 3px;
   border-radius: 10px;
-  background: var(--sunken);
+  background: var(--btn); // the group stands out like a button; what is chosen in it is filled
 
   > button { min-height: 30px; padding: 0 12px; --face: transparent; }
   > button.is-on { background: var(--selected); }

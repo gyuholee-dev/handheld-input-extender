@@ -29,7 +29,7 @@ export function Footer() {
   const notice = useAppStore((s) => s.notice);
   const error = useAppStore((s) => s.daemon?.error);
   const notify = useAppStore((s) => s.notify);
-  const shown = !connected ? { text: t.footer.disconnected, error: true } : notice ?? (error ? { text: `${t.footer.daemonError} ${error}`, error: true } : null);
+  const shown = connected === false ? { text: t.footer.disconnected, error: true } : notice ?? (error ? { text: `${t.footer.daemonError} ${error}`, error: true } : null);
   return (
     <footer id="footer">
       {shown && (
@@ -38,7 +38,8 @@ export function Footer() {
           {shown === notice && <button className="iconbutton" aria-label={t.dialog.close} onClick={() => notify(null)}><Icon name="window-close" /></button>}
         </div>
       )}
-      <span className={connected ? 'footer__dot' : 'footer__dot footer__dot--off'} role="img" aria-label={connected ? t.footer.connected : t.footer.disconnected} />
+      <span className={`footer__dot${connected === null ? '' : connected ? ' footer__dot--on' : ' footer__dot--off'}`} role="img"
+        aria-label={connected === null ? t.footer.connecting : connected ? t.footer.connected : t.footer.disconnected} />
       <span className="footer__line">{line ? `[${clock(line.time)}] ${line.message}` : ''}</span>
       <Hint button="A" label={t.footer.select} press={select} />
       <Hint button="B" label={t.footer.back} press={back} />

@@ -3,11 +3,10 @@
 :root {
   color-scheme: light dark;
   // Areas and things are told apart by their brightness, not by lines. Dark: the bars are black, the page a little above it, a card
-  // above that, and what is pressed (buttons) above the card; what is sunk into a surface (fields, the group a choice lies in) below it.
+  // above that, and what is pressed (buttons, the group a choice lies in) above the card; what is sunk into a surface (fields) below it.
   --bar: light-dark(#fff, #000); // the header and the footer
   --bg: light-dark(#e8e8e8, #141414);
   --card: light-dark(#fff, #202020);
-  --sunken: light-dark(#d8d8d8, #0d0d0d);
   --line: light-dark(#c8c8c8, #303030); // only where a line is the thing itself: a divider, a drawing
   --text: light-dark(#222, #eee);
   --sub: light-dark(#5a5a5a, #a1a1a1);
@@ -15,7 +14,7 @@
   --btn: light-dark(#dcdcdc, #2d2d2d);
   --screen: light-dark(#e2e2e2, #070707); // the touch screen, drawn and edited
   --track: light-dark(#d0d0d0, #3a3a3a); // the rest of a slider, right of its knob
-  --field: light-dark(#efefef, #0b0b0b);
+  --field: light-dark(#efefef, #121212);
   --accent: light-dark(#2f4fd0, #7e96ff);
   --selected: #4a62c8; // the fill of what is chosen, in both themes
   --hover: light-dark(rgb(0 0 0 / .09), rgb(255 255 255 / .13)); // also where the controller or keyboard is (the attribute `data-active`)

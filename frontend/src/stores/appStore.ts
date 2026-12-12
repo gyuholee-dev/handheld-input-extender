@@ -16,7 +16,8 @@ interface AppState {
   profiles: Profile[];
   settings: Settings | null;
   daemon: DaemonState | null;
-  connected: boolean;
+  /** null until the daemon has answered or failed to */
+  connected: boolean | null;
   line: LogLine | null;
   /** the profile on screen (editing it does not put it into use) */
   editing: string;
@@ -93,7 +94,7 @@ export const useAppStore = create<AppState>((set, get) => {
   };
 
   return {
-    api: null, info: null, profiles: [], settings: null, daemon: null, connected: false, line: null,
+    api: null, info: null, profiles: [], settings: null, daemon: null, connected: null, line: null,
     editing: '', layer: null, tab: 'buttons', drawer: null, notice: null,
 
     start: async (api) => {

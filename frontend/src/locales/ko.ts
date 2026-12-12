@@ -71,7 +71,7 @@ export const ko = {
     requires: 'Linux 스팀 게임 모드, InputPlumber, Decky Loader가 필요합니다.',
   },
   footer: {
-    connected: '데몬에 연결됨', disconnected: '데몬에 연결할 수 없습니다.', refused: '데몬이 요청을 처리하지 못했습니다.',
+    connecting: '데몬에 연결하는 중', connected: '데몬에 연결됨', disconnected: '데몬에 연결할 수 없습니다.', refused: '데몬이 요청을 처리하지 못했습니다.',
     daemonError: '적용하지 못했습니다:', select: '선택', back: '뒤로',
   },
 };
