@@ -160,11 +160,11 @@
     position: relative;
     width: u(1280);
     height: u(648);
-    margin: 0 auto;
+    margin: calc((100cqh - u(648)) / 2) auto 0; // in the middle of the main, also vertically
   }
 
   .board__scroll, .board__section, .board__groups, .board__volume { display: contents; }
-  .board__picture { position: absolute; inset: 0; > .drawing { width: 100%; height: 100%; } }
+  .board__picture { position: absolute; inset: 0; > .drawing { width: 100%; height: 100%; overflow: visible; } } // the lines reach out to the side blocks
 
   .board .block { height: u(36); padding: 0 u(8); }
   .board h3 { height: u(20); margin: 0; padding-left: u(2); font-size: u(12); line-height: u(16); }
@@ -176,8 +176,10 @@
   .board__group + .board__group { margin-top: 0; }
 
   // the five rows of the two side columns
-  .board__group--lshoulders, .board__group--lsystem, .board__group--lstick, .board__group--dpad, .board__group--lsystem2 { left: u(48); }
-  .board__group--rshoulders, .board__group--rsystem, .board__group--face, .board__group--rstick, .board__group--pad { left: u(1048); }
+  // the side blocks stand in the middle of the space beside the device, which is 330 units from the middle of the main (the
+  // board is the 1280 units around it, centred; cqw is the width of the main). Equal to 48 and 1048 where the window just fits.
+  .board__group--lshoulders, .board__group--lsystem, .board__group--lstick, .board__group--dpad, .board__group--lsystem2 { left: calc(#{u(383)} - 25cqw); }
+  .board__group--rshoulders, .board__group--rsystem, .board__group--face, .board__group--rstick, .board__group--pad { left: calc(#{u(713)} + 25cqw); }
   .board__group--lshoulders, .board__group--rshoulders { top: u(24); }
   .board__group--lsystem, .board__group--rsystem { top: u(144); }
   .board__group--lstick, .board__group--face { top: u(264); }

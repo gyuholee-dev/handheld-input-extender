@@ -22,8 +22,26 @@ const LINES: [string[], string][] = [
 ];
 const VOLUME: [string[], string] = [['VolumeDown', 'VolumeUp'], '640,77.5 640,103.5'];
 
-function Line({ line: [ids, points], selected }: { line: [string[], string]; selected: string | null }) {
+/**
+ * Where the lines of the side blocks begin, in the coordinates of the picture. Wide, the blocks stand in the middle of the space
+ * left and right of the device, so the more room the window gives (`span`: the width of the main in the units of the picture),
+ * the further out they are and the longer the first stretch of the line runs. The device keeps its place; the line bends where
+ * it always did.
+ */
+function edges(span: number): [number, number] {
+  const DEVICE_LEFT = 310, BLOCK = 184;
+  const free = span / 2 - 640 + DEVICE_LEFT; // the width of the space beside the device
+  const inner = 640 - span / 2 + (free - BLOCK) / 2 + BLOCK; // the inner edge of the left blocks
+  return [inner - 0.5, 1280 - inner + 0.5];
+}
+
+function Line({ line: [ids, points], selected, span }: { line: [string[], string]; selected: string | null; span: number }) {
   const ends = points.split(' ');
+  const [left, right] = edges(span);
+  const start = Number(ends[0].split(',')[0]);
+  if (start < 300) ends[0] = ends[0].replace(/^[^,]+/, String(left));
+  else if (start > 980) ends[0] = ends[0].replace(/^[^,]+/, String(right));
+  points = ends.join(' ');
   const [x1, y1] = ends[0].split(',');
   const [x2, y2] = ends[ends.length - 1].split(',');
   return (
@@ -45,9 +63,11 @@ interface Props {
   /** a part of the device was clicked: the id of its block */
   pick: (id: string) => void;
   editTouch: () => void;
+  /** the width of the main, in the units of the picture (1280 where the window just fits it) */
+  span: number;
 }
 
-export function Drawing({ selected, regions, catalog, pick, editTouch }: Props) {
+export function Drawing({ selected, regions, catalog, pick, editTouch, span }: Props) {
   const part = (id: string, base = '') => ({ className: `drawing__part ${base}${selected === id ? ' is-on' : ''}`, 'data-part': id });
   const click = (event: MouseEvent) => {
     const id = (event.target as Element).closest('[data-part]')?.getAttribute('data-part');
@@ -111,9 +131,9 @@ export function Drawing({ selected, regions, catalog, pick, editTouch }: Props) 
           </g>
         ))}
 
-      <Line line={VOLUME} selected={selected} />
+      <Line line={VOLUME} selected={selected} span={span} />
       <g className="drawing__lines">
-        {LINES.map((line) => <Line key={line[1]} line={line} selected={selected} />)}
+        {LINES.map((line) => <Line key={line[1]} line={line} selected={selected} span={span} />)}
       </g>
     </svg>
   );

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The buttons: a picture of the device with the inputs around it (wide), above two columns (narrow), or as sections (phone).
 // All three are the same elements; the style sheet places them.
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import { useActive } from '@/lib/active';
 import { fill, t } from '@/locales';
@@ -58,6 +58,22 @@ export function ButtonsView() {
   const selected = useActive((s) => s.input);
   const board = useRef<HTMLDivElement>(null);
 
+  // the width of the main in the units of the picture, for where the lines of the side blocks begin (wide); only a changed value
+  // is taken, so a window that is made higher, say, does not draw again
+  const [span, setSpan] = useState(1280);
+  useEffect(() => {
+    const main = board.current?.parentElement;
+    if (!main) return;
+    const look = () => {
+      const unit = board.current!.getBoundingClientRect().width / 1280;
+      if (unit > 0) setSpan(Math.round((main.clientWidth / unit) * 2) / 2);
+    };
+    const watch = new ResizeObserver(look);
+    watch.observe(main);
+    look();
+    return () => watch.disconnect();
+  }, []);
+
   // from the picture to the block of that part; where the page scrolls (narrow), the block is brought into view
   const pick = (id: string) => {
     const block = board.current?.querySelector<HTMLElement>(`[data-input="${id}"]`);
@@ -90,7 +106,7 @@ export function ButtonsView() {
         </div>
       </Section>
       <div className="board__picture">
-        <Drawing selected={selected} regions={device.has_touch ? profile.regions : null} catalog={catalog} pick={pick} editTouch={() => setTab('touch')} />
+        <Drawing selected={selected} regions={device.has_touch ? profile.regions : null} catalog={catalog} pick={pick} editTouch={() => setTab('touch')} span={span} />
       </div>
       <div className="board__scroll">
         <Section name="left" title={t.map.left}>{LEFT.map(group)}</Section>
