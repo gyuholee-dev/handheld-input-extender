@@ -16,7 +16,7 @@ export function TabBar() {
   const profile = useAppStore(currentProfile);
   const touch = useAppStore((s) => !!s.info?.device.has_touch);
   const { setTab, setLayer } = useAppStore.getState();
-  const tabs: Tab[] = ['buttons', 'sticks', 'triggers', ...(touch ? (['touch', 'overlay'] as const) : [])];
+  const tabs: Tab[] = ['buttons', 'triggers', 'sticks', ...(touch ? (['touch', 'overlay'] as const) : [])];
   const layered = (tab === 'buttons' || tab === 'sticks' || tab === 'triggers') && profile && profile.id !== PASSTHROUGH_ID;
   const current = profile?.layers.find((item) => item.id === layer);
 
