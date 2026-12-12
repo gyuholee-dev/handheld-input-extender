@@ -51,7 +51,7 @@ export function SettingsDrawer({ desktop }: { desktop?: Bridge['desktop'] }) {
   };
 
   return (
-    <Modal side="right" title={t.settings.title} onClose={() => setDrawer(null)}>
+    <Modal title={t.settings.title} onClose={() => setDrawer(null)}>
       <section className="settings">
         <h3>{t.settings.screen}</h3>
         <div className="row">

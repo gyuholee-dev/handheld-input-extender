@@ -64,7 +64,7 @@ export function ProfilesDrawer({ local }: { local: boolean }) {
   };
 
   return (
-    <Modal side="left" title={t.profiles.title} onClose={close}>
+    <Modal title={t.profiles.title} onClose={close}>
       <ul className="profiles">
         {profiles.map((profile) => (
           <li key={profile.id}>

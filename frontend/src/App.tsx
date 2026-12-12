@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type { Api } from './api/client';
 import type { Bridge } from './api/http';
 import { PASSTHROUGH_ID } from './api/types';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
-import { Leaving } from './components/Modal';
 import { TabBar } from './components/TabBar';
 import { DialogHost } from './dialogs/DialogHost';
 import { ProfilesDrawer } from './drawers/ProfilesDrawer';
@@ -22,9 +21,6 @@ export default function App({ api, win, desktop }: { api: Api; win?: Bridge['win
   const builtin = useAppStore((s) => currentProfile(s)?.id === PASSTHROUGH_ID);
   const tab = useAppStore((s) => s.tab);
   const drawer = useAppStore((s) => s.drawer);
-  // a closed side panel stays until it has slid out, whatever closed it
-  const [panel, setPanel] = useState(drawer);
-  if (drawer && drawer !== panel) setPanel(drawer);
   const shown = useAppStore((s) => currentProfile(s)?.id);
   useEffect(() => {
     void useAppStore.getState().start(api);
@@ -44,10 +40,8 @@ export default function App({ api, win, desktop }: { api: Api; win?: Bridge['win
         {ready && !builtin && tab === 'overlay' && <OverlayView />}
       </main>
       <Footer />
-      <Leaving.Provider value={panel && !drawer ? () => setPanel(null) : null}>
-        {ready && panel === 'profiles' && <ProfilesDrawer local={!!win} />}
-        {ready && panel === 'settings' && <SettingsDrawer desktop={desktop} />}
-      </Leaving.Provider>
+      {ready && drawer === 'profiles' && <ProfilesDrawer local={!!win} />}
+      {ready && drawer === 'settings' && <SettingsDrawer desktop={desktop} />}
       <DialogHost />
     </>
   );

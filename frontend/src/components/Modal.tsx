@@ -26,7 +26,13 @@ export function Modal({ title, side, onClose, children }: Props) {
     (body.querySelector<HTMLElement>('.is-on') ?? body.querySelector<HTMLElement>('button:not(:disabled), input:not([type=file])'))?.focus();
     return () => {
       dialog.close();
-      opener?.removeAttribute('data-opened');
+      // the popup is gone at once, so the mark goes at once too, not fading out in plain sight
+      if (opener) {
+        opener.style.transition = 'none';
+        opener.removeAttribute('data-opened');
+        void opener.offsetWidth; // the style is settled with no fading before the fading is back
+        opener.style.transition = '';
+      }
       // the dialog is already out of the page here, so the browser does not give the focus back by itself
       if (before?.isConnected) before.focus();
     };

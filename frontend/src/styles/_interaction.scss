@@ -23,6 +23,7 @@ button.block[data-active]:not(:disabled) {
 
 // the button that opened a popup or a panel is chosen for as long as it is open (set by components/Modal.tsx)
 button[data-opened] {
+  transition: none; // the popup comes at once, so does this
   background-color: var(--selected);
   color: #fff;
 
