@@ -5,7 +5,7 @@
   align-items: center;
   height: 40px;
   padding: 0 6px 0 12px;
-  border-top: 1px solid var(--line);
+  background: var(--bar);
   font-size: 13px;
   color: var(--sub);
 }
@@ -73,10 +73,10 @@
       min-width: 22px;
       height: 22px;
       margin-right: 6px;
-      border: 1px solid var(--dim);
       border-radius: 11px;
-      font: 11px system-ui, sans-serif;
-      color: var(--text);
+      background: var(--sub); // filled, the letter cut out of it
+      font: 700 11px system-ui, sans-serif;
+      color: var(--bar);
     }
   }
 }
@@ -94,12 +94,11 @@
   max-width: min(680px, calc(100vw - 24px));
   min-height: 44px;
   padding: 4px 4px 4px 16px;
-  border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--card);
+  background: var(--btn);
   color: var(--text);
   box-shadow: 0 6px 24px rgb(0 0 0 / .4);
 
   > span { padding-right: 12px; }
-  &--error { border-color: var(--err); }
+  &--error { background: color-mix(in srgb, var(--err) 24%, var(--btn)); }
 }

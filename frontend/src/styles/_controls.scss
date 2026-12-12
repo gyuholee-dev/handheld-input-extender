@@ -38,7 +38,7 @@ button {
 input[type=text], input[type=number], input:not([type]) {
   min-height: 36px;
   padding: 0 10px;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: 8px;
   background: var(--field);
   min-width: 0;
@@ -88,7 +88,7 @@ input.switch {
   height: 24px;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: 12px;
   background: var(--field);
   cursor: pointer;
@@ -106,7 +106,7 @@ input.switch {
     transition: transform .15s, background-color .15s;
   }
 
-  &:checked { border-color: var(--selected); background: var(--selected); }
+  &:checked { background: var(--selected); }
   &:checked::after { background: #fff; transform: translateX(16px); }
 }
 
@@ -142,7 +142,6 @@ input.switch {
 
 .card {
   padding: 8px 16px;
-  border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--card);
 

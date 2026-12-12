@@ -2,19 +2,21 @@
 
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#ebebeb, #1c1c1c);
-  --card: light-dark(#fff, #262626);
-  --sunken: light-dark(#dedede, #212121);
-  --line: light-dark(#c8c8c8, #3d3d3d);
+  // Areas and things are told apart by their brightness, not by lines. Dark: the bars are black, the page a little above it, a card
+  // above that, and what is pressed (buttons) above the card; what is sunk into a surface (fields, the group a choice lies in) below it.
+  --bar: light-dark(#fff, #000); // the header and the footer
+  --bg: light-dark(#e8e8e8, #141414);
+  --card: light-dark(#fff, #202020);
+  --sunken: light-dark(#d8d8d8, #0d0d0d);
+  --line: light-dark(#c8c8c8, #303030); // only where a line is the thing itself: a divider, a drawing
   --text: light-dark(#222, #eee);
   --sub: light-dark(#5a5a5a, #a1a1a1);
   --dim: light-dark(#777, #8f8f8f);
-  --btn: light-dark(#d9d9d9, #363636);
-  --field: light-dark(#fff, #181818);
+  --btn: light-dark(#dcdcdc, #2d2d2d);
+  --field: light-dark(#efefef, #0b0b0b);
   --accent: light-dark(#2f62d0, #7ea5ff);
   --selected: #3f66bd; // the fill of what is chosen, in both themes
-  --ring: light-dark(#111, #fff); // the focus
-  --hover: light-dark(rgb(0 0 0 / .07), rgb(255 255 255 / .08));
+  --hover: light-dark(rgb(0 0 0 / .09), rgb(255 255 255 / .13)); // also where the controller or keyboard is (the class `active`)
   --ok: light-dark(#2e7d32, #7fd085);
   --err: light-dark(#c62828, #ff8a80);
 }

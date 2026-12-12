@@ -7,7 +7,7 @@
   align-items: center;
   height: 56px;
   padding-right: 6px;
-  border-bottom: 1px solid var(--line);
+  background: var(--bar);
   -webkit-app-region: drag; // the header is the title bar of the desktop window
   user-select: none;
 
@@ -31,7 +31,6 @@
     width: 224px;
     height: 36px;
     padding: 0 12px;
-    border: 1px solid var(--line);
     background: var(--card);
 
     @include below-wide { width: 200px; }
@@ -59,8 +58,8 @@
     transform: translate(-50%, -50%);
     height: 26px;
     padding: 0 14px;
-    border: 1px solid var(--line);
     border-radius: 26px;
+    background: var(--card);
     font-size: 12px;
     line-height: 24px;
     letter-spacing: .12em;

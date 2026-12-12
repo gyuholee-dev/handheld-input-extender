@@ -15,7 +15,7 @@
   max-width: 1240px;
   margin: 0 auto;
 
-  &__card.is-changed { border-color: var(--accent); }
+  &__card.is-changed { background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
 
   &__head {
     display: flex;
