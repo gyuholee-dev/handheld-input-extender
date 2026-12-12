@@ -39,7 +39,7 @@ export default function App({ api, win, desktop }: { api: Api; win?: Bridge['win
         {!ready && <p className="empty">{t.app.loading}</p>}
         {ready && builtin && <p className="empty">{t.profiles.passthroughNote}</p>}
         {ready && !builtin && tab === 'buttons' && <ButtonsView />}
-        {ready && !builtin && tab === 'analog' && <AnalogView />}
+        {ready && !builtin && (tab === 'sticks' || tab === 'triggers') && <AnalogView kind={tab} />}
         {ready && !builtin && tab === 'touch' && <TouchView />}
         {ready && !builtin && tab === 'overlay' && <OverlayView />}
       </main>

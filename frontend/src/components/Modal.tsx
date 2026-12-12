@@ -17,12 +17,16 @@ export function Modal({ title, side, onClose, children }: Props) {
   useEffect(() => {
     const dialog = ref.current!;
     const before = document.activeElement as HTMLElement | null;
+    // the control that opened it (where the browser gives no focus for a click, the one that was clicked last) shows it while it is open
+    const opener = before?.matches('button') ? before : [...document.querySelectorAll<HTMLElement>('button.active')].at(-1);
+    opener?.setAttribute('data-opened', '');
     if (!dialog.open) dialog.showModal();
     // the arrows start from the choice that is made, else from the first thing of the content
     const body = dialog.querySelector('.modal__body')!;
     (body.querySelector<HTMLElement>('.is-on') ?? body.querySelector<HTMLElement>('button:not(:disabled), input:not([type=file])'))?.focus();
     return () => {
       dialog.close();
+      opener?.removeAttribute('data-opened');
       // the dialog is already out of the page here, so the browser does not give the focus back by itself
       if (before?.isConnected) before.focus();
     };

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Sticks and triggers: where each is sent and how sensitive, and using one as buttons (held while pushed past a share of
+// The sticks, or the triggers (a tab each): where each is sent and how sensitive, and using one as buttons (held while pushed past a share of
 // its range). In a layer what is not changed here follows the profile.
 import type { Analog, AnalogName, Mappings } from '@/api/types';
 import { Icon } from '@/components/Icon';
@@ -19,7 +19,7 @@ const SHAPES: { name: AnalogName; icon: string; with: AnalogName[]; directions: 
   { name: 'RightTrigger', icon: 'rt', with: ['LeftTrigger', 'RightTrigger'], directions: ['pull'] },
 ];
 
-export function AnalogView() {
+export function AnalogView({ kind }: { kind: 'sticks' | 'triggers' }) {
   const profile = useAppStore((s) => currentProfile(s)!);
   const layer = useAppStore((s) => s.layer);
   const catalog = useAppStore((s) => s.info!.outputs);
@@ -46,7 +46,7 @@ export function AnalogView() {
   return (
     <div className="page">
       <div className="analog">
-        {SHAPES.map(({ name, icon, with: targets, directions }) => {
+        {SHAPES.filter(({ name }) => name.endsWith(kind === 'sticks' ? 'Stick' : 'Trigger')).map(({ name, icon, with: targets, directions }) => {
           const output = analogs[name]?.output ?? name;
           const sensitivity = analogs[name]?.sensitivity ?? 1;
           const taken = new Set(Object.entries(analogs).filter(([source]) => source !== name).map(([, other]) => other!.output));

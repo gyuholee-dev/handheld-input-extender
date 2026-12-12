@@ -24,6 +24,15 @@ button.block.active:not(:disabled) {
   color: #fff;
 }
 
+// the button that opened a popup or a panel is chosen for as long as it is open (set by components/Modal.tsx)
+button[data-opened] {
+  border-color: var(--selected);
+  background-color: var(--selected);
+  color: #fff;
+
+  :is(.chips, .note, .mark, .header__inuse) { color: inherit; }
+}
+
 @media (hover: hover) {
   button:hover:not(:disabled):not(.overlay__color),
   input:is([type=text], [type=number], .switch, :not([type])):hover:not(:disabled),

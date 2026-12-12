@@ -176,10 +176,13 @@
   .board__group + .board__group { margin-top: 0; }
 
   // the five rows of the two side columns
-  // the side blocks stand in the middle of the space beside the device, which is 330 units from the middle of the main (the
-  // board is the 1280 units around it, centred; cqw is the width of the main). Equal to 48 and 1048 where the window just fits.
-  .board__group--lshoulders, .board__group--lsystem, .board__group--lstick, .board__group--dpad, .board__group--lsystem2 { left: calc(#{u(383)} - 25cqw); }
-  .board__group--rshoulders, .board__group--rsystem, .board__group--face, .board__group--rstick, .board__group--pad { left: calc(#{u(713)} + 25cqw); }
+  // Three parts of the main: the blocks of the left, the device, the blocks of the right. Each keeps its content in the middle
+  // with the same room on both sides; the device's room is half of the blocks'. The blocks' room is what the main has over the
+  // 1028 units of the content, divided by five. So between a block and the window's edge lies one room, and between a block and
+  // the device one and a half, where the line runs. cqw is the width of the main; the board is the 1280 units around the device,
+  // centred. The scale never lets those 1280 units be wider than the main, so the room is at least 50 units.
+  .board__group--lshoulders, .board__group--lsystem, .board__group--lstick, .board__group--dpad, .board__group--lsystem2 { left: calc(#{u(434.4)} - 30cqw); }
+  .board__group--rshoulders, .board__group--rsystem, .board__group--face, .board__group--rstick, .board__group--pad { left: calc(#{u(661.6)} + 30cqw); }
   .board__group--lshoulders, .board__group--rshoulders { top: u(24); }
   .board__group--lsystem, .board__group--rsystem { top: u(144); }
   .board__group--lstick, .board__group--face { top: u(264); }

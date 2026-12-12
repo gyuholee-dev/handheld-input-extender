@@ -11,7 +11,7 @@ export const ko = {
     deleteConfirm: '"{name}" 프로필을 삭제할까요? 이 프로필의 게임 지정도 함께 없어집니다.',
     passthroughNote: '통과 프로필은 아무것도 바꾸지 않으며 편집하거나 삭제할 수 없습니다. 위의 프로필 상자에서 다른 프로필을 고르세요.',
   },
-  tabs: { buttons: '버튼', analog: '스틱·트리거', touch: '터치', overlay: '오버레이' },
+  tabs: { buttons: '버튼', sticks: '스틱', triggers: '트리거', touch: '터치', overlay: '오버레이' },
   layers: {
     title: '레이어', base: '기본', add: '레이어 추가', edit: '레이어 설정', delete: '레이어 삭제', name: '이름', hold: '누르고 있을 버튼',
     newName: '레이어 {n}', noRoom: '레이어를 더 만들 수 없습니다. 매핑이 없는 버튼이 필요합니다.',

@@ -6,7 +6,8 @@ import { currentProfile, useAppStore, type Tab } from '@/stores/appStore';
 import { refOfButton } from './assign';
 import { assign } from './change';
 
-const ANALOGS: AnalogName[] = ['LeftStick', 'RightStick', 'LeftTrigger', 'RightTrigger'];
+/** what each of the two tabs shows */
+const ANALOGS: Record<'sticks' | 'triggers', AnalogName[]> = { sticks: ['LeftStick', 'RightStick'], triggers: ['LeftTrigger', 'RightTrigger'] };
 const STICK_BLOCKS: Record<string, AnalogName> = { LStick: 'LeftStick', RStick: 'RightStick' };
 
 const clearAnalogs = (draft: Profile, layer: string | null, names: AnalogName[]) => {
@@ -32,8 +33,9 @@ export function tabReset(profile: Profile, layer: string | null, tab: Tab): ((dr
       delete mine.analog_buttons.RightTrigger;
     } : null;
   }
-  if (tab === 'analog') {
-    return ANALOGS.some((name) => own.analogs[name] || own.analog_buttons[name]) ? (d) => clearAnalogs(d, current, ANALOGS) : null;
+  if (tab === 'sticks' || tab === 'triggers') {
+    const names = ANALOGS[tab];
+    return names.some((name) => own.analogs[name] || own.analog_buttons[name]) ? (d) => clearAnalogs(d, current, names) : null;
   }
   if (tab === 'overlay') {
     const look = emptyBody(profile.name).overlay;
@@ -50,14 +52,14 @@ export function resetTab(): void {
   if (change) state.edit(change);
 }
 
-/** Puts back the block that is selected: an input of the overview, or a card of the sticks and triggers. */
+/** Puts back the block that is selected: an input of the overview, or a card of the sticks or of the triggers. */
 export function resetSelected(): void {
   const state = useAppStore.getState();
   const profile = currentProfile(state);
   const selected = [...document.querySelectorAll('.active')].find((element) => !element.closest('dialog'));
   if (!profile || !selected) return;
   const current = layerOn(profile, state.layer);
-  if (state.tab === 'analog') {
+  if (state.tab === 'sticks' || state.tab === 'triggers') {
     const name = selected.closest('[data-analog]')?.getAttribute('data-analog') as AnalogName | undefined;
     if (name) state.edit((d) => clearAnalogs(d, current, [name]));
     return;

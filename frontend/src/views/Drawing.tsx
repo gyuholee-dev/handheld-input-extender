@@ -23,15 +23,17 @@ const LINES: [string[], string][] = [
 const VOLUME: [string[], string] = [['VolumeDown', 'VolumeUp'], '640,77.5 640,103.5'];
 
 /**
- * Where the lines of the side blocks begin, in the coordinates of the picture. Wide, the blocks stand in the middle of the space
- * left and right of the device, so the more room the window gives (`span`: the width of the main in the units of the picture),
+ * Where the lines of the side blocks begin, in the coordinates of the picture. Wide, the three parts of the main each keep their
+ * content in the middle with the same room on both sides of it (the blocks of the left, the device, the blocks of the right);
+ * the device's room is half that of the blocks. What lies between a block and the window's edge is one room, between a block and
+ * the device one and a half: the proportion is a result, not a rule. The more room the window gives (`span`: the width of the main in the units of the picture),
  * the further out they are and the longer the first stretch of the line runs. The device keeps its place; the line bends where
  * it always did.
  */
 function edges(span: number): [number, number] {
-  const DEVICE_LEFT = 310, BLOCK = 184;
-  const free = span / 2 - 640 + DEVICE_LEFT; // the width of the space beside the device
-  const inner = 640 - span / 2 + (free - BLOCK) / 2 + BLOCK; // the inner edge of the left blocks
+  const BLOCK = 184;
+  const room = (span - 2 * BLOCK - 660) / 5; // 2 x the blocks' room + the device's (half) on each side of the three parts
+  const inner = 640 - span / 2 + room + BLOCK; // the inner edge of the left blocks
   return [inner - 0.5, 1280 - inner + 0.5];
 }
 

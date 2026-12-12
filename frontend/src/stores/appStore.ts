@@ -7,7 +7,7 @@ import { PASSTHROUGH_ID, type DaemonState, type Info, type Profile, type Profile
 import { emptyBody } from '@/lib/profiles';
 import { t } from '@/locales';
 
-export type Tab = 'buttons' | 'analog' | 'touch' | 'overlay';
+export type Tab = 'buttons' | 'sticks' | 'triggers' | 'touch' | 'overlay';
 export type DrawerName = 'profiles' | 'settings';
 
 interface AppState {

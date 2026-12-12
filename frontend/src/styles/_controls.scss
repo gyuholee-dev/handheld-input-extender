@@ -44,33 +44,70 @@ input[type=text], input[type=number], input:not([type]) {
   min-width: 0;
 }
 
-input[type=range] { accent-color: var(--selected); min-width: 0; flex: 1; }
+// a slider: the part to the left of the knob is filled (--p, the share of the range, is set by the component)
+input[type=range] {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+  --p: 0%;
 
+  &::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, var(--selected) var(--p), light-dark(#d0d0d0, #3a3a3a) var(--p));
+  }
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -6px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--selected);
+  }
+
+  &::-moz-range-track { height: 6px; border-radius: 3px; background: light-dark(#d0d0d0, #3a3a3a); }
+  &::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--selected); }
+  &::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: var(--selected); }
+}
+
+// a switch: the knob is grey while it is off and white while it is on
 input.switch {
   appearance: none;
   position: relative;
   flex: none;
-  width: 44px;
+  width: 40px;
   height: 24px;
   margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--btn);
+  background: var(--field);
   cursor: pointer;
+  transition: background-color .15s;
 
   &::after {
     content: '';
     position: absolute;
-    left: 3px;
-    top: 3px;
+    left: 2px;
+    top: 2px;
     width: 18px;
     height: 18px;
-    border-radius: 9px;
-    background: #fff;
-    transition: left .15s;
+    border-radius: 50%;
+    background: var(--sub);
+    transition: transform .15s, background-color .15s;
   }
 
-  &:checked { background: var(--selected); }
-  &:checked::after { left: 23px; }
+  &:checked { border-color: var(--selected); background: var(--selected); }
+  &:checked::after { background: #fff; transform: translateX(16px); }
 }
 
 // one of a few: buttons side by side
