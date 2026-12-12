@@ -69,13 +69,14 @@ export function RegionPanel({ region, nudge, removed }: Props) {
           </span>
         </div>
       )}
-      <label className="row">
+      <div className="row">
         <span className="row__label">{t.touch.label}</span>
         <input
+          aria-label={t.touch.label}
           defaultValue={region.label ?? ''} placeholder={t.touch.labelAuto} maxLength={24}
           onBlur={(e) => change({ label: e.target.value || null })} onKeyDown={(e) => { if (e.key === 'Enter') change({ label: e.currentTarget.value || null }); }}
         />
-      </label>
+      </div>
       <div className="row">
         <span className="row__label">{t.touch.position}</span>
         <span className="row__control">

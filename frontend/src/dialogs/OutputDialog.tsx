@@ -108,10 +108,10 @@ export function OutputDialog({ input, close }: { input: InputRef; close: () => v
       <div className="picker__special">
         {!region && <button className={!mapped ? 'is-on' : undefined} onClick={() => clear(undefined)}>{inLayer ? t.map.follows : t.outputs.original}</button>}
         {!region && <button className={mapped?.[0]?.type === 'none' ? 'is-on' : undefined} onClick={() => clear([{ type: 'none', key: null }])}>{t.outputs.none}</button>}
-        <label className="picker__together" title={t.outputs.togetherNote}>
+        <div className="picker__together" title={t.outputs.togetherNote}>
           <span>{t.outputs.together}</span>
-          <input type="checkbox" className="switch" checked={together} onChange={(e) => setTogether(e.target.checked)} />
-        </label>
+          <input type="checkbox" className="switch" aria-label={t.outputs.together} checked={together} onChange={(e) => setTogether(e.target.checked)} />
+        </div>
       </div>
 
       <div className="choice picker__kinds">

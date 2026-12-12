@@ -134,10 +134,10 @@ export function TouchView() {
   };
 
   const count = (key: 'columns' | 'rows') => (
-    <label className="touch__count">
+    <span className="touch__count">
       <span>{t.touch[key]}</span>
-      <input type="number" min={1} max={10} value={parts[key]} onChange={(e) => setParts({ ...parts, [key]: Math.min(10, Math.max(1, Number(e.target.value) || 1)) })} />
-    </label>
+      <input type="number" aria-label={t.touch[key]} min={1} max={10} value={parts[key]} onChange={(e) => setParts({ ...parts, [key]: Math.min(10, Math.max(1, Number(e.target.value) || 1)) })} />
+    </span>
   );
 
   return (

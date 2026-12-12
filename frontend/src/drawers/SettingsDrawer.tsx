@@ -27,10 +27,10 @@ export function SettingsDrawer({ desktop }: { desktop?: Bridge['desktop'] }) {
     </span>
   );
   const toggle = (label: string, checked: boolean, change: (checked: boolean) => void) => (
-    <label className="row">
+    <div className="row">
       <span className="row__label">{label}</span>
-      <input type="checkbox" className="switch" checked={checked} onChange={(e) => change(e.target.checked)} />
-    </label>
+      <input type="checkbox" className="switch" aria-label={label} checked={checked} onChange={(e) => change(e.target.checked)} />
+    </div>
   );
 
   const choose = (patch: Partial<DesktopOptions>) => {

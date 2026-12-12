@@ -45,10 +45,10 @@ export function OverlayView() {
             <Slider label={t.overlay.opacity} value={Math.round(look.opacity * 100)} min={5} max={100} step={5} show={(v) => `${v}%`} commit={(v) => edit((d) => { d.overlay.opacity = v / 100; })} />
           </span>
         </div>
-        <label className="row">
+        <div className="row">
           <span className="row__label">{t.overlay.labels}</span>
-          <input type="checkbox" className="switch" checked={look.labels} onChange={(e) => edit((d) => { d.overlay.labels = e.target.checked; })} />
-        </label>
+          <input type="checkbox" className="switch" aria-label={t.overlay.labels} checked={look.labels} onChange={(e) => edit((d) => { d.overlay.labels = e.target.checked; })} />
+        </div>
         <p className="note">{t.overlay.global}</p>
         <button onClick={() => setDrawer('settings')}><Icon name="settings" /><span>{t.settings.title}</span></button>
         <p className="note">{t.overlay.perf}</p>

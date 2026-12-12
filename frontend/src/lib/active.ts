@@ -46,6 +46,6 @@ export function trackActive(): void {
     const control = target.closest(CONTROL);
     if (control?.matches(PASSIVE)) return;
     if (control) activate(layerOf(control), control);
-    else if (!target.closest('label')) activate(layerOf(target), null);
+    else activate(layerOf(target), null);
   }, true);
 }

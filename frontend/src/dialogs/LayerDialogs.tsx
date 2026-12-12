@@ -24,10 +24,10 @@ export function LayerDialog({ id, close }: { id: string; close: () => void }) {
   };
   return (
     <Modal title={layer.name} onClose={close}>
-      <label className="row">
+      <div className="row">
         <span className="row__label">{t.layers.name}</span>
-        <input maxLength={20} defaultValue={layer.name} onBlur={(e) => rename(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && rename(e.currentTarget.value)} />
-      </label>
+        <input aria-label={t.layers.name} maxLength={20} defaultValue={layer.name} onBlur={(e) => rename(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && rename(e.currentTarget.value)} />
+      </div>
       <p className="picker__heading">{t.layers.hold}</p>
       <p className="note">{t.layers.note}</p>
       <div className="picker__grid">
