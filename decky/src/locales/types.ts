@@ -2,6 +2,8 @@
 export interface Strings {
   loading: string;
   disconnected: string;
+  openApp: string;
+  openAppNote: string;
   profileSection: string;
   currentGame: string;
   noGame: string;

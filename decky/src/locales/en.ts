@@ -4,6 +4,8 @@ import type { Strings } from "./types";
 export const en: Strings = {
   loading: "Loading",
   disconnected: "Cannot reach the daemon.",
+  openApp: "Open the app",
+  openAppNote: "Edit profiles and settings in the full app.",
   profileSection: "Profile",
   currentGame: "Current game",
   noGame: "None",

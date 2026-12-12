@@ -5,6 +5,7 @@
 //   HIX_API_URL      the daemon's address (default http://127.0.0.1:9475)
 //   HIX_TOKEN_FILE   where its token is (default /run/handheld-input-extender/token)
 //   HIX_SMOKE=1      a self check: the window is not shown, the page's text is printed after loading and the app quits
+//   --game-mode      started from game mode (the plugin's button): fills the screen, no tray, closing quits
 //   --panel          not the app: the page of the built-in panel drawn offscreen for the daemon (panel.js)
 import path from 'node:path';
 import { app, BrowserWindow, ipcMain, Menu, nativeTheme, shell, Tray } from 'electron';
@@ -13,6 +14,7 @@ import { AUTOSTART, createDesktopOptions } from './desktop-options.js';
 
 const DEV_URL = process.env.HIX_DEV_URL;
 const SMOKE = process.env.HIX_SMOKE === '1';
+const GAME_MODE = process.argv.includes('--game-mode');
 const root = path.join(import.meta.dirname, '..');
 const icon = path.join(import.meta.dirname, 'assets', 'icon.png');
 
@@ -23,6 +25,7 @@ function createWindow({ hidden = false } = {}) {
     minWidth: 640,
     minHeight: 480,
     show: false,
+    fullscreen: GAME_MODE, // gamescope shows one window at a time: this one, over the whole screen
     title: 'Input Extender',
     icon,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c1c1c' : '#ebebeb',
@@ -118,14 +121,14 @@ if (process.argv.includes('--panel')) {
       if (line !== undefined) event.sender.send('daemon:log', line);
     });
     // the installed app only: a self check or a run from the sources does not enter itself into the user's session
-    if (app.isPackaged && !SMOKE) {
+    if (app.isPackaged && !SMOKE && !GAME_MODE) {
       try {
         options.init();
       } catch (error) {
         log('warn', `the autostart could not be set: ${error.message}`);
       }
     }
-    const { tray: inTray } = options.read();
+    const inTray = !GAME_MODE && options.read().tray; // game mode has no tray: closing ends the app
     if (inTray && !SMOKE) placeTray(true);
     // started by the desktop session: it waits in the tray, if there is one
     win = createWindow({ hidden: inTray && process.argv.includes(AUTOSTART) });

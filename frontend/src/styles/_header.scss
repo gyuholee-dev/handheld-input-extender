@@ -23,10 +23,7 @@
     width: 56px;
     height: 56px;
 
-    > .icon { width: 34px; height: 20.4px; }
-    // the drawing's light parts follow the theme's text colour
-    rect[stroke='#eeeeee'] { stroke: var(--text); }
-    circle[fill='#eeeeee'] { fill: var(--text); }
+    > .icon { width: 34px; height: 20.4px; } // the app's icon: the same in both themes
   }
 
   &__profile {

@@ -4,6 +4,8 @@ import type { LocaleStrings } from "./types";
 export const ko: LocaleStrings = {
   loading: "불러오는 중",
   disconnected: "데몬에 연결할 수 없습니다.",
+  openApp: "앱 열기",
+  openAppNote: "프로필과 설정은 앱에서 편집합니다.",
   profileSection: "프로필",
   currentGame: "현재 게임",
   noGame: "없음",

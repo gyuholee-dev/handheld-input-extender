@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The Quick Access panel: which profile is in use, the per-game switch, and the overlay and vibration settings.
 // Profiles are edited in the desktop app only.
-import { DropdownItem, Field, PanelSection, PanelSectionRow, ToggleField } from "@decky/ui";
+import { ButtonItem, DropdownItem, Field, PanelSection, PanelSectionRow, ToggleField } from "@decky/ui";
 
-import { activate, setGameSwitch, updateSettings } from "./api";
+import { activate, log, setGameSwitch, updateSettings } from "./api";
 import { KeepAll } from "./keep-all";
+import { openApp } from "./open-app";
 import { strings } from "./locales";
 import { useDaemonState } from "./state";
 
@@ -27,6 +28,14 @@ export function Panel() {
 
   return (
     <>
+      <PanelSection>
+        <PanelSectionRow>
+          <ButtonItem layout="below" description={<KeepAll>{strings.openAppNote}</KeepAll>} onClick={() => void openApp().catch((error) => log("error", `open the app: ${error}`))}>
+            {strings.openApp}
+          </ButtonItem>
+        </PanelSectionRow>
+      </PanelSection>
+
       <PanelSection title={strings.profileSection}>
         {!state.game_mode && (
           <PanelSectionRow>
