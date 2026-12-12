@@ -43,11 +43,14 @@ export default function App({ api, win, desktop }: { api: Api; win?: Bridge['win
       {ready && win && unmapped && <p className="appnote">{t.app.unmapped}</p>}
       <main id="main" key={shown}>
         {!ready && <p className="empty">{t.app.loading}</p>}
-        {ready && builtin && <p className="empty">{t.profiles.passthroughNote}</p>}
-        {ready && !builtin && tab === 'buttons' && <ButtonsView />}
-        {ready && !builtin && (tab === 'sticks' || tab === 'triggers') && <AnalogView kind={tab} />}
-        {ready && !builtin && tab === 'touch' && <TouchView />}
-        {ready && !builtin && tab === 'overlay' && <OverlayView />}
+        {ready && builtin && <p className="appnote">{t.profiles.passthroughNote}</p>}
+        {/* the built-in profile is shown like any other; its controls are off */}
+        <fieldset className="readonly" disabled={builtin}>
+          {ready && tab === 'buttons' && <ButtonsView />}
+          {ready && (tab === 'sticks' || tab === 'triggers') && <AnalogView kind={tab} />}
+          {ready && tab === 'touch' && <TouchView />}
+          {ready && tab === 'overlay' && <OverlayView />}
+        </fieldset>
       </main>
       <Footer />
       <Leaving.Provider value={panel && !drawer ? () => setPanel(null) : null}>

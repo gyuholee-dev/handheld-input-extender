@@ -62,7 +62,7 @@ export function ButtonsView() {
   // is taken, so a window that is made higher, say, does not draw again
   const [span, setSpan] = useState(1280);
   useEffect(() => {
-    const main = board.current?.parentElement;
+    const main = board.current?.closest('main');
     if (!main) return;
     const look = () => {
       const unit = board.current!.getBoundingClientRect().width / 1280;

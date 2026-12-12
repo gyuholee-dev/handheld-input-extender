@@ -9,7 +9,7 @@ export const ko = {
     makeDefault: '기본으로 지정', isDefault: '기본', builtin: '내장', inUse: '사용 중', use: '지금 사용', more: '프로필 메뉴', name: '이름',
     copySuffix: '복사본', untitled: '새 프로필', game: '게임 지정', importFail: '프로필 파일을 읽을 수 없습니다.',
     deleteConfirm: '"{name}" 프로필을 삭제할까요? 이 프로필의 게임 지정도 함께 없어집니다.',
-    passthroughNote: '통과 프로필은 아무것도 바꾸지 않으며 편집하거나 삭제할 수 없습니다. 위의 프로필 상자에서 다른 프로필을 고르세요.',
+    passthroughNote: '통과 프로필은 아무것도 바꾸지 않으며 편집하거나 삭제할 수 없습니다.',
   },
   tabs: { buttons: '버튼', triggers: '트리거', sticks: '스틱', touch: '터치', overlay: '오버레이' },
   layers: {

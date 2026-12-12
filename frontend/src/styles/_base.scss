@@ -34,6 +34,14 @@ body {
   color: var(--sub);
 }
 
+// around the views; off for the built-in profile, which is to be read, not edited: nothing is dimmed
+.readonly {
+  display: contents;
+
+  :disabled { opacity: 1; cursor: default; }
+  .screen { pointer-events: none; }
+}
+
 .empty {
   max-width: 30em;
   margin: 3em auto;
