@@ -11,7 +11,7 @@ const clock = (seconds: number) => new Date(seconds * 1000).toLocaleTimeString('
 
 // A: press what is selected in the page. B: the same Escape the controller sends.
 // (Under a popup the footer cannot be clicked; a click there closes the popup.)
-const select = () => [...document.querySelectorAll<HTMLElement>('.active')].find((e) => !e.closest('dialog'))?.click();
+const select = () => [...document.querySelectorAll<HTMLElement>('[data-active]')].find((e) => !e.closest('dialog'))?.click();
 const back = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
 // it takes neither the focus nor the selection

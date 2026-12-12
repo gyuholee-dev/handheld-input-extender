@@ -56,7 +56,7 @@ export function resetTab(): void {
 export function resetSelected(): void {
   const state = useAppStore.getState();
   const profile = currentProfile(state);
-  const selected = [...document.querySelectorAll('.active')].find((element) => !element.closest('dialog'));
+  const selected = [...document.querySelectorAll('[data-active]')].find((element) => !element.closest('dialog'));
   if (!profile || !selected) return;
   const current = layerOn(profile, state.layer);
   if (state.tab === 'sticks' || state.tab === 'triggers') {

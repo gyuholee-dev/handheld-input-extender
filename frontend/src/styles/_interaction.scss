@@ -1,6 +1,6 @@
 @use 'mixins' as *;
 
-// Hover (with a mouse) and focus (the class `active`, see lib/active.ts: where the controller or keyboard is) look the same: a
+// Hover (with a mouse) and focus (the attribute `data-active`, see lib/active.ts: where the controller or keyboard is) look the same: a
 // lighter shade over the thing, never a line around it and never the accent.
 // Chosen (`is-on`): what holds now (the tab, the layer, the profile, a setting). The accent as the fill; styled with
 // each of them. Focus and choice show together. A block is chosen by being focused, so it has both from the focus.
@@ -16,7 +16,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-button.block.active:not(:disabled) {
+button.block[data-active]:not(:disabled) {
   background-color: var(--selected);
   color: #fff;
 }
@@ -30,10 +30,12 @@ button[data-opened] {
 }
 
 // the shade over what is pointed at
+// (a shadow always there, clear, so that only its colour fades: not a shade growing in from the edge)
 button:not(:disabled, .overlay__color),
 input:is([type=text], [type=number], .switch, :not([type])):not(:disabled),
 textarea:not(:disabled),
 .region:not(.region--shown, .region--drawn) {
+  box-shadow: inset 0 0 0 999px transparent;
   @include pointed { box-shadow: inset 0 0 0 999px var(--hover); }
 }
 

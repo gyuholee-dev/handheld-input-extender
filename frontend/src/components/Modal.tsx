@@ -18,7 +18,7 @@ export function Modal({ title, side, onClose, children }: Props) {
     const dialog = ref.current!;
     const before = document.activeElement as HTMLElement | null;
     // the control that opened it (where the browser gives no focus for a click, the one that was clicked last) shows it while it is open
-    const opener = before?.matches('button') ? before : [...document.querySelectorAll<HTMLElement>('button.active')].at(-1);
+    const opener = before?.matches('button') ? before : [...document.querySelectorAll<HTMLElement>('button[data-active]')].at(-1);
     opener?.setAttribute('data-opened', '');
     if (!dialog.open) dialog.showModal();
     // the arrows start from the choice that is made, else from the first thing of the content

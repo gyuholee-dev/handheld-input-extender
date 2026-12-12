@@ -18,7 +18,7 @@
   --field: light-dark(#efefef, #0b0b0b);
   --accent: light-dark(#2f62d0, #7ea5ff);
   --selected: #3f66bd; // the fill of what is chosen, in both themes
-  --hover: light-dark(rgb(0 0 0 / .09), rgb(255 255 255 / .13)); // also where the controller or keyboard is (the class `active`)
+  --hover: light-dark(rgb(0 0 0 / .09), rgb(255 255 255 / .13)); // also where the controller or keyboard is (the attribute `data-active`)
   --ok: light-dark(#2e7d32, #7fd085);
   --err: light-dark(#c62828, #ff8a80);
 }

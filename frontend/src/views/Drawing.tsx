@@ -18,9 +18,12 @@ const LINES: [string[], string][] = [
   [['North', 'West', 'South', 'East'], '1048.5,324 1012,324 946,208'],
   [['RStick', 'RightStick'], '1048.5,444 1012,444 939,292'],
   [['Pad', 'Wheel'], '1048.5,564 1012,564 968,364 931,364'],
-  [['LeftPaddle1', 'LeftPaddle2', 'RightPaddle1', 'RightPaddle2', 'LeftStickTouch', 'RightStickTouch'], '640,460.5 640,414'],
+  [['LeftPaddle1', 'LeftPaddle2', 'RightPaddle1', 'RightPaddle2', 'LeftStickTouch', 'RightStickTouch'], '640,490.5 640,414'],
 ];
 const VOLUME: [string[], string] = [['VolumeDown', 'VolumeUp'], '640,77.5 640,103.5'];
+
+/** the device lies this far lower than the blocks around it: the extension buttons' lower edge is the side blocks' */
+const DROP = 14;
 
 /**
  * Where the lines of the side blocks begin, in the coordinates of the picture. Wide, the three parts of the main each keep their
@@ -43,6 +46,11 @@ function Line({ line: [ids, points], selected, span }: { line: [string[], string
   const start = Number(ends[0].split(',')[0]);
   if (start < 300) ends[0] = ends[0].replace(/^[^,]+/, String(left));
   else if (start > 980) ends[0] = ends[0].replace(/^[^,]+/, String(right));
+  // what lies on the device went down with it; the first points, at the blocks, stay (a line of two points: its first only)
+  for (let i = Math.min(2, ends.length - 1); i < ends.length; i++) {
+    const [x, y] = ends[i].split(',');
+    ends[i] = `${x},${Number(y) + DROP}`;
+  }
   points = ends.join(' ');
   const [x1, y1] = ends[0].split(',');
   const [x2, y2] = ends[ends.length - 1].split(',');
@@ -77,6 +85,7 @@ export function Drawing({ selected, regions, catalog, pick, editTouch, span }: P
   };
   return (
     <svg className="drawing" viewBox="0 0 1280 648" role="img" aria-label="Lenovo Legion Go 2" onClick={click}>
+      <g transform={`translate(0 ${DROP})`}>
       <rect className="drawing__body" x="310" y="118" width="660" height="296" rx="56" />
       <rect {...part('VolumeDown')} x="594" y="99" width="38" height="9" rx="4" />
       <rect {...part('VolumeUp')} x="648" y="99" width="38" height="9" rx="4" />
@@ -132,6 +141,7 @@ export function Drawing({ selected, regions, catalog, pick, editTouch, span }: P
             <text className="drawing__name" x={from} y="97">{low}</text>
           </g>
         ))}
+      </g>
 
       <Line line={VOLUME} selected={selected} span={span} />
       <g className="drawing__lines">

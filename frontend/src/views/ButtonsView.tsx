@@ -111,7 +111,7 @@ export function ButtonsView() {
       <div className="board__scroll">
         <Section name="left" title={t.map.left}>{LEFT.map(group)}</Section>
         <Section name="right" title={t.map.right}>{RIGHT.map(group)}</Section>
-        <Section name="extra" title={t.map.extra}><div className="board__card" />{EXTRA.map(group)}</Section>
+        <Section name="extra" title={t.map.extra}>{EXTRA.map(group)}</Section>
       </div>
     </div>
   );

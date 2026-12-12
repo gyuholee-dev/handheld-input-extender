@@ -7,9 +7,9 @@ $phone: 600px;
 @mixin phone { @media (max-width: $phone - 1) { @content; } }
 @mixin above-phone { @media (min-width: $phone) { @content; } }
 
-// Hover (where there is a mouse) and focus (the class `active`, lib/active.ts) are one state: what it looks like is said once.
+// Hover (where there is a mouse) and focus (the attribute `data-active`, lib/active.ts) are one state: what it looks like is said once.
 @mixin pointed {
-  &.active { @content; }
+  &[data-active] { @content; }
   @media (hover: hover) { &:hover { @content; } }
 }
 

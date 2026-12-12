@@ -1,5 +1,5 @@
 // The overview of the buttons. Wide: everything on one surface of 1280 x 648 units, scaled to the window. Narrow: the picture
-// (672 x 386 units of that surface) above two columns, all of it scrolling. Phone: sections one under the other.
+// (672 x 400 units of that surface) above two columns, all of it scrolling. Phone: sections one under the other.
 @use 'mixins' as *;
 
 @function u($n) { @return calc(#{$n} * var(--u)); }
@@ -24,7 +24,6 @@
 
   &__group + &__group { margin-top: 20px; }
   &__head { display: none; }
-  &__card { display: none; }
   &__volume { display: flex; }
 }
 
@@ -94,7 +93,7 @@
       position: relative;
       flex: none;
       width: u(672);
-      height: u(386);
+      height: u(400);
       margin: 4px auto 0;
       overflow: hidden;
 
@@ -160,39 +159,11 @@
   .board__group--dpad, .board__group--rstick { top: u(384); }
   .board__group--lsystem2, .board__group--pad { top: u(504); }
 
-  // the extension buttons: a card under the device
-  .board__card {
-    display: block;
-    position: absolute;
-    left: u(336);
-    top: u(460);
-    width: u(608);
-    height: u(148);
-    border-radius: u(12);
-    background: var(--sunken);
-  }
-
-  .board__group--lpaddles, .board__group--rpaddles, .board__group--sides {
-    top: u(474);
-    width: u(168);
-
-    h3 { height: u(28); }
-    .block { height: u(40); }
-  }
-
-  .board__group--lpaddles { left: u(354); }
-  .board__group--rpaddles { left: u(556); }
-  .board__group--sides { left: u(758); }
-  .board__group--rpaddles::before, .board__group--sides::before {
-    content: '';
-    position: absolute;
-    left: u(-17);
-    top: 0;
-    width: 1px;
-    height: u(115);
-    background: var(--line);
-  }
-
+  // the extension buttons, under the device: blocks like the others, on the row of the lowest of the side blocks
+  .board__group--lpaddles, .board__group--rpaddles, .board__group--sides { top: u(504); }
+  .board__group--lpaddles { left: u(344); }
+  .board__group--rpaddles { left: u(548); }
+  .board__group--sides { left: u(752); }
   .board__volume > .block { position: absolute; top: u(42); width: u(126); z-index: 1; }
   .board__volume > .block:first-child { left: u(510); }
   .board__volume > .block:last-child { left: u(644); }

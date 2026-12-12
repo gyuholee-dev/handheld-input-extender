@@ -8,7 +8,7 @@ import { OutputChip } from '@/components/OutputChips';
 import { Slider } from '@/components/Slider';
 import { mappingOf } from '@/lib/assign';
 import { assign } from '@/lib/change';
-import { INPUTS, ORIGINAL, OUTPUT_ICONS } from '@/lib/inputs';
+import { INPUTS, ORIGINAL, outputIcon } from '@/lib/inputs';
 import { keyFromCode } from '@/lib/keys';
 import { outputLabel } from '@/lib/outputs';
 import { t } from '@/locales';
@@ -129,7 +129,7 @@ export function OutputDialog({ input, close }: { input: InputRef; close: () => v
       )}
       <div className={`picker__grid picker__grid--${kind}`}>
         {catalog[kind].map((entry) => {
-          const icon = kind === 'gamepad' ? OUTPUT_ICONS[entry.key] : undefined;
+          const icon = outputIcon(kind, entry.key);
           return (
             <button key={entry.key} className={chosen(kind, entry.key) ? 'is-on' : undefined} aria-pressed={chosen(kind, entry.key)} onClick={() => pick({ type: kind, key: entry.key })}>
               {icon && <Icon name={icon} />}<span>{outputLabel({ type: kind, key: entry.key }, catalog)}</span>

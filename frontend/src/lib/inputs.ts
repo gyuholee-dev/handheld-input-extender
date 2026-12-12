@@ -30,12 +30,25 @@ export const ORIGINAL: Record<string, Output> = {
   RightPaddle1: pad('R4'), RightPaddle2: pad('R5'),
 };
 
-/** The icon of an output that has one. */
-export const OUTPUT_ICONS: Record<string, string> = {
-  A: 'a', B: 'b', X: 'x', Y: 'y', LB: 'lb', RB: 'rb', LT: 'lt', RT: 'rt', VIEW: 'view', MENU: 'menu', GUIDE: 'steam-button',
-  QUICK: 'quick-menu', SCREENSHOT: 'screenshot', KEYBOARD: 'virtual-keyboard', L3: 'ls', R3: 'rs', DPAD_UP: 'dpad-up',
-  DPAD_DOWN: 'dpad-down', DPAD_LEFT: 'dpad-left', DPAD_RIGHT: 'dpad-right',
+/** The icon of each output that has one: by kind (the keyboard has none), then key. */
+const OUTPUT_ICONS: Record<string, Record<string, string>> = {
+  gamepad: {
+    A: 'a', B: 'b', X: 'x', Y: 'y', LB: 'lb', RB: 'rb', LT: 'lt', RT: 'rt', VIEW: 'view', MENU: 'menu', GUIDE: 'steam-button',
+    QUICK: 'quick-menu', SCREENSHOT: 'screenshot', KEYBOARD: 'virtual-keyboard', SCREEN_READER: 'screen-reader', MAGNIFIER: 'magnifier',
+    TIMELINE_MARKER: 'timeline-marker', RECORD: 'record', CLIP: 'clip', FORCE_QUIT: 'force-quit', L3: 'ls', R3: 'rs',
+    L3_TOUCH: 'ls-touch', R3_TOUCH: 'rs-touch', DPAD_UP: 'dpad-up', DPAD_DOWN: 'dpad-down', DPAD_LEFT: 'dpad-left', DPAD_RIGHT: 'dpad-right',
+    LS_UP: 'ls-up', LS_DOWN: 'ls-down', LS_LEFT: 'ls-left', LS_RIGHT: 'ls-right',
+    RS_UP: 'rs-up', RS_DOWN: 'rs-down', RS_LEFT: 'rs-left', RS_RIGHT: 'rs-right', L4: 'l4', R4: 'r4', L5: 'l5', R5: 'r5',
+  },
+  mouse: {
+    Left: 'mouse-left', Right: 'mouse-right', Middle: 'mouse-middle', Extra1: 'mouse-side1', Extra2: 'mouse-side2',
+    WheelUp: 'wheel-up', WheelDown: 'wheel-down',
+  },
+  system: { VolumeUp: 'volume-up', VolumeDown: 'volume-down', BrightnessUp: 'brightness-up', BrightnessDown: 'brightness-down' },
+  app: { TOUCH_TOGGLE: 'touch', OVERLAY_TOGGLE: 'overlay', NEXT_PROFILE: 'profile-next', PREV_PROFILE: 'profile-prev' },
 };
+
+export const outputIcon = (type: string, key: string | null): string | undefined => (key ? OUTPUT_ICONS[type]?.[key] : undefined);
 
 /** The buttons on the front: the Steam button and the quick menu must stay on one of them. */
 export const FRONT = [
