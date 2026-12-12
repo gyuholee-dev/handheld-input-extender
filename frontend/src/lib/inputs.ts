@@ -27,7 +27,7 @@ export const ORIGINAL: Record<string, Output> = {
   LeftTrigger: pad('LT'), RightTrigger: pad('RT'), DPadUp: pad('DPAD_UP'), DPadDown: pad('DPAD_DOWN'), DPadLeft: pad('DPAD_LEFT'),
   DPadRight: pad('DPAD_RIGHT'), LeftStick: pad('L3'), RightStick: pad('R3'), Select: pad('VIEW'), Start: pad('MENU'), Guide: pad('GUIDE'),
   QuickAccess: pad('QUICK'), QuickAccess2: pad('SCREENSHOT'), Keyboard: pad('KEYBOARD'), LeftPaddle1: pad('L4'), LeftPaddle2: pad('L5'),
-  RightPaddle1: pad('R4'), RightPaddle2: pad('R5'),
+  RightPaddle1: pad('R4'), RightPaddle2: pad('R5'), LeftStickTouch: pad('L3_TOUCH'), RightStickTouch: pad('R3_TOUCH'),
 };
 
 /** The icon of each output that has one: by kind (the keyboard has none), then key. */
