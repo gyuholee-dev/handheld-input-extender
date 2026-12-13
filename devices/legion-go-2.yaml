@@ -58,3 +58,4 @@ analog:
     LeftStick: { x: 14, y: 15 }
     RightStick: { x: 16, y: 17 }
   triggers: { LeftTrigger: 22, RightTrigger: 23 }
+  buttons: [18, 19, 20, 21]

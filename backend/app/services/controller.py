@@ -42,6 +42,7 @@ class Controller:
         self.held_lock = threading.Lock()   # its own: pressing a layer button must not wait for effects being applied
         self.listener = lambda state: None  # told after every change, with the new state
         self.capture = None                 # the screen that waits for a button: told each press; None ends it
+        self.keyboard = False               # a real keyboard was used last, not the controller (services/keyboard.py)
 
     def _restore(self) -> Switching:
         """The base profile survives a restart of the daemon, not a reboot (the runtime folder is emptied then)."""
@@ -95,6 +96,12 @@ class Controller:
             self.capture = None
             waiting(None)
             self.refresh()
+
+    def typing(self, keyboard: bool) -> None:
+        with self.lock:
+            if keyboard != self.keyboard:
+                self.keyboard = keyboard
+                self.publish()
 
     def captured(self, source: str, pressed: bool) -> None:
         listener = self.capture      # not under the lock: an effect being applied does not hold up a press
@@ -163,6 +170,7 @@ class Controller:
                 "game_mode": self.game_mode,
                 "app_on_screen": self.own_app,
                 "app_open": self.app_windows > 0,
+                "keyboard": self.keyboard,
                 "profiles": [{"id": profile.id, "name": profile.name} for profile in self.store.profiles()],
                 "revision": self.revision,
                 "settings": settings.model_dump(),

@@ -11,6 +11,8 @@ const OWN_LINE = byName(import.meta.glob<string>('../assets/icons-line/*.svg', {
 
 // filled where a shape can be; the strokes left are lines by nature (a plus, a check, an arrow's shaft)
 const COMMON: Record<string, string> = {
+  enter: '<path d="M19 5v6a3 3 0 0 1-3 3H6m0 0 4-4m-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  space: '<path d="M4 9v5h16V9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
   plus: '<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
   check: '<path d="m5 12.5 5 5 9-11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
   more: '<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>',

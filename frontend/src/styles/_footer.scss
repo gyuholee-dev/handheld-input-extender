@@ -86,6 +86,8 @@
       background: var(--hint); // filled, the letter cut out of it
       font: 700 11px system-ui, sans-serif;
       color: var(--bar);
+
+      > .icon { width: 15px; height: 15px; }
     }
   }
 }

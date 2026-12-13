@@ -77,7 +77,7 @@ export function PressAssign({ together, max, done, cancel }: Props) {
 
   const hint = (source: string, button: string, label: string, finish: () => void) => (
     <HoldKey
-      button={button} label={label} holding={held === source} press={() => hold(source)}
+      pad button={button} label={label} holding={held === source} press={() => hold(source)}
       release={() => hold(null)} drop={() => hold(null)} done={() => { hold(null); finish(); }}
     />
   );

@@ -21,6 +21,7 @@ from app.services.controller import Controller, Effect
 from app.services.extensions import ExtensionHost
 from app.services.inputplumber import InputPlumber, handled_buttons, holders, taken_over, uses_profile
 from app.services.inputs import InputEffect
+from app.services.keyboard import KeyboardWatch
 from app.services.panel import PanelEffect
 from app.services.overlay_feed import RETRY_SECONDS, Feed, OverlayEffect
 from app.services.runner import Runner
@@ -180,7 +181,7 @@ def build_effects(device: Device, paths: config.Paths, feed: Feed, screens: Scre
 
     panel.extensions = ExtensionHost(paths.data / "extensions", show_extension)
     panel.on_lit = panel.extensions.panel
-    return [RemapEffect(InputPlumber(device, paths.runtime)), inputs, overlay, panel]
+    return [RemapEffect(InputPlumber(device, paths.runtime)), inputs, overlay, panel, KeyboardWatch(device)]
 
 
 def write_token(paths: config.Paths) -> str:
@@ -218,6 +219,9 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
 
     controller.listener = publish
     overlays = [effect for effect in effects if isinstance(effect, OverlayEffect)]
+    for effect in effects:
+        if isinstance(effect, KeyboardWatch):
+            effect.told = controller.typing
     for effect in effects:
         if isinstance(effect, InputEffect):
             effect.on_profile = controller.cycle

@@ -51,3 +51,19 @@
     @include phone { padding: 0 8px; }
   }
 }
+
+// the keys in place of the bumpers' signs, filled as those are (also in a popup): as wide as the word needs
+kbd.bumperkey {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--sub);
+  color: var(--card);
+  font: 700 10px system-ui, sans-serif;
+
+  @include phone { display: none; }
+}

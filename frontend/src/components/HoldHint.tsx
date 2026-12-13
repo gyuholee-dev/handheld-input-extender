@@ -4,8 +4,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { HoldKey } from './HoldKey';
 
-// what the controller's Y sends in Steam's desktop layouts: Space (Steam Deck's), Page Down (Xbox's)
-const isY = (key: string) => key === ' ' || key === 'PageDown';
+// what the controller's Y sends in the handheld's desktop layout
+const isY = (key: string) => key === ' ';
 const TYPING = 'textarea, input[type=text], input[type=number], input:not([type])';
 
 interface Props {

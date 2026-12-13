@@ -80,7 +80,9 @@ export interface DaemonState {
   locked: boolean;
   game_mode: boolean;
   app_on_screen: boolean; // this app itself is what the game mode screen shows: nothing is mapped then
-  app_open: boolean; // a window of the device's own app is up
+  app_open: boolean;
+  /** a real keyboard was used on the device after the controller */
+  keyboard: boolean; // a window of the device's own app is up
   panel: 'on' | 'off' | 'waiting';
   error: string | null;
 }

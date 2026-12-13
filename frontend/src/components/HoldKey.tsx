@@ -2,6 +2,8 @@
 // A controller button that does something when held, as a hint: the ring around its letter, and on it the gauge while it is
 // held. The end of the gauge's animation is the end of the hold. The same with the pointer on it.
 
+import { FootKey } from './FootKey';
+
 interface Props {
   button: string;
   label: string;
@@ -12,12 +14,14 @@ interface Props {
   /** the pointer left: the hold is given up */
   drop: () => void;
   done: () => void;
+  /** always the controller's sign */
+  pad?: boolean;
   /** pressed with A or Enter while it has the focus */
   activate?: () => void;
   ref?: React.Ref<HTMLButtonElement>;
 }
 
-export function HoldKey({ button, label, holding, disabled, press, release, drop, done, activate, ref }: Props) {
+export function HoldKey({ button, label, holding, disabled, press, release, drop, done, activate, pad, ref }: Props) {
   return (
     // a click leaves the focus and the selection where they are: it acts on what is selected
     <button
@@ -27,7 +31,7 @@ export function HoldKey({ button, label, holding, disabled, press, release, drop
       onPointerCancel={drop} onContextMenu={(event) => event.preventDefault()}
     >
       <span className="footer__key">
-        <kbd>{button}</kbd>
+        <FootKey button={button} pad={pad} />
         {!disabled && (
           <svg className="footer__gauge" viewBox="0 0 28 28" aria-hidden="true">
             <circle className="footer__rail" cx="14" cy="14" r="12.5" />

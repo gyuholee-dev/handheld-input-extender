@@ -3,6 +3,7 @@
 // open whatever is chosen: the user closes it.
 import { useEffect, useState, useRef } from 'react';
 import type { Catalog, Output } from '@/api/types';
+import { BumperSign } from '@/components/BumperSign';
 import { HoldHint } from '@/components/HoldHint';
 import { Icon } from '@/components/Icon';
 import { Modal } from '@/components/Modal';
@@ -91,13 +92,13 @@ export function OutputDialog({ input, close }: { input: InputRef; close: () => v
       <HoldHint label={t.outputs.footerY} tap={() => clear(undefined)} held={() => clear([{ type: 'none', key: null }])} />
     )} bar={
       <div className="picker__kinds" ref={kinds}>
-        <Icon name="lb" className="picker__bumper picker__bumper--left" />
+        <BumperSign side="left" className="picker__bumper" />
         <div className="choice picker__tabs">
           {KINDS.map((item) => (
             <button key={item} className={kind === item ? 'is-on' : undefined} onClick={() => show(item)}>{t.outputs[item]}</button>
           ))}
         </div>
-        <Icon name="rb" className="picker__bumper picker__bumper--right" />
+        <BumperSign side="right" className="picker__bumper" />
       </div>
     } title={<>
       {name.icon && <Icon name={name.icon} />}<span>{name.label}</span>

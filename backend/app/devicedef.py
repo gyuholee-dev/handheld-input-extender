@@ -70,6 +70,7 @@ class AnalogReport(Strict):
     size: int = 64
     sticks: dict[Literal["LeftStick", "RightStick"], StickBytes] = Field(default_factory=dict)
     triggers: dict[Literal["LeftTrigger", "RightTrigger"], int] = Field(default_factory=dict)
+    buttons: list[int] = Field(default_factory=list)      # the bytes that are 0 while no button is pressed
 
 
 class Device(Strict):

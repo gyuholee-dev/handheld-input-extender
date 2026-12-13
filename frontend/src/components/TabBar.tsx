@@ -5,7 +5,7 @@ import { releaseActive } from '@/lib/active';
 import { onBumper } from '@/lib/bumpers';
 import { t } from '@/locales';
 import { useAppStore, type Tab } from '@/stores/appStore';
-import { Icon } from './Icon';
+import { BumperSign } from './BumperSign';
 
 export function TabBar() {
   const tab = useAppStore((s) => s.tab);
@@ -21,13 +21,13 @@ export function TabBar() {
   }));
   return (
     <div className="tabbar">
-      <Icon name="lb" className="tabbar__bumper tabbar__bumper--left" />
+      <BumperSign side="left" className="tabbar__bumper" />
       <nav className="tabbar__tabs">
         {tabs.map((item) => (
           <button key={item} className={tab === item ? 'tabbar__tab is-on' : 'tabbar__tab'} aria-current={tab === item} onClick={() => setTab(item)}>{t.tabs[item]}</button>
         ))}
       </nav>
-      <Icon name="rb" className="tabbar__bumper tabbar__bumper--right" />
+      <BumperSign side="right" className="tabbar__bumper" />
     </div>
   );
 }
