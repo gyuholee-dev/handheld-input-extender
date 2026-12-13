@@ -18,7 +18,13 @@
   --field: light-dark(#efefef, #121212);
   --accent: light-dark(#2f4fd0, #7e96ff);
   --selected: #4a62c8; // the fill of what is chosen, in both themes
-  --hover: light-dark(rgb(0 0 0 / .09), rgb(255 255 255 / .13)); // also where the controller or keyboard is (the attribute `data-active`)
+  --hover: light-dark(rgb(0 0 0 / .09), rgb(255 255 255 / .13)); // what the mouse is over
+  // where the controller or keyboard is (the attribute `data-active`): filled with the far end of the theme, what is in it reversed
+  --focus: light-dark(#222, #fff);
+  --focus-text: light-dark(#fff, #000);
+  // what has a colour keeps it on the focus fill, in the shade that reads there: the other theme's
+  --focus-accent: light-dark(#7e96ff, #2f4fd0);
+  --focus-ok: light-dark(#7fd085, #2e7d32);
   --ok: light-dark(#2e7d32, #7fd085);
   --err: light-dark(#c62828, #ff8a80);
 }

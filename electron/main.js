@@ -9,7 +9,7 @@
 //   --panel          not the app: the page of the built-in panel drawn offscreen for the daemon (panel.js)
 import path from 'node:path';
 import { app, BrowserWindow, ipcMain, Menu, nativeTheme, shell, Tray } from 'electron';
-import { createDaemonClient, followDaemon } from './daemon-client.js';
+import { createDaemonClient, followCapture, followDaemon } from './daemon-client.js';
 import { AUTOSTART, createDesktopOptions } from './desktop-options.js';
 
 const DEV_URL = process.env.HIX_DEV_URL;
@@ -116,6 +116,17 @@ if (process.argv.includes('--panel')) {
     let line;
     const tellAll = (channel, value) => { for (const each of BrowserWindow.getAllWindows()) each.webContents.send(channel, value); };
     followDaemon((state) => { last = state; tellAll('daemon:state', state); }, { logged: (value) => { line = value; tellAll('daemon:log', value); } });
+    // the screen that waits for a button: ended by the page, and by the page going away or out of sight
+    let capture = null;
+    const release = () => { capture?.(); capture = null; };
+    ipcMain.on('capture:start', (event) => {
+      release();
+      const page = event.sender;
+      capture = followCapture((value) => { if (!page.isDestroyed()) page.send('daemon:capture', value); });
+      const window = BrowserWindow.fromWebContents(page);
+      for (const [from, name] of [[page, 'destroyed'], [page, 'did-start-loading'], [window, 'hide']]) from.once(name, release);
+    });
+    ipcMain.on('capture:stop', release);
     ipcMain.on('daemon:subscribe', (event) => {
       if (last !== undefined) event.sender.send('daemon:state', last);
       if (line !== undefined) event.sender.send('daemon:log', line);

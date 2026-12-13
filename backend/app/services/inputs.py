@@ -63,6 +63,7 @@ class InputEffect:
         self.on_lost = lambda: None     # a grabbed device went away
         self.on_profile = lambda step: None                 # "next / previous profile"
         self.on_layer = lambda layer, pressed: None         # the button of a layer
+        self.on_capture = lambda source, pressed: None      # a button, while a screen waits for one
         self.on_view = lambda touch_off, hidden: None       # what the overlay may show
         self.on_values = lambda values: None                # what the sticks and sliders of the screen send
         self.on_page = lambda fingers: None                 # the fingers the page of the built-in panel has
@@ -188,6 +189,9 @@ class InputEffect:
 
     def special(self, name: str, pressed: bool) -> None:
         """A body button was pressed or let go whose output the daemon does."""
+        if name.startswith(outputs.CAPTURE_SIGNAL):
+            self.on_capture(name.removeprefix(outputs.CAPTURE_SIGNAL), pressed)
+            return
         if name.startswith(outputs.layer_signal("")):
             self.on_layer(name.removeprefix(outputs.layer_signal("")), pressed)
             return

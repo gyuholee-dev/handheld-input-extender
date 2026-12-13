@@ -15,8 +15,6 @@
     > .chips { color: var(--accent); }
   }
 
-  &[data-active] > .chips { color: #fff; }
-
   &__input {
     display: inline-flex;
     flex: none;

@@ -5,8 +5,10 @@ from __future__ import annotations
 import hmac
 import json
 import logging
+import queue
+import threading
 import time
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
@@ -152,12 +154,12 @@ def overlay_stream(request: Request) -> StreamingResponse:
     return server_sent(request.app.state.feed)
 
 
-class DeviceAppStream(StreamingResponse):
-    """The stream the device's own app holds while its window is up: the daemon knows of the window as long as the reader is there."""
+class HeldStream(StreamingResponse):
+    """A stream whose reader being there means something: `gone()` is called once, as soon as it is not."""
 
-    def __init__(self, stream: StreamingResponse, control: Controller):
-        super().__init__(stream.body_iterator, media_type=stream.media_type)
-        self.control = control
+    def __init__(self, content, gone: Callable[[], None], media_type: str = "text/event-stream"):
+        super().__init__(content, media_type=media_type)
+        self.gone = gone
 
     async def __call__(self, scope, receive, send):
         there = True
@@ -166,7 +168,7 @@ class DeviceAppStream(StreamingResponse):
             nonlocal there
             if there:
                 there = False
-                self.control.app_closed()
+                self.gone()
 
         async def watched():
             message = await receive()
@@ -174,18 +176,45 @@ class DeviceAppStream(StreamingResponse):
                 left()      # at once: the stream itself only ends at its next line
             return message
 
-        self.control.app_opened()
         try:
             await super().__call__(scope, watched, send)
         finally:
             left()
 
 
+@router.get("/capture")
+def capture_stream(control: Controller = Depends(controller)) -> StreamingResponse:
+    """While this is read the buttons of the device do nothing but be told here, one server-sent event each."""
+    told: queue.Queue = queue.Queue()
+    listener = told.put
+    if not control.start_capture(listener):
+        raise HTTPException(409, "another screen is waiting for a button")
+
+    def events():
+        while True:
+            try:
+                item = told.get(timeout=KEEPALIVE_SECONDS)
+            except queue.Empty:
+                yield ": alive\n\n"
+                continue
+            if item is None:
+                return
+            yield f"data: {json.dumps(item)}\n\n"
+
+    def gone() -> None:      # applying a profile takes a moment: not on the event loop
+        threading.Thread(target=control.end_capture, args=(listener,), name="end capture", daemon=True).start()
+
+    return HeldStream(events(), gone)
+
+
 @router.get("/events")
 def state_stream(request: Request, screen: Literal["desktop"] | None = None, control: Controller = Depends(controller)) -> StreamingResponse:
     """The state (as /state answers it) now and after every change; as events named "log", the last info line of the log."""
     stream = server_sent(request.app.state.states, lambda state: {"": state.get("state"), "log": state.get("log")})
-    return DeviceAppStream(stream, control) if screen else stream
+    if not screen:
+        return stream
+    control.app_opened()
+    return HeldStream(stream.body_iterator, control.app_closed)
 
 
 @router.get("/panel/picture")

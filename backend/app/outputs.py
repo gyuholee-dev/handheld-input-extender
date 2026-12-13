@@ -203,6 +203,9 @@ def layer_signal(layer_id: str) -> str:
     return f"hix_layer_{layer_id}"
 
 
+CAPTURE_SIGNAL = "hix_capture_"      # followed by the button's source: pressed and let go while a screen waits for it
+
+
 def many_signal(source: str) -> str:
     """The signal of an input with several outputs: InputPlumber sends the targets of one mapping one after the other, 80 ms
     apart, and presses and releases that follow each other fast get mixed up. The daemon sends them all at once."""

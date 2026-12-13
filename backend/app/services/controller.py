@@ -7,7 +7,7 @@ import logging
 import threading
 from typing import Any, Protocol
 
-from app.schemas import PASSTHROUGH_ID, Profile, ProfileBody, Settings, passthrough
+from app.schemas import PASSTHROUGH_ID, Profile, ProfileBody, Settings, passthrough, capturing
 from app.services.inputplumber import BackendError
 from app.services.store import Store, StoreError, write_json
 from app.services.switching import Locked, Switching
@@ -41,6 +41,7 @@ class Controller:
         self.held: str | None = None        # the layer whose button is held now
         self.held_lock = threading.Lock()   # its own: pressing a layer button must not wait for effects being applied
         self.listener = lambda state: None  # told after every change, with the new state
+        self.capture = None                 # the screen that waits for a button: told each press; None ends it
 
     def _restore(self) -> Switching:
         """The base profile survives a restart of the daemon, not a reboot (the runtime folder is emptied then)."""
@@ -55,6 +56,8 @@ class Controller:
     def effective(self) -> Profile:
         """The profile in effect: the one in use in game mode, nothing outside it and nothing while this app is on screen (it is
         used with the controller as Steam's desktop layout sends it, so that it can be reached with the arrows and Enter)."""
+        if self.capture:
+            return capturing()
         if not self.game_mode or self.own_app:
             return passthrough()
         profile_id = self.switching.active(self.store.settings().game_profiles)
@@ -71,6 +74,32 @@ class Controller:
         if changed:
             log.info("layer %s", held or "base")
         return changed
+
+    def start_capture(self, listener) -> bool:
+        """Until end_capture the buttons reach only `listener`: it is told {"ready": bool} at once, then
+        {"source": name, "pressed": bool}. False when another screen waits already."""
+        with self.lock:
+            if self.capture:
+                return False
+            self.capture = listener
+            self.refresh()
+            listener({"ready": self.error is None})
+        return True
+
+    def end_capture(self, listener=None) -> None:
+        """The buttons do what they did before. With a `listener`: only if it is still the one that waits."""
+        with self.lock:
+            waiting = self.capture
+            if not waiting or (listener and listener != waiting):
+                return
+            self.capture = None
+            waiting(None)
+            self.refresh()
+
+    def captured(self, source: str, pressed: bool) -> None:
+        listener = self.capture      # not under the lock: an effect being applied does not hold up a press
+        if listener:
+            listener({"source": source, "pressed": pressed})
 
     def refresh(self, force: bool = False) -> None:
         """Looks at the mode and the effects, and applies again when something changed."""

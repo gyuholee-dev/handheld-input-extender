@@ -25,5 +25,11 @@ export function createWebBridge(fetchFn: typeof fetch = (...args) => fetch(...ar
       source.onerror = () => listener(null); // the browser connects again by itself
       return () => source.close();
     },
+    capture: (listener) => {
+      const source = events('/api/capture');
+      source.onmessage = (message) => listener(JSON.parse(message.data));
+      source.onerror = () => { source.close(); listener(null); }; // not taken up again by itself
+      return () => source.close();
+    },
   };
 }

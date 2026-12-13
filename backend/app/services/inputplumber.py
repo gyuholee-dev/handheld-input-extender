@@ -13,7 +13,7 @@ import yaml
 
 from app import outputs
 from app.devicedef import Device
-from app.schemas import Profile
+from app.schemas import CAPTURE_ID, Profile
 
 log = logging.getLogger(__name__)
 
@@ -41,13 +41,32 @@ def handled_buttons(profile: Profile, device: Device) -> dict:
 
 def uses_profile(profile: Profile, device: Device) -> bool:
     """Whether InputPlumber needs a profile of ours for this one."""
-    return bool(handled_buttons(profile, device) or profile.layers or taken_over(profile, device))
+    return bool(profile.id == CAPTURE_ID or handled_buttons(profile, device) or profile.layers or taken_over(profile, device))
 
 
 def holders(profile: Profile, device: Device) -> dict[str, str]:
     """The body buttons that hold a layer: button -> layer id. Only those InputPlumber handles: the daemon cannot hold a
     layer by a key it reads itself."""
     return {layer.hold: layer.id for layer in profile.layers if device.button(layer.hold) and not device.button(layer.hold).key}
+
+
+def captured_buttons(device: Device) -> list[str]:
+    """The buttons that can be chosen by pressing them: those InputPlumber handles. A stick's touch is not one, as a thumb
+    that only rests on the stick would choose it."""
+    return [button.source for button in device.buttons if not button.key and not button.source.endswith("StickTouch")]
+
+
+def capture_profile(device: Device, original: dict[str, Any]) -> dict[str, Any]:
+    """Each button sends its own signal and nothing else; the sticks and triggers send nothing."""
+    buttons = captured_buttons(device)
+    mapping = [entry for entry in original.get("mapping", [])
+               if entry.get("source_event", {}).get("gamepad", {}).get("button") not in buttons]
+    mapping += [{"name": f"{source} capture (hix)", "source_event": {"gamepad": {"button": source}},
+                 "target_events": [{"dbus": outputs.CAPTURE_SIGNAL + source}]} for source in buttons]
+    mapping += [{"name": f"{source} capture (hix)",
+                 "source_event": {"gamepad": {"axis" if kind == "stick" else "trigger": {"name": source}}},
+                 "target_events": []} for source, kind in outputs.ANALOG.items()]
+    return {"version": 1, "kind": "DeviceProfile", "name": NAME_PREFIX + CAPTURE_ID, "mapping": mapping}
 
 
 def build_profile(profile: Profile, device: Device, original: dict[str, Any]) -> dict[str, Any]:
@@ -197,7 +216,8 @@ class InputPlumber:
             self.reset()
             return
         original = yaml.safe_load(self.original.read_text(encoding="utf-8"))
-        built = build_profile(profile, self.device, original)
+        built = (capture_profile(self.device, original) if profile.id == CAPTURE_ID
+                 else build_profile(profile, self.device, original))
         self.file.parent.mkdir(parents=True, exist_ok=True)
         self.file.write_text(yaml.safe_dump(built, sort_keys=False, allow_unicode=True), encoding="utf-8")
         self.file.chmod(0o644)

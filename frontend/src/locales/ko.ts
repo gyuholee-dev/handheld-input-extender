@@ -26,7 +26,8 @@ export const ko = {
   defaults: { footer: '기본값' },
   outputs: {
     original: '기본값', none: '없음', together: '다중 출력', pick: '출력 선택', gamepad: '게임패드', keyboard: '키보드', mouse: '마우스',
-    system: '시스템', app: '앱', amount: '밀리는 정도', capture: '키를 눌러 입력', capturing: '원하는 키를 누르세요',
+    system: '시스템', app: '앱', amount: '밀리는 정도', press: '눌러서 지정', pressing: '지정할 버튼을 누르세요', holdConfirm: '길게 확인', holdCancel: '길게 취소',
+    pressFailed: '버튼 입력을 받을 수 없습니다.',
     captureFail: '지정할 수 없는 키입니다.', footerY: '기본값·삭제',
     togetherNote: '켜면 출력을 여러 개 고를 수 있고, 버튼 하나로 모두 함께 보냅니다.',
   },

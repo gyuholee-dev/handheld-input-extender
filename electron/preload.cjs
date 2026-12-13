@@ -12,6 +12,16 @@ contextBridge.exposeInMainWorld('hix', {
     set: (patch) => ipcRenderer.invoke('desktop:set', patch),
   },
   request: (method, path, body) => ipcRenderer.invoke('daemon:request', method, path, body),
+  /** `listener(event)` for each button pressed while this is held, `listener(null)` when it ends by itself. */
+  capture: (listener) => {
+    const handle = (_event, value) => listener(value);
+    ipcRenderer.on('daemon:capture', handle);
+    ipcRenderer.send('capture:start');
+    return () => {
+      ipcRenderer.removeListener('daemon:capture', handle);
+      ipcRenderer.send('capture:stop');
+    };
+  },
   /** `listener(state)` after every change of the daemon, `listener(null)` while it cannot be reached. */
   subscribe: (listener, logged) => {
     const handle = (_event, state) => listener(state);

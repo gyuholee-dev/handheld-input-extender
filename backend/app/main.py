@@ -221,6 +221,7 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
     for effect in effects:
         if isinstance(effect, InputEffect):
             effect.on_profile = controller.cycle
+            effect.on_capture = controller.captured
             effect.on_view = lambda off, hidden: [overlay.set_view(off, hidden) for overlay in overlays]
 
     def look_for_game_mode(watchers: Watchers) -> None:

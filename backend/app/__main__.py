@@ -45,6 +45,7 @@ class Server(uvicorn.Server):
     def handle_exit(self, sig, frame) -> None:
         # the event streams do not end by themselves, and the server waits for them before shutting the app down
         app = self.config.app
+        app.state.controller.end_capture()
         app.state.feed.close()
         app.state.states.close()
         super().handle_exit(sig, frame)

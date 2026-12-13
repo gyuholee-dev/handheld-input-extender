@@ -2,6 +2,7 @@
 // Y in a footer. Let go at once: `tap`. Held until the gauge on the ring around the Y has closed: `held`. The same with the pointer on it.
 // The end of the ring's animation is the end of the hold.
 import { useEffect, useRef, useState } from 'react';
+import { HoldKey } from './HoldKey';
 
 // what the controller's Y sends in Steam's desktop layouts: Space (Steam Deck's), Page Down (Xbox's)
 const isY = (key: string) => key === ' ' || key === 'PageDown';
@@ -60,23 +61,6 @@ export function HoldHint({ label, disabled, tap, held: long }: Props) {
     };
   });
 
-  return (
-    // it takes neither the focus nor the selection: it acts on what is selected
-    <button
-      ref={button} type="button" className={holding ? 'footer__hint is-holding' : 'footer__hint'} disabled={disabled} tabIndex={-1} data-passive
-      onPointerDown={(event) => { event.preventDefault(); press(); }} onPointerUp={release} onPointerLeave={() => hold(false)}
-      onPointerCancel={() => hold(false)} onContextMenu={(event) => event.preventDefault()}
-    >
-      <span className="footer__key">
-        <kbd>Y</kbd>
-        {!disabled && (
-          <svg className="footer__gauge" viewBox="0 0 28 28" aria-hidden="true">
-            <circle className="footer__rail" cx="14" cy="14" r="12.5" />
-            {holding && <circle className="footer__fill" cx="14" cy="14" r="12.5" pathLength="100" onAnimationEnd={closed} />}
-          </svg>
-        )}
-      </span>
-      {label}
-    </button>
-  );
+  return <HoldKey ref={button} button="Y" label={label} holding={holding} disabled={disabled}
+    press={press} release={release} drop={() => hold(false)} done={closed} />;
 }

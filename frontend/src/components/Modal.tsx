@@ -9,9 +9,9 @@ import { Icon } from './Icon';
 /** Given to a side panel that was closed: it slides out and then calls this. */
 export const Leaving = createContext<(() => void) | null>(null);
 
-interface Props { title?: ReactNode; side?: 'left' | 'right'; onClose: () => void; children: ReactNode; /** a popup's footer: what is at its left end, and more hints after A and B */ footStart?: ReactNode; foot?: ReactNode }
+interface Props { title?: ReactNode; side?: 'left' | 'right'; onClose: () => void; children: ReactNode; /** laid over the bar and the body */ over?: ReactNode; /** under the head and above what scrolls */ bar?: ReactNode; /** at the right of the head, before the close button */ headEnd?: ReactNode; /** more hints in a popup's footer, after A and B */ foot?: ReactNode }
 
-export function Modal({ title, side, onClose, children, footStart, foot }: Props) {
+export function Modal({ title, side, onClose, children, headEnd, foot, bar, over }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const leaving = useContext(Leaving);
   const gone = side ? leaving : null; // a popup opened from a panel is not the panel
@@ -45,13 +45,17 @@ export function Modal({ title, side, onClose, children, footStart, foot }: Props
         {title !== undefined && (
           <div className="modal__head">
             <h2 className="modal__title">{title}</h2>
+            {headEnd && <div className="modal__headend">{headEnd}</div>}
             <button className="iconbutton" aria-label={t.dialog.close} onClick={onClose}><Icon name="window-close" /></button>
           </div>
         )}
-        <div className="modal__body">{children}</div>
+        <div className="modal__main">
+          {bar}
+          <div className="modal__body">{children}</div>
+          {over}
+        </div>
         {!side && (
           <div className="modal__foot">
-            {footStart && <div className="modal__footstart">{footStart}</div>}
             <Hint button="A" label={t.footer.select} press={() => ref.current!.querySelector<HTMLElement>('[data-active]')?.click()} />
             <Hint button="B" label={t.footer.back} press={onClose} />
             {foot}

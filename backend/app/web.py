@@ -25,13 +25,13 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
        "connect-src 'self'; frame-src http://127.0.0.1:*; object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
 PROFILE = r"[a-z0-9-]{1,40}"
 ALLOWED = (
-    ("GET", re.compile(r"/api/(info|profiles|settings|events|overlay/stream|panel/picture)")),
+    ("GET", re.compile(r"/api/(info|profiles|settings|events|capture|overlay/stream|panel/picture)")),
     ("POST", re.compile(r"/api/(profiles|log|log/export)")),
     ("PUT", re.compile(rf"/api/profiles/{PROFILE}")),
     ("DELETE", re.compile(rf"/api/profiles/{PROFILE}")),
     ("PATCH", re.compile(r"/api/settings")),
 )
-STREAMS = ("/api/events", "/api/overlay/stream")
+STREAMS = ("/api/events", "/api/capture", "/api/overlay/stream")
 MAX_STREAMS = 8          # open pages that follow changes; each one holds a thread
 MAX_BODY = 256 * 1024
 

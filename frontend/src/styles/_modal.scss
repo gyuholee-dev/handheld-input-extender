@@ -63,7 +63,23 @@
     color: var(--sub);
   }
 
-  &__footstart { margin-right: auto; } // the hints stay at the right end
+  &__headend {
+    display: flex;
+    flex: none;
+    align-items: center;
+    margin: 0 8px 0 auto; // the room before the close button
+
+    > button { margin-right: 15px; }
+  }
+
+  // the tabs and the body: what something may be laid over
+  &__main { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+
+  &:not(&--side) &__head { height: 54px; padding: 0 12px 0 18px; }
+
+  // the buttons in a popup's head are lower than elsewhere
+  &:not(&--side) &__head button { height: 30px; min-height: 30px; }
+  &:not(&--side) &__head .iconbutton { width: 30px; }
 
   // a side panel's head is a bar like the app's header; a popup's has the popup's own colour
   &--side &__head { background: var(--bar); }
@@ -81,7 +97,7 @@
 
   // from the input to what it sends
   &__arrow { margin: 0 10px; color: var(--sub); }
-  &__body { flex: 1; min-height: 0; overflow: auto; padding: 14px 18px 18px; }
+  &__body { flex: 1; min-height: 0; overflow: auto; padding: 18px; }
 }
 
 .dialog__text { margin: 4px 0 16px; line-height: 1.5; }

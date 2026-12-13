@@ -13,11 +13,11 @@ import { releaseActive } from '@/lib/active';
 import { onBumper } from '@/lib/bumpers';
 import { assign } from '@/lib/change';
 import { INPUTS, ORIGINAL, outputIcon } from '@/lib/inputs';
-import { keyFromCode } from '@/lib/keys';
 import { outputLabel } from '@/lib/outputs';
 import { t } from '@/locales';
 import { currentProfile, useAppStore } from '@/stores/appStore';
 import type { InputRef } from '@/stores/dialogStore';
+import { PressAssign } from './PressAssign';
 
 type Kind = keyof Catalog;
 const KINDS: Kind[] = ['gamepad', 'keyboard', 'mouse', 'system', 'app'];
@@ -42,8 +42,7 @@ export function OutputDialog({ input, close }: { input: InputRef; close: () => v
   const mapped = mappingOf(profile, inLayer, input);
   const [together, setTogether] = useState((mapped?.length ?? 0) > 1);
   const [kind, setKind] = useState<Kind>(mapped?.[0] && mapped[0].type !== 'none' ? mapped[0].type : 'gamepad');
-  const [capturing, setCapturing] = useState(false);
-  const [refused, setRefused] = useState(false);
+  const [pressing, setPressing] = useState(false);
 
   const real = (mapped ?? []).filter((o) => o.type !== 'none');
   const chosen = (type: string, key: string) => real.some((o) => o.type === type && o.key === key);
@@ -61,44 +60,46 @@ export function OutputDialog({ input, close }: { input: InputRef; close: () => v
     void assign(inLayer, input, next.length ? next : undefined);
   };
   const clear = (outputs: Output[] | undefined) => void assign(inLayer, input, outputs);
-  const show = (next: Kind) => { setKind(next); setCapturing(false); setRefused(false); };
+  const show = (next: Kind) => setKind(next);
 
   // LB and RB: the kind before and after, around the ends. Not while a popup lies over this one.
-  const bar = useRef<HTMLDivElement>(null);
+  const kinds = useRef<HTMLDivElement>(null);
   useEffect(() => onBumper((step) => {
-    if ([...document.querySelectorAll('dialog[open]')].at(-1) !== bar.current?.closest('dialog')) return;
+    if ([...document.querySelectorAll('dialog[open]')].at(-1) !== kinds.current?.closest('dialog')) return;
     releaseActive();
     show(KINDS[(KINDS.indexOf(kind) + step + KINDS.length) % KINDS.length]);
   }));
-
-  useEffect(() => {
-    if (!capturing) return;
-    const onKey = (event: KeyboardEvent) => {
-      event.preventDefault();
-      event.stopPropagation();
-      const key = keyFromCode(event.code);
-      setCapturing(false);
-      setRefused(!key);
-      if (key) pick({ type: 'keyboard', key });
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  });
 
   const name = inputName(input);
   const region = input.kind === 'region';
   // the title says what the input sends now: what is set here, else what a layer takes over, else what the button is
   const sent = mapped ?? (inLayer ? mappingOf(profile, null, input) : undefined) ?? original;
   return (
-    <Modal onClose={close} footStart={
+    <Modal onClose={close} headEnd={<>
+        <button onClick={() => setPressing(true)}>{t.outputs.press}</button>
         <div className="picker__together" title={t.outputs.togetherNote}>
           <span>{t.outputs.together}</span>
           <input type="checkbox" className="switch" aria-label={t.outputs.together} checked={together} onChange={(e) => setTogether(e.target.checked)} />
         </div>
-    } foot={!region && (
+    </>} over={pressing && (
+      <PressAssign together={together} max={MAX} cancel={() => setPressing(false)} done={(outputs) => {
+        setPressing(false);
+        if (outputs.length) clear(outputs);
+      }} />
+    )} foot={!region && (
       // back to what it is without a setting, or (held) sending nothing
       <HoldHint label={t.outputs.footerY} tap={() => clear(undefined)} held={() => clear([{ type: 'none', key: null }])} />
-    )} title={<>
+    )} bar={
+      <div className="picker__kinds" ref={kinds}>
+        <Icon name="lb" className="picker__bumper picker__bumper--left" />
+        <div className="choice picker__tabs">
+          {KINDS.map((item) => (
+            <button key={item} className={kind === item ? 'is-on' : undefined} onClick={() => show(item)}>{t.outputs[item]}</button>
+          ))}
+        </div>
+        <Icon name="rb" className="picker__bumper picker__bumper--right" />
+      </div>
+    } title={<>
       {name.icon && <Icon name={name.icon} />}<span>{name.label}</span>
       {sent.length > 0 && <><span className="modal__arrow">›</span><OutputChips outputs={sent} catalog={catalog} /></>}
     </>}>
@@ -111,23 +112,6 @@ export function OutputDialog({ input, close }: { input: InputRef; close: () => v
         </div>
       ))}
 
-      <div className="picker__kinds" ref={bar}>
-        <Icon name="lb" className="picker__bumper picker__bumper--left" />
-        <div className="choice picker__tabs">
-          {KINDS.map((item) => (
-            <button key={item} className={kind === item ? 'is-on' : undefined} onClick={() => show(item)}>{t.outputs[item]}</button>
-          ))}
-        </div>
-        <Icon name="rb" className="picker__bumper picker__bumper--right" />
-      </div>
-      {kind === 'keyboard' && (
-        <div className="picker__capture">
-          <button className={capturing ? 'is-on' : undefined} onClick={() => { setCapturing(!capturing); setRefused(false); }}>
-            {capturing ? t.outputs.capturing : t.outputs.capture}
-          </button>
-          {refused && <span className="note">{t.outputs.captureFail}</span>}
-        </div>
-      )}
       <div className={`picker__grid picker__grid--${kind}`}>
         {catalog[kind].map((entry) => {
           const icon = outputIcon(kind, entry.key);

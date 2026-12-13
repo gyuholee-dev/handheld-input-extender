@@ -69,6 +69,9 @@ export interface Settings {
 
 export const PASSTHROUGH_ID = 'passthrough';
 
+/** While a screen waits for a button (GET /api/capture): first whether the buttons tell, then each press and release. */
+export type CaptureEvent = { ready: boolean } | { source: string; pressed: boolean };
+
 /** What the daemon tells after every change (GET /api/events). */
 export interface DaemonState {
   active_profile: string;

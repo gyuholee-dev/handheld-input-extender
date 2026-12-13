@@ -144,3 +144,23 @@ def test_a_change_of_a_profile_shows_in_the_state_even_when_its_name_stays(world
     assert client.put(f"/api/profiles/{profile}", json={"name": "same", "buttons": {"LeftPaddle1": {"type": "gamepad", "key": "A"}}}).status_code == 200
     after = client.get("/api/state").json()
     assert after["profiles"] == before["profiles"] and after["revision"] != before["revision"]
+
+
+def test_while_a_screen_waits_for_a_button_it_alone_is_told(world):
+    client, effect, _, _ = world
+    control = client.app.state.controller
+    profile = new(client)
+    client.post("/api/state/activate", json={"profile_id": profile})
+    told = []
+    listener = told.append
+    assert control.start_capture(listener)
+    assert effect.applied[-1] == "capture" and told == [{"ready": True}]
+    assert not control.start_capture(lambda item: None)      # one screen at a time
+    assert client.get("/api/capture").status_code == 409
+    control.captured("LeftPaddle1", True)
+    control.end_capture(lambda item: None)                   # not the one that waits: nothing happens
+    assert effect.applied[-1] == "capture" and told[-1] == {"source": "LeftPaddle1", "pressed": True}
+    control.end_capture(listener)
+    assert effect.applied[-1] == profile and told[-1] is None
+    control.captured("LeftPaddle1", False)
+    assert told[-1] is None

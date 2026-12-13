@@ -3,7 +3,7 @@
 import { flushLog, log } from '@/lib/logger';
 import { t } from '@/locales';
 import type { Api, LogLine } from './client';
-import type { DaemonState, Info, Profile, ProfileBody, Settings } from './types';
+import type { CaptureEvent, DaemonState, Info, Profile, ProfileBody, Settings } from './types';
 
 export interface DesktopOptions { autostart: boolean; tray: boolean }
 
@@ -15,6 +15,8 @@ export interface Bridge {
   request: (method: string, path: string, body?: unknown) => Promise<{ status: number; data: unknown }>;
   /** `logged` gets the last info line of the daemon's log, now and after every new one. */
   subscribe: (listener: (state: unknown) => void, logged?: (line: LogLine) => void) => () => void;
+  /** Holds the stream of button presses until stopped; `listener(null)` when it ends by itself. */
+  capture: (listener: (event: unknown) => void) => () => void;
 }
 
 export class ApiError extends Error {
@@ -41,6 +43,7 @@ export function createHttpApi(bridge: Bridge): Api {
     updateSettings: (patch) => call<Settings>('PATCH', '/api/settings', patch),
     activate: async (id) => { await call('POST', '/api/state/activate', { profile_id: id }); },
     exportLog: async () => (await call<{ path: string }>('POST', '/api/log/export', {})).path,
+    capture: (told) => bridge.capture((event) => told(event as CaptureEvent | null)),
     subscribe: (changed, logged) => {
       let was: boolean | undefined;
       return bridge.subscribe((state) => {

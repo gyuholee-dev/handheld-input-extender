@@ -15,6 +15,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, PrivateAttr, 
 from app import outputs
 
 PASSTHROUGH_ID = "passthrough"
+CAPTURE_ID = "capture"      # in effect while a screen waits for a button to be pressed; never stored
 WHEEL_INPUTS = ("up", "down", "click")
 # regions touching each other share an edge; this much overlap is rounding, not a second region on the same spot
 OVERLAP_TOLERANCE = 1e-6
@@ -304,6 +305,11 @@ class Profile(ProfileBody):
 def passthrough() -> Profile:
     """The built-in profile that changes nothing."""
     return Profile(id=PASSTHROUGH_ID, name="통과")
+
+
+def capturing() -> Profile:
+    """The buttons tell the daemon that they are pressed and reach nothing else (services/inputplumber.py)."""
+    return Profile(id=CAPTURE_ID, name="지정 대기")
 
 
 class OverlaySettings(Strict):

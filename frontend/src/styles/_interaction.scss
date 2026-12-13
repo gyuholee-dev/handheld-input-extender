@@ -1,9 +1,10 @@
 @use 'mixins' as *;
 
-// Hover (with a mouse) and focus (the attribute `data-active`, see lib/active.ts: where the controller or keyboard is) look the same: a
-// lighter shade over the thing, never a line around it and never the accent.
+// Hover (with a mouse): a lighter shade over the thing, never a line around it and never the accent.
+// Focus (the attribute `data-active`, see lib/active.ts: where the controller or keyboard is): filled with --focus, its text and icons
+// in --focus-text, over hover and choice. It is said at the end of this file.
 // Chosen (`is-on`): what holds now (the tab, the layer, the profile, a setting). The accent as the fill; styled with
-// each of them. Focus and choice show together. A block is chosen by being focused, so it has both from the focus.
+// each of them. A block is chosen by being focused, so the focus is all it shows.
 
 // No change of colour fades, here or in the pages: moving the focus fast or switching a tab would leave what is left still fading out
 // while the next fades in. (Only the built-in panel's page, drawn by the CPU, has its own, in _panel.scss.)
@@ -11,11 +12,6 @@
 :where(button, input, textarea, a) {
   outline: none;
   -webkit-tap-highlight-color: transparent;
-}
-
-button.block[data-active]:not(:disabled) {
-  background-color: var(--selected);
-  color: #fff;
 }
 
 // the button that opened a popup or a panel is chosen for as long as it is open (set by components/Modal.tsx)
@@ -32,7 +28,7 @@ button:not(:disabled, .is-on, .is-primary, .overlay__color, [data-opened]) {
 }
 
 // a chosen button (the fill is the accent): a shade over it, as over a field
-button:is(.is-on, .is-primary, [data-opened], .block[data-active]):not(:disabled, .overlay__color) {
+button:is(.is-on, .is-primary, [data-opened]):not(:disabled, .overlay__color) {
   @include pointed { box-shadow: inset 0 0 0 999px var(--hover); }
 }
 
@@ -50,3 +46,40 @@ input:is([type=range], [type=color]):not(:disabled), a { @include pointed { filt
   .drawing [data-part]:hover:not(.is-on) { fill: color-mix(in srgb, var(--part), var(--text) 14%); }
   .drawing__touch:hover > .drawing__screen { fill: color-mix(in srgb, var(--screen), var(--text) 6%); }
 }
+
+// focus. The button that opened what is over the page (`data-opened`) stays the chosen one: the focus is in there, not on it.
+button[data-active]:not(:disabled, .overlay__color, [data-opened]) {
+  background-color: var(--focus);
+  color: var(--focus-text);
+  box-shadow: none;
+
+  * { color: var(--focus-text); }
+
+  // what has a colour of its own keeps it: a changed mapping and "사용 중"
+  &.is-changed :is(.chips, .chips *) { color: var(--focus-accent); }
+  .mark--use { color: var(--focus-ok); }
+}
+
+input:is([type=text], [type=number], :not([type]))[data-active]:not(:disabled),
+textarea[data-active]:not(:disabled) {
+  background-color: var(--focus);
+  color: var(--focus-text);
+  box-shadow: none;
+}
+
+// a switch keeps the colour of its knob apart for off and on
+input.switch[data-active]:not(:disabled) {
+  background-color: var(--focus);
+  box-shadow: none;
+  &::after { background: #777; }
+  &:checked::after { background: var(--selected); }
+}
+
+input:is([type=range], [type=color])[data-active]:not(:disabled), a[data-active] {
+  border-radius: 8px;
+  background-color: var(--focus);
+  color: var(--focus-text);
+}
+
+// a swatch is its colour: a ring in place of a fill
+.overlay__color[data-active] { border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus); }

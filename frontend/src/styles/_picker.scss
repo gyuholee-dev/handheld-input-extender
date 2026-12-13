@@ -16,7 +16,9 @@
   &__kinds {
     display: flex;
     align-items: center;
-    margin-bottom: 10px;
+    flex: none;
+    height: 42px;
+    padding: 0 18px;
   }
 
   &__tabs {
@@ -38,7 +40,6 @@
     @include phone { display: none; } // no controller there, and no room
   }
 
-  &__capture { display: flex; align-items: center; margin-bottom: 10px; > .note { margin-left: 10px; } }
 
   // equal buttons in rows
   &__grid {
@@ -80,4 +81,38 @@
 
   &__row { display: flex; align-items: center; > .iconbutton { margin-left: 4px; } }
   > * + * { margin-top: 4px; }
+}
+
+// waiting for a press: over the tabs and the body, in their colour and seen through, with a box in the middle
+.press {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--card) 85%, transparent);
+
+  &__box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(320px, calc(100% - 36px));
+    padding: 18px;
+    border-radius: 14px;
+    background: var(--btn);
+  }
+
+  &__text { min-height: 1.5em; margin: 0; }
+
+  &__chosen {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 8px 0;
+
+    > .chips { color: var(--text); }
+  }
+
+  &__hints { display: flex; font-size: 13px; color: var(--sub); }
 }

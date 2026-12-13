@@ -3,8 +3,8 @@ import yaml
 
 from app import config
 from app.devicedef import find_device
-from app.schemas import Output, Profile, passthrough
-from app.services.inputplumber import BackendError, InputPlumber, build_profile
+from app.schemas import Output, Profile, capturing, passthrough
+from app.services.inputplumber import BackendError, InputPlumber, build_profile, capture_profile, uses_profile
 
 DEVICE = find_device(config.REPOSITORY_ROOT / "devices", "83N0")
 ORIGINAL = {"version": 1, "kind": "DeviceProfile", "name": "Default", "mapping": [
@@ -89,3 +89,13 @@ def test_a_button_the_daemon_reads_itself_does_not_load_anything_into_inputplumb
     assert loaded == ["p"]
     effect.apply(mapped("Y", "B"), Settings())
     assert loaded == ["p", "p"]
+
+
+def test_waiting_for_a_button_lets_each_only_tell_that_it_is_pressed():
+    built = capture_profile(DEVICE, ORIGINAL)
+    by_name = {entry["name"]: entry for entry in built["mapping"]}
+    assert "Keyboard" not in by_name and "Dial" in by_name
+    assert by_name["LeftPaddle1 capture (hix)"]["target_events"] == [{"dbus": "hix_capture_LeftPaddle1"}]
+    signals = [target["dbus"] for entry in built["mapping"] for target in entry["target_events"]]
+    assert len(signals) == len(set(signals)) and not any("StickTouch" in signal or "Volume" in signal for signal in signals)
+    assert uses_profile(capturing(), DEVICE) and built["name"] == "HIX capture"

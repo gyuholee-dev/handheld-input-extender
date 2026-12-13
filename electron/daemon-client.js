@@ -63,3 +63,28 @@ export function followDaemon(tell, { url = process.env.HIX_API_URL || DEFAULT_UR
   })();
   return () => stop.abort();
 }
+
+/** One reading of /api/capture: `tell(event)` for each, `tell(null)` if it ends without being stopped. Returns the stop. */
+export function followCapture(tell, { url = process.env.HIX_API_URL || DEFAULT_URL, tokenFile = process.env.HIX_TOKEN_FILE || DEFAULT_TOKEN_FILE,
+  fetchFn = fetch } = {}) {
+  const stop = new AbortController();
+  (async () => {
+    try {
+      const token = (await fs.readFile(tokenFile, 'utf8')).trim();
+      const answer = await fetchFn(`${url}/api/capture`, { headers: { Authorization: `Bearer ${token}` }, signal: stop.signal });
+      if (answer.status !== 200) throw new Error(`status ${answer.status}`);
+      let text = '';
+      const decoder = new TextDecoder();
+      for await (const chunk of answer.body) {
+        text += decoder.decode(chunk, { stream: true });
+        const lines = text.split('\n');
+        text = lines.pop();
+        for (const line of lines) if (line.startsWith('data: ')) tell(JSON.parse(line.slice(6)));
+      }
+    } catch {
+      // said below
+    }
+    if (!stop.signal.aborted) tell(null);
+  })();
+  return () => stop.abort();
+}
