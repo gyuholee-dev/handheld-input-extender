@@ -5,8 +5,8 @@ export const ko = {
   window: { minimize: '최소화', maximize: '최대화', close: '닫기' },
   dialog: { ok: '확인', cancel: '취소', close: '닫기', change: '바꾸기', delete: '삭제' },
   help: {
-    title: '도움말', controller: '장치의 앱에서 컨트롤러 조작', move: '이동', select: '선택', back: '뒤로', defaults: '기본값', tabs: '이전 · 다음 탭',
-    steam: 'Steam 메뉴', quick: '퀵 메뉴', pointer: '마우스 포인터', click: '왼쪽 · 오른쪽 클릭', others: '그 밖의 버튼은 앱에서 동작하지 않습니다.',
+    title: '도움말', action: '기능', controller: '컨트롤러', keyboard: '키보드', move: '이동', select: '선택', back: '뒤로', defaults: '기본값', tabs: '이전 · 다음 탭',
+    others: '그 밖의 버튼은 Steam Input에서 지정된 버튼으로 동작합니다.',
   },
   profiles: {
     title: '프로필', new: '새 프로필', import: '가져오기', export: '내보내기', duplicate: '복제', delete: '삭제', rename: '이름 바꾸기',

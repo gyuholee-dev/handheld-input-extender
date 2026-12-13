@@ -15,9 +15,10 @@ export function TabBar() {
 
   // LB and RB: the tab before and after, around the ends
   useEffect(() => onBumper((step) => {
-    if (document.querySelector('dialog[open]')) return;
+    if (document.querySelector('dialog[open]')) return false;
     releaseActive();
     setTab(tabs[(tabs.indexOf(useAppStore.getState().tab) + step + tabs.length) % tabs.length]);
+    return true;
   }));
   return (
     <div className="tabbar">

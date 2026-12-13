@@ -5,7 +5,7 @@ import { followDaemon } from './daemon-client.js';
 
 export const KEYS = {
   South: 'Enter', East: 'Escape', West: 'Space', // A, B, Y
-  LeftBumper: 'PageUp', RightBumper: 'PageDown',
+  LeftBumper: 'Shift+Tab', RightBumper: 'Tab',
   DPadUp: 'Up', DPadDown: 'Down', DPadLeft: 'Left', DPadRight: 'Right',
 };
 const ARROWS = new Set(['Up', 'Down', 'Left', 'Right']);
@@ -14,15 +14,19 @@ export const REPEAT_DELAY_MS = 400, REPEAT_EVERY_MS = 90; // of a held direction
 /** `send(event)` gets what webContents.sendInputEvent takes. */
 export function createPad(send) {
   const held = new Map(); // key -> what stops its repeating
+  const event = (type, key, more = []) => {
+    const [keyCode, ...modifiers] = key.split('+').reverse();
+    send({ type, keyCode, modifiers: [...modifiers.map((name) => name.toLowerCase()), ...more] });
+  };
   const down = (keyCode, repeat) => {
-    send({ type: 'keyDown', keyCode, modifiers: repeat ? ['isautorepeat'] : [] });
+    event('keyDown', keyCode, repeat ? ['isautorepeat'] : []);
     if (keyCode === 'Enter') send({ type: 'char', keyCode: '\r' }); // what presses a button with the focus
   };
   const up = (keyCode) => {
     if (!held.has(keyCode)) return;
     held.get(keyCode)();
     held.delete(keyCode);
-    send({ type: 'keyUp', keyCode });
+    event('keyUp', keyCode);
   };
   return {
     /** an event of the daemon; null: the stream is gone, and with it whatever would let go */

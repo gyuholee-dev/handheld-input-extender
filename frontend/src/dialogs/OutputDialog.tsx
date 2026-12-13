@@ -66,9 +66,10 @@ export function OutputDialog({ input, close }: { input: InputRef; close: () => v
   // LB and RB: the kind before and after, around the ends. Not while a popup lies over this one.
   const kinds = useRef<HTMLDivElement>(null);
   useEffect(() => onBumper((step) => {
-    if ([...document.querySelectorAll('dialog[open]')].at(-1) !== kinds.current?.closest('dialog')) return;
+    if ([...document.querySelectorAll('dialog[open]')].at(-1) !== kinds.current?.closest('dialog')) return false;
     releaseActive();
     show(KINDS[(KINDS.indexOf(kind) + step + KINDS.length) % KINDS.length]);
+    return true;
   }));
 
   const name = inputName(input);

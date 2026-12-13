@@ -7,5 +7,5 @@ export function BumperSign({ side, className }: { side: 'left' | 'right'; classN
   const keyboard = useKeyboard();
   const at = `${className} ${className}--${side}`;
   if (!keyboard) return <Icon name={side === 'left' ? 'lb' : 'rb'} className={at} />;
-  return <kbd className={`${at} bumperkey`}>{side === 'left' ? 'PgUp' : 'PgDn'}</kbd>;
+  return <kbd className={`${at} bumperkey`}>{side === 'left' ? '⇧Tab' : 'Tab'}</kbd>;
 }

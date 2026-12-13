@@ -1,22 +1,30 @@
 .help {
+  width: 100%;
   margin: 0 0 12px;
+  border-collapse: collapse;
+  text-align: left;
 
-  &__title { margin: 0 0 8px; font-size: 14px; }
+  th, td { height: 40px; padding: 0 8px 0 0; }
 
-  &__row {
-    display: flex;
-    align-items: center;
-    min-height: 40px;
-    border-top: 1px solid var(--line);
+  thead th { height: 28px; color: var(--dim); font-size: 12px; font-weight: 400; }
+
+  tbody tr { border-top: 1px solid var(--line); }
+  tbody th { width: 34%; font-weight: 400; }
+
+  td {
+    > .icon { width: 24px; height: 24px; margin-right: 8px; vertical-align: middle; }
+
+    > kbd {
+      display: inline-block;
+      min-width: 24px;
+      height: 22px;
+      margin-right: 4px;
+      padding: 0 6px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      font: 12px/20px system-ui, sans-serif;
+      text-align: center;
+      vertical-align: middle;
+    }
   }
-
-  &__buttons {
-    display: flex;
-    flex: none;
-    width: 80px;
-
-    > .icon { width: 24px; height: 24px; margin-right: 8px; }
-  }
-
-  &__does { margin: 0; }
 }
