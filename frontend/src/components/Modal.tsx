@@ -9,7 +9,7 @@ import { Icon } from './Icon';
 /** Given to a side panel that was closed: it slides out and then calls this. */
 export const Leaving = createContext<(() => void) | null>(null);
 
-interface Props { title?: ReactNode; side?: 'left' | 'right'; onClose: () => void; children: ReactNode; /** laid over the bar and the body */ over?: ReactNode; /** under the head and above what scrolls */ bar?: ReactNode; /** at the right of the head, before the close button */ headEnd?: ReactNode; /** more hints in a popup's footer, after A and B */ foot?: ReactNode }
+interface Props { title?: ReactNode; side?: 'left' | 'right'; onClose: () => void; children: ReactNode; /** laid over all below the head: the bar, the body and a popup's footer */ over?: ReactNode; /** under the head and above what scrolls */ bar?: ReactNode; /** at the right of the head, before the close button */ headEnd?: ReactNode; /** more hints in a popup's footer, after A and B */ foot?: ReactNode }
 
 export function Modal({ title, side, onClose, children, headEnd, foot, bar, over }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -52,15 +52,15 @@ export function Modal({ title, side, onClose, children, headEnd, foot, bar, over
         <div className="modal__main">
           {bar}
           <div className="modal__body">{children}</div>
+          {!side && (
+            <div className="modal__foot">
+              <Hint button="A" label={t.footer.select} press={() => [...ref.current!.querySelectorAll<HTMLElement>('[data-active]')].find((e) => !e.closest('.modal__foot'))?.click()} />
+              <Hint button="B" label={t.footer.back} press={onClose} />
+              {foot}
+            </div>
+          )}
           {over}
         </div>
-        {!side && (
-          <div className="modal__foot">
-            <Hint button="A" label={t.footer.select} press={() => [...ref.current!.querySelectorAll<HTMLElement>('[data-active]')].find((e) => !e.closest('.modal__foot'))?.click()} />
-            <Hint button="B" label={t.footer.back} press={onClose} />
-            {foot}
-          </div>
-        )}
       </div>
     </dialog>
   );

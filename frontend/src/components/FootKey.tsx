@@ -5,7 +5,7 @@ import { Icon } from './Icon';
 
 const KEYS: Record<string, React.ReactNode> = { A: <Icon name="enter" />, B: 'Esc', Y: <Icon name="space" /> };
 
-export function FootKey({ button, pad }: { button: string; /** the controller's even while a keyboard is used */ pad?: boolean }) {
-  const keyboard = useKeyboard();
-  return <kbd>{keyboard && !pad ? KEYS[button] : button}</kbd>;
+export function FootKey({ button, keyboard }: { button: string; /** which sign, whatever is used now */ keyboard?: boolean }) {
+  const used = useKeyboard();
+  return <kbd>{(keyboard ?? used) ? KEYS[button] : button}</kbd>;
 }

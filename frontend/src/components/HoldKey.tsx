@@ -14,14 +14,14 @@ interface Props {
   /** the pointer left: the hold is given up */
   drop: () => void;
   done: () => void;
-  /** always the controller's sign */
-  pad?: boolean;
+  /** which sign to show, whatever is used now */
+  keyboard?: boolean;
   /** pressed with A or Enter while it has the focus */
   activate?: () => void;
   ref?: React.Ref<HTMLButtonElement>;
 }
 
-export function HoldKey({ button, label, holding, disabled, press, release, drop, done, activate, pad, ref }: Props) {
+export function HoldKey({ button, label, holding, disabled, press, release, drop, done, activate, keyboard, ref }: Props) {
   return (
     // a click leaves the focus and the selection where they are: it acts on what is selected
     <button
@@ -31,7 +31,7 @@ export function HoldKey({ button, label, holding, disabled, press, release, drop
       onPointerCancel={drop} onContextMenu={(event) => event.preventDefault()}
     >
       <span className="footer__key">
-        <FootKey button={button} pad={pad} />
+        <FootKey button={button} keyboard={keyboard} />
         {!disabled && (
           <svg className="footer__gauge" viewBox="0 0 28 28" aria-hidden="true">
             <circle className="footer__rail" cx="14" cy="14" r="12.5" />

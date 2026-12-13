@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 from app import config
 from app.devicedef import find_device
-from app.services.keyboard import KeyboardWatch, keyboards
+from app.services.keyboard import KeyboardWatch, keyboards_and_mice
 
 DEVICE = find_device(config.REPOSITORY_ROOT / "devices", "83N0")
 
@@ -26,7 +26,9 @@ def test_only_real_keyboards_of_others_are_found(tmp_path):
     node(tmp_path, 4, "0003", "1234", where="virtual/input")            # InputPlumber's
     node(tmp_path, 5, "0005", "046d", where="virtual/misc/uhid/x")      # Bluetooth
     node(tmp_path, 6, "0003", "046d", keys="10000000000000 0")          # buttons only
-    assert keyboards(DEVICE, tmp_path / "class") == ["event2", "event5"]
+    node(tmp_path, 7, "0003", "046d", keys="ffff0000 0 0 0 0")          # a mouse
+    node(tmp_path, 8, "0003", "17ef", keys="1f0000 0 0 0 0")            # the body controller's
+    assert keyboards_and_mice(DEVICE, tmp_path / "class") == ["event2", "event5", "event7"]
 
 
 class Reader:

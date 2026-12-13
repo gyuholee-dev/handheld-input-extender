@@ -1,17 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Choosing outputs by pressing them. While this is up the device's buttons reach only it (the daemon sees to that), so a
 // press chooses, and confirming and giving up are A and B held. A key of a real keyboard chooses that key.
+// Which was used when this opened holds while it is up (it is what is pressed here that is to be told apart, so it cannot
+// tell): after a keyboard, Enter and Escape held confirm and give up in the same way, and let go early they are chosen.
 import { useEffect, useRef, useState } from 'react';
 import type { Output } from '@/api/types';
 import { HoldKey } from '@/components/HoldKey';
 import { OutputChips } from '@/components/OutputChips';
 import { ORIGINAL } from '@/lib/inputs';
+import { useKeyboard } from '@/lib/keyboardUsed';
 import { keyFromCode } from '@/lib/keys';
 import { t } from '@/locales';
 import { useAppStore } from '@/stores/appStore';
 
 const CONFIRM = 'South'; // A
 const CANCEL = 'East'; // B
+const HELD_KEYS: Record<string, string> = { Enter: CONFIRM, NumpadEnter: CONFIRM, Escape: CANCEL };
 
 interface Props {
   /** more than one output may be chosen */
@@ -29,6 +33,8 @@ export function PressAssign({ together, max, done, cancel }: Props) {
   const [refused, setRefused] = useState(false);
   const [held, setHeld] = useState<string | null>(null);
   const holding = useRef<string | null>(null);
+  const used = useKeyboard();
+  const [keyboard] = useState(used);
 
   const hold = (source: string | null) => { holding.current = source; setHeld(source); };
   const choose = (output: Output) => {
@@ -63,21 +69,41 @@ export function PressAssign({ together, max, done, cancel }: Props) {
   }), [api]);
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      event.preventDefault();
-      event.stopPropagation();
-      if (event.repeat || !ready) return;
-      const key = keyFromCode(event.code);
+    const chooseKey = (code: string) => {
+      const key = keyFromCode(code);
       if (key) choose({ type: 'keyboard', key });
       else setRefused(true);
     };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    const down = (event: KeyboardEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.repeat || !ready) return;
+      const source = keyboard ? HELD_KEYS[event.code] : undefined;
+      if (source) hold(source);
+      else chooseKey(event.code);
+    };
+    const up = (event: KeyboardEvent) => {
+      const source = keyboard ? HELD_KEYS[event.code] : undefined;
+      if (!source || holding.current !== source) return;
+      event.preventDefault();
+      event.stopPropagation();
+      hold(null);
+      chooseKey(event.code);
+    };
+    const gone = () => hold(null); // the release would not arrive
+    window.addEventListener('keydown', down, true);
+    window.addEventListener('keyup', up, true);
+    window.addEventListener('blur', gone);
+    return () => {
+      window.removeEventListener('keydown', down, true);
+      window.removeEventListener('keyup', up, true);
+      window.removeEventListener('blur', gone);
+    };
   });
 
   const hint = (source: string, button: string, label: string, finish: () => void) => (
     <HoldKey
-      pad button={button} label={label} holding={held === source} press={() => hold(source)}
+      keyboard={keyboard} button={button} label={label} holding={held === source} press={() => hold(source)}
       release={() => hold(null)} drop={() => hold(null)} done={() => { hold(null); finish(); }}
     />
   );
