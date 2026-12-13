@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Where the parts of the wide overview go, from the size of the main. The tab bar lies over the top of the main, between the
 // two side columns: these use the whole height, what is in the middle stays below the bar. The blocks stay at full size
-// (in a big window the room between them grows, not they). A narrower window first takes away the room at the window's edges and between the blocks and the
+// (bigger in a big window). A narrower window first takes away the room at the window's edges and between the blocks and the
 // device, then narrows the blocks, then makes the picture of the device smaller; a lower one moves the rows of the blocks
 // closer together.
 
 const BLOCK = { width: 184, narrowest: 176, height: 36 };
+const MAIN = { width: 1280, height: 648 };           // the main the sizes are drawn for
+const MOST = 1.25;                                   // how large everything may grow
 const EDGE = 16;                                     // the least room between a block and the window's edge
 const GAP = 24;                                      // the least room between a block and the device
 const DEVICE = 660;                                  // the width of the device, in units of its picture
@@ -43,8 +45,9 @@ export function boardLayout(width: number, height: number, tabs: number, named: 
   const group = head + 2 * BLOCK.height + INNER;
   const top = CLEAR.top + hands;
   const room = height - top - CLEAR.bottom;
+  const grown = Math.max(1, Math.min(MOST, width / MAIN.width, (height - tabs) / MAIN.height));
   // only a window too low for the five groups makes the blocks smaller
-  const unit = Math.min(1, room / (5 * group + 4 * between));
+  const unit = Math.min(grown, room / (5 * group + 4 * between));
   const pitch = Math.min(PITCH * unit, (room - group * unit) / 4);
   // the columns are in the middle of the main, but never nearer to the bars than the least room
   const columns = 4 * pitch + group * unit;
@@ -53,9 +56,10 @@ export function boardLayout(width: number, height: number, tabs: number, named: 
 
   const block = Math.min(BLOCK.width * unit, Math.max(BLOCK.narrowest * unit, width / 2 - (DEVICE / 2 + EDGE + GAP) * unit));
   const under = rows[4]! - hands * unit;             // the picture has the main down to here
+  // as wide as the three groups under it; in a main wider than the drawn one it grows past them, with the width
   const device = Math.min(
-    unit,
-    (3 * block + 2 * UNDER.gap * unit) / DEVICE,     // no wider than the three groups under it
+    MOST,
+    ((3 * block + 2 * UNDER.gap * unit) / DEVICE) * Math.max(1, width / MAIN.width),
     (width - 2 * (block + (EDGE + GAP) * unit)) / DEVICE,
     (under - MARGIN * unit - tabs - 4) / (PICTURE.bottom - PICTURE.top),
   );
