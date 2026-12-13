@@ -44,7 +44,7 @@ class Controller:
         self.capture = None                 # the screen that waits for a button: told each press; None ends it
         self.keyboard = False               # a real keyboard was used last, not the controller (services/keyboard.py)
         self.control = None                 # the device's own app, while it wants to be worked with the controller
-        self.steam_ui_open = False          # Steam's menu, quick menu or on-screen keyboard is over what is on screen
+        self.steam_ui_open = False          # Steam's menu, a dialog, its keyboard or its own screens are what is shown
 
     def _restore(self) -> Switching:
         """The base profile survives a restart of the daemon, not a reboot (the runtime folder is emptied then)."""
@@ -58,7 +58,7 @@ class Controller:
 
     def effective(self) -> Profile:
         """The profile in effect: the one in use in game mode, nothing outside it and nothing while this app is on screen. While
-        the app asks for the buttons they work it, except while a menu or keyboard of Steam's is up: outside game mode as
+        the app asks for the buttons they work it, except while something of Steam's is shown: outside game mode as
         long as it asks (it does while its window has the focus), in game mode while it is on screen."""
         if self.capture:
             return capturing()
