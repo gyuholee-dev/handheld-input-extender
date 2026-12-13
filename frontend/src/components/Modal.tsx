@@ -56,7 +56,7 @@ export function Modal({ title, side, onClose, children, headEnd, foot, bar, over
         </div>
         {!side && (
           <div className="modal__foot">
-            <Hint button="A" label={t.footer.select} press={() => ref.current!.querySelector<HTMLElement>('[data-active]')?.click()} />
+            <Hint button="A" label={t.footer.select} press={() => [...ref.current!.querySelectorAll<HTMLElement>('[data-active]')].find((e) => !e.closest('.modal__foot'))?.click()} />
             <Hint button="B" label={t.footer.back} press={onClose} />
             {foot}
           </div>

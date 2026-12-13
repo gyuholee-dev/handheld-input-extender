@@ -23,6 +23,8 @@
     &--off { background: var(--err); }
   }
 
+  &__hint[data-active] kbd { background: var(--focus-text); color: var(--focus); }
+
   &__key { // holds the ring around the Y; the space to the label is the kbd's own, as for A and B
     position: relative;
     display: inline-flex;

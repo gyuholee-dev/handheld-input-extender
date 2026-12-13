@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { describe, expect, it } from 'vitest';
-import { nearest, type Box } from './navigate';
+import { entry, nearest, type Box } from './navigate';
 
 const box = (left: number, top: number, width = 100, height = 40): Box => ({ left, top, right: left + width, bottom: top + height });
 
@@ -31,5 +31,15 @@ describe('nearest', () => {
     expect(nearest(from, [box(0, 0), box(0, 200)], 'ArrowUp')).toBe(0);
     expect(nearest(from, [box(0, 200)], 'ArrowUp')).toBe(-1);
     expect(nearest(from, [], 'ArrowLeft')).toBe(-1);
+  });
+});
+
+describe('entry', () => {
+  const at = (left: number, top: number): Box => ({ left, top, right: left + 40, bottom: top + 40 });
+  it('takes the first row from that side, then the one the least to a side', () => {
+    const boxes = [at(0, 100), at(600, 102), at(580, 300)];
+    expect(entry(at(590, 0), boxes, 'ArrowDown')).toBe(1);
+    expect(entry(at(0, 500), boxes, 'ArrowUp')).toBe(2);
+    expect(entry(at(0, 0), [], 'ArrowDown')).toBe(-1);
   });
 });

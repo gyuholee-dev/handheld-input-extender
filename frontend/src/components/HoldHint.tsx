@@ -62,5 +62,5 @@ export function HoldHint({ label, disabled, tap, held: long }: Props) {
   });
 
   return <HoldKey ref={button} button="Y" label={label} holding={holding} disabled={disabled}
-    press={press} release={release} drop={() => hold(false)} done={closed} />;
+    activate={tap} press={press} release={release} drop={() => hold(false)} done={closed} />;
 }

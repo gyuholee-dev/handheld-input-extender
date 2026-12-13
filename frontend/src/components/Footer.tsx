@@ -11,7 +11,7 @@ const clock = (seconds: number) => new Date(seconds * 1000).toLocaleTimeString('
 
 // A: press what is selected in the page. B: the same Escape the controller sends.
 // (A popup covers this footer and has one of its own, components/Modal.tsx. Beside a panel it is in sight only: inert.)
-const select = () => [...document.querySelectorAll<HTMLElement>('[data-active]')].find((e) => !e.closest('dialog'))?.click();
+const select = () => [...document.querySelectorAll<HTMLElement>('[data-active]')].find((e) => !e.closest('dialog, #footer'))?.click();
 const back = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
 export function Footer() {

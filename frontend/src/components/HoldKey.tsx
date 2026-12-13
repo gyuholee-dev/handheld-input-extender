@@ -12,14 +12,17 @@ interface Props {
   /** the pointer left: the hold is given up */
   drop: () => void;
   done: () => void;
+  /** pressed with A or Enter while it has the focus */
+  activate?: () => void;
   ref?: React.Ref<HTMLButtonElement>;
 }
 
-export function HoldKey({ button, label, holding, disabled, press, release, drop, done, ref }: Props) {
+export function HoldKey({ button, label, holding, disabled, press, release, drop, done, activate, ref }: Props) {
   return (
-    // it takes neither the focus nor the selection: it acts on what is selected
+    // a click leaves the focus and the selection where they are: it acts on what is selected
     <button
-      ref={ref} type="button" className="footer__hint" disabled={disabled} tabIndex={-1} data-passive
+      ref={ref} type="button" className="footer__hint" disabled={disabled} data-passive
+      onClick={(event) => { if (event.detail === 0) activate?.(); }}
       onPointerDown={(event) => { event.preventDefault(); press(); }} onPointerUp={release} onPointerLeave={drop}
       onPointerCancel={drop} onContextMenu={(event) => event.preventDefault()}
     >

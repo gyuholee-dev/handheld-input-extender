@@ -33,7 +33,8 @@ export function trackActive(): void {
   // what is chosen by it shows only its choice, never the choice and a focus together.
   document.addEventListener('focusin', (event) => {
     const element = event.target as Element;
-    if (!element.matches(CONTROL) || element.matches(PASSIVE)) return;
+    // a passive one is marked only when the arrows bring the focus to it
+    if (!element.matches(CONTROL) || (element.matches(PASSIVE) && !element.matches(':focus-visible'))) return;
     activate(layerOf(element), element.matches(':focus-visible') ? element : null);
   });
   // a click with the mouse or a touch (not Enter, which has no position) lets go of the mark of its layer. Before the page's own

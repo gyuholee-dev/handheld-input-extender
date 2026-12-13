@@ -33,6 +33,46 @@ const FOCUSABLE = 'button:not(:disabled):not([tabindex="-1"]), input:not(:disabl
 
 const visible = (element: HTMLElement) => element.checkVisibility({ visibilityProperty: true });
 
+// What lies one above the other, in the page and in a popup: head, tabs, body, foot. Up and down go from one to the next without
+// fail: within the body first, and out of it only from its top or bottom.
+const ZONES = ['#header, .modal__head', '.tabbar__tabs, .picker__tabs', 'main, .modal__body', '#footer, .modal__foot'];
+const BODY = 2;
+const zoneOf = (element: Element) => ZONES.findIndex((zone) => element.closest(zone));
+
+/** The index of the box to go to when a zone is entered going `way`: in its first row from that side, the one the least to a
+ * side of `from`. -1 when there is none. */
+export function entry(from: Box, boxes: Box[], way: 'ArrowUp' | 'ArrowDown'): number {
+  if (!boxes.length) return -1;
+  const edge = way === 'ArrowDown' ? Math.min(...boxes.map((b) => b.top)) : Math.max(...boxes.map((b) => b.bottom));
+  const aside = (b: Box) => Math.abs((b.left + b.right) / 2 - (from.left + from.right) / 2);
+  let best = -1;
+  boxes.forEach((box, index) => {
+    const row = way === 'ArrowDown' ? box.top < edge + 8 : box.bottom > edge - 8;
+    if (row && (best < 0 || aside(box) < aside(boxes[best]))) best = index;
+  });
+  return best;
+}
+
+/** Where up or down leads from `active`, or undefined to stay. */
+function vertical(active: HTMLElement, zone: number, all: HTMLElement[], way: 'ArrowUp' | 'ArrowDown'): HTMLElement | undefined {
+  const sign = way === 'ArrowDown' ? 1 : -1;
+  const from = active.getBoundingClientRect();
+  const boxOf = (e: HTMLElement) => e.getBoundingClientRect();
+  if (zone === BODY) {
+    const inside = all.filter((e) => e !== active && zoneOf(e) === BODY);
+    const found = inside[nearest(from, inside.map(boxOf), way)];
+    if (found) return found;
+    // nothing in line, but still something further that way, far to a side: the body is not at its end yet
+    const further = inside.filter((e) => sign > 0 ? boxOf(e).top >= from.bottom - 1 : boxOf(e).bottom <= from.top + 1);
+    if (further.length) return further[entry(from, further.map(boxOf), way)];
+  }
+  for (let next = zone + sign; next >= 0 && next < ZONES.length; next += sign) {
+    const there = all.filter((e) => zoneOf(e) === next);
+    if (there.length) return there[entry(from, there.map(boxOf), way)];
+  }
+  return undefined;
+}
+
 /** What the arrows move in: the popup on top, else the page. */
 const scope = (): ParentNode => [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body;
 
@@ -58,8 +98,13 @@ function onKey(event: KeyboardEvent): void {
     (all.filter((e) => e.closest('main')).sort((a, b) => corner(a) - corner(b))[0] ?? all[0])?.focus();
     return;
   }
-  const others = all.filter((e) => e !== active);
-  const next = others[nearest(active.getBoundingClientRect(), others.map((e) => e.getBoundingClientRect()), way)];
+  const zone = zoneOf(active);
+  let next: HTMLElement | undefined;
+  if (zone >= 0 && (way === 'ArrowUp' || way === 'ArrowDown')) next = vertical(active, zone, all, way);
+  else {
+    const others = all.filter((e) => e !== active);
+    next = others[nearest(active.getBoundingClientRect(), others.map((e) => e.getBoundingClientRect()), way)];
+  }
   next?.focus();
   next?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
