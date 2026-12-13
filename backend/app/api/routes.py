@@ -42,6 +42,10 @@ class GameReport(Strict):
     own: bool = False                  # what is on screen is this app itself (Steam's shortcut of it): no game, and no mapping
 
 
+class MenuReport(Strict):
+    open: bool
+
+
 class Record(Strict):
     level: Literal["debug", "info", "warn", "error"]
     message: str = Field(max_length=4000)
@@ -96,6 +100,12 @@ def game_switch(body: GameSwitch, control: Controller = Depends(controller)) -> 
 def game(body: GameReport, request: Request, control: Controller = Depends(controller)) -> dict[str, Any]:
     request.app.state.look_again()      # the report comes from Steam's game mode screens: they are up now
     control.report_game(body.app_id, body.name, body.running, body.own)
+    return control.state()
+
+
+@router.put("/state/menu")
+def menu(body: MenuReport, control: Controller = Depends(controller)) -> dict[str, Any]:
+    control.report_menu(body.open)
     return control.state()
 
 
@@ -189,7 +199,20 @@ def capture_stream(control: Controller = Depends(controller)) -> StreamingRespon
     listener = told.put
     if not control.start_capture(listener):
         raise HTTPException(409, "another screen is waiting for a button")
+    return told_stream(told, lambda: control.end_capture(listener))
 
+
+@router.get("/control")
+def control_stream(control: Controller = Depends(controller)) -> StreamingResponse:
+    """While this is read the buttons work the reader: the device's own app (not offered to web access)."""
+    told: queue.Queue = queue.Queue()
+    listener = told.put
+    control.start_control(listener)
+    return told_stream(told, lambda: control.end_control(listener))
+
+
+def told_stream(told: queue.Queue, end: Callable[[], None]) -> StreamingResponse:
+    """What is put into `told` as server-sent events, until None. `end` is called when the reader is gone."""
     def events():
         while True:
             try:
@@ -202,7 +225,7 @@ def capture_stream(control: Controller = Depends(controller)) -> StreamingRespon
             yield f"data: {json.dumps(item)}\n\n"
 
     def gone() -> None:      # applying a profile takes a moment: not on the event loop
-        threading.Thread(target=control.end_capture, args=(listener,), name="end capture", daemon=True).start()
+        threading.Thread(target=end, name="end of a stream", daemon=True).start()
 
     return HeldStream(events(), gone)
 

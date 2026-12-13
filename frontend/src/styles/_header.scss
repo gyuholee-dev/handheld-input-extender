@@ -79,7 +79,7 @@ $device-label: 720px; // from this width the device's name fits between the prof
     @media (max-width: $device-label - 1) { display: none; } // narrower, it would lie on the profile button
   }
 
-  // the right end: the layer and the settings
+  // the right end: the layer, help and the settings
   &__tools {
     display: flex;
     flex: none;
@@ -99,6 +99,7 @@ $device-label: 720px; // from this width the device's name fits between the prof
     @include phone { min-width: 72px; max-width: 112px; }
   }
 
+  &__help,
   &__settings {
     width: 36px; // the icon alone: square
     padding: 0;

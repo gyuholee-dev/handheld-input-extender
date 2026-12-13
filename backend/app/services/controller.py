@@ -7,7 +7,7 @@ import logging
 import threading
 from typing import Any, Protocol
 
-from app.schemas import PASSTHROUGH_ID, Profile, ProfileBody, Settings, passthrough, capturing
+from app.schemas import PASSTHROUGH_ID, Profile, ProfileBody, Settings, passthrough, capturing, controlling
 from app.services.inputplumber import BackendError
 from app.services.store import Store, StoreError, write_json
 from app.services.switching import Locked, Switching
@@ -43,6 +43,8 @@ class Controller:
         self.listener = lambda state: None  # told after every change, with the new state
         self.capture = None                 # the screen that waits for a button: told each press; None ends it
         self.keyboard = False               # a real keyboard was used last, not the controller (services/keyboard.py)
+        self.control = None                 # the device's own app, while it wants to be worked with the controller
+        self.menu_open = False              # Steam's menu or quick menu is open over what is on screen (game mode)
 
     def _restore(self) -> Switching:
         """The base profile survives a restart of the daemon, not a reboot (the runtime folder is emptied then)."""
@@ -55,10 +57,13 @@ class Controller:
     # ---- putting into effect
 
     def effective(self) -> Profile:
-        """The profile in effect: the one in use in game mode, nothing outside it and nothing while this app is on screen (it is
-        used with the controller as Steam's desktop layout sends it, so that it can be reached with the arrows and Enter)."""
+        """The profile in effect: the one in use in game mode, nothing outside it and nothing while this app is on screen. While
+        the app asks for the buttons they work it: outside game mode as long as it asks (it does while its window has the
+        focus), in game mode while it is on screen with no menu of Steam's over it."""
         if self.capture:
             return capturing()
+        if self.control and (not self.game_mode or (self.own_app and not self.menu_open)):
+            return controlling()
         if not self.game_mode or self.own_app:
             return passthrough()
         profile_id = self.switching.active(self.store.settings().game_profiles)
@@ -96,6 +101,35 @@ class Controller:
             self.capture = None
             waiting(None)
             self.refresh()
+
+    def start_control(self, listener) -> None:
+        """Until end_control the app is worked with the buttons: `listener` is told {"source": name, "pressed": bool}. A later
+        call takes over (the app connects again)."""
+        with self.lock:
+            before, self.control = self.control, listener
+            if before:
+                before(None)
+            self.refresh()
+
+    def end_control(self, listener=None) -> None:
+        with self.lock:
+            wanting = self.control
+            if not wanting or (listener and listener != wanting):
+                return
+            self.control = None
+            wanting(None)
+            self.refresh()
+
+    def controlled(self, source: str, pressed: bool) -> None:
+        listener = self.control      # not under the lock, as in captured
+        if listener:
+            listener({"source": source, "pressed": pressed})
+
+    def report_menu(self, open_: bool) -> None:
+        with self.lock:
+            if open_ != self.menu_open:
+                self.menu_open = open_
+                self.refresh()
 
     def typing(self, keyboard: bool) -> None:
         with self.lock:

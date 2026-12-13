@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The title bar: the profile on screen, the device, the layer on screen (for the views that have mappings), the settings and
+// The title bar: the profile on screen, the device, the layer on screen (for the views that have mappings), help, the settings and
 // (in the desktop app) the window buttons.
 import { PASSTHROUGH_ID } from '@/api/types';
 import type { Bridge } from '@/api/http';
 import { t } from '@/locales';
 import { currentProfile, useAppStore } from '@/stores/appStore';
+import { openDialog } from '@/stores/dialogStore';
 import { Icon } from './Icon';
 
 export function Header({ win }: { win?: Bridge['win'] }) {
@@ -30,6 +31,9 @@ export function Header({ win }: { win?: Bridge['win'] }) {
             <span className="header__name">{current?.name ?? t.layers.base}</span>
           </button>
         )}
+        <button className="header__help" aria-label={t.help.title} onClick={() => openDialog({ kind: 'help' })}>
+          <Icon name="help" />
+        </button>
         <button className="header__settings" aria-label={t.settings.title} onClick={() => setDrawer('settings')}>
           <Icon name="settings" />
         </button>

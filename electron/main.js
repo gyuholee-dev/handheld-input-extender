@@ -9,6 +9,7 @@
 //   --panel          not the app: the page of the built-in panel drawn offscreen for the daemon (panel.js)
 import path from 'node:path';
 import { app, BrowserWindow, ipcMain, Menu, nativeTheme, shell, Tray } from 'electron';
+import { controlWindow } from './control.js';
 import { createDaemonClient, followCapture, followDaemon } from './daemon-client.js';
 import { AUTOSTART, createDesktopOptions } from './desktop-options.js';
 
@@ -127,6 +128,9 @@ if (process.argv.includes('--panel')) {
       for (const [from, name] of [[page, 'destroyed'], [page, 'did-start-loading'], [window, 'hide']]) from.once(name, release);
     });
     ipcMain.on('capture:stop', release);
+    const typing = new Map(); // window's page -> told whether text is being typed in it
+    const control = (window) => typing.set(window.webContents, controlWindow(window));
+    ipcMain.on('typing', (event, on) => typing.get(event.sender)?.(on === true));
     ipcMain.on('daemon:subscribe', (event) => {
       if (last !== undefined) event.sender.send('daemon:state', last);
       if (line !== undefined) event.sender.send('daemon:log', line);
@@ -154,6 +158,7 @@ if (process.argv.includes('--panel')) {
       if (window.isVisible()) there();
     };
     tellPresence(win);
+    control(win);
     // closed (the header's button, Alt+F4, the task bar) it goes into the tray and keeps running; quitting really quits
     let quitting = false;
     app.on('before-quit', () => { quitting = true; });
@@ -162,7 +167,7 @@ if (process.argv.includes('--panel')) {
       event.preventDefault();
       win.hide();
     });
-    app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) { win = createWindow(); tellPresence(win); } });
+    app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) { win = createWindow(); tellPresence(win); control(win); } });
   });
   app.on('window-all-closed', () => app.quit());
 }

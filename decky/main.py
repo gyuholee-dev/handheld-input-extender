@@ -40,6 +40,9 @@ class Plugin:
     async def report_game(self, app_id, name: str, running: list, own: bool = False):
         return await self._call(self.client.report_game, app_id, name, running, own)
 
+    async def report_menu(self, open_: bool):
+        return await self._call(self.client.report_menu, open_)
+
     async def log(self, level: str, message: str):
         await asyncio.get_running_loop().run_in_executor(None, self.client.log, level, message)
 

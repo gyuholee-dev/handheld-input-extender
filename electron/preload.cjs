@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('hix', {
     options: () => ipcRenderer.invoke('desktop:options'),
     set: (patch) => ipcRenderer.invoke('desktop:set', patch),
   },
+  /** text is being typed: the controller is not to be taken meanwhile */
+  typing: (on) => ipcRenderer.send('typing', on),
   request: (method, path, body) => ipcRenderer.invoke('daemon:request', method, path, body),
   /** `listener(event)` for each button pressed while this is held, `listener(null)` when it ends by itself. */
   capture: (listener) => {

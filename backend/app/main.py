@@ -26,6 +26,7 @@ from app.services.panel import PanelEffect
 from app.services.overlay_feed import RETRY_SECONDS, Feed, OverlayEffect
 from app.services.runner import Runner
 from app.services.screens import NOTICE, Screens
+from app.services.sticks import StickArrows
 from app.services.store import Store, StoreError
 from app.services.watch import DisplayWatcher, ExitWatcher, FileWatcher, MountWatcher, watch_inputplumber
 from app.web import WebGate
@@ -181,7 +182,7 @@ def build_effects(device: Device, paths: config.Paths, feed: Feed, screens: Scre
 
     panel.extensions = ExtensionHost(paths.data / "extensions", show_extension)
     panel.on_lit = panel.extensions.panel
-    return [RemapEffect(InputPlumber(device, paths.runtime)), inputs, overlay, panel, KeyboardWatch(device)]
+    return [RemapEffect(InputPlumber(device, paths.runtime)), inputs, overlay, panel, KeyboardWatch(device), StickArrows(device)]
 
 
 def write_token(paths: config.Paths) -> str:
@@ -222,10 +223,13 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
     for effect in effects:
         if isinstance(effect, KeyboardWatch):
             effect.told = controller.typing
+        if isinstance(effect, StickArrows):
+            effect.told = controller.controlled
     for effect in effects:
         if isinstance(effect, InputEffect):
             effect.on_profile = controller.cycle
             effect.on_capture = controller.captured
+            effect.on_control = controller.controlled
             effect.on_view = lambda off, hidden: [overlay.set_view(off, hidden) for overlay in overlays]
 
     def look_for_game_mode(watchers: Watchers) -> None:

@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: GPL-3.0-only
+from types import SimpleNamespace
+
+from app import config
+from app.devicedef import find_device
+from app.schemas import CONTROL_ID, controlling, passthrough
+from app.services.controller import Controller
+from app.services.inputplumber import control_profile
+from app.services.sticks import StickArrows
+from app.services.store import Store
+
+DEVICE = find_device(config.REPOSITORY_ROOT / "devices", "83N0")
+
+
+def test_the_steam_buttons_stay_steams():
+    built = control_profile(DEVICE, {"mapping": []})
+    mapped = {entry["source_event"]["gamepad"].get("button"): entry["target_events"] for entry in built["mapping"]}
+    assert mapped["South"] == [{"dbus": "hix_control_South"}]
+    assert "Guide" not in mapped and "QuickAccess" not in mapped and "VolumeUp" not in mapped
+
+
+def test_the_app_is_controlled_only_while_it_is_the_one_used(tmp_path):
+    game = {"on": False}
+    controller = Controller(Store(config.Paths(data=tmp_path, runtime=tmp_path, devices=tmp_path)), [], lambda: game["on"])
+    told = []
+    controller.start_control(told.append)
+    assert controller.effective().id == CONTROL_ID      # outside game mode: as long as it asks
+    game["on"] = True
+    controller.refresh()
+    assert controller.effective().id != CONTROL_ID      # a game is on screen
+    controller.report_game(None, "", [], own=True)
+    assert controller.effective().id == CONTROL_ID
+    controller.report_menu(True)
+    assert controller.effective().id == passthrough().id
+    controller.report_menu(False)
+    controller.controlled("South", True)
+    controller.end_control(told.append)
+    assert told == [{"source": "South", "pressed": True}, None] and controller.effective().id == passthrough().id
+
+
+def test_the_left_stick_is_one_direction_at_a_time():
+    told = []
+    sticks = StickArrows(DEVICE, hidraw=lambda spec: "pad", grabber=lambda device, handle, grab: SimpleNamespace(alive=True, close=lambda: None, handle=handle))
+    sticks.told = lambda source, pressed: told.append((source, pressed))
+    sticks.apply(controlling(), None)
+    report = bytearray(64)
+    for x, y in ((128, 128), (210, 150), (185, 128), (128, 128), (128, 20)):
+        report[14], report[15] = x, y
+        sticks.reader.handle(bytes(report))
+    sticks.apply(passthrough(), None)
+    assert told == [("DPadRight", True), ("DPadRight", False), ("DPadUp", True), ("DPadUp", False)]

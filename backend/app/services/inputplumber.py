@@ -13,12 +13,13 @@ import yaml
 
 from app import outputs
 from app.devicedef import Device
-from app.schemas import CAPTURE_ID, Profile
+from app.schemas import CAPTURE_ID, CONTROL_ID, Profile
 
 log = logging.getLogger(__name__)
 
 DEFAULT_PROFILE = Path("/usr/share/inputplumber/profiles/default.yaml")
 NAME_PREFIX = "HIX "
+STEAM_BUTTONS = ("Guide", "QuickAccess")      # Steam's menu and quick menu: never taken from Steam
 Loader = Callable[[str], None]
 
 
@@ -41,7 +42,7 @@ def handled_buttons(profile: Profile, device: Device) -> dict:
 
 def uses_profile(profile: Profile, device: Device) -> bool:
     """Whether InputPlumber needs a profile of ours for this one."""
-    return bool(profile.id == CAPTURE_ID or handled_buttons(profile, device) or profile.layers or taken_over(profile, device))
+    return bool(profile.id in (CAPTURE_ID, CONTROL_ID) or handled_buttons(profile, device) or profile.layers or taken_over(profile, device))
 
 
 def holders(profile: Profile, device: Device) -> dict[str, str]:
@@ -56,17 +57,31 @@ def captured_buttons(device: Device) -> list[str]:
     return [button.source for button in device.buttons if not button.key and not button.source.endswith("StickTouch")]
 
 
+def controlled_buttons(device: Device) -> list[str]:
+    """The buttons the app is worked with: all that InputPlumber handles but those that open Steam's menus."""
+    return [button.source for button in device.buttons if not button.key and button.source not in STEAM_BUTTONS]
+
+
 def capture_profile(device: Device, original: dict[str, Any]) -> dict[str, Any]:
-    """Each button sends its own signal and nothing else; the sticks and triggers send nothing."""
-    buttons = captured_buttons(device)
+    """While a screen waits for a button."""
+    return told_profile(device, original, CAPTURE_ID, captured_buttons(device), outputs.CAPTURE_SIGNAL)
+
+
+def control_profile(device: Device, original: dict[str, Any]) -> dict[str, Any]:
+    """While the buttons work the device's own app."""
+    return told_profile(device, original, CONTROL_ID, controlled_buttons(device), outputs.CONTROL_SIGNAL)
+
+
+def told_profile(device: Device, original: dict[str, Any], name: str, buttons: list[str], signal: str) -> dict[str, Any]:
+    """Each of `buttons` sends its own signal and nothing else; the sticks and triggers send nothing."""
     mapping = [entry for entry in original.get("mapping", [])
                if entry.get("source_event", {}).get("gamepad", {}).get("button") not in buttons]
-    mapping += [{"name": f"{source} capture (hix)", "source_event": {"gamepad": {"button": source}},
-                 "target_events": [{"dbus": outputs.CAPTURE_SIGNAL + source}]} for source in buttons]
-    mapping += [{"name": f"{source} capture (hix)",
+    mapping += [{"name": f"{source} {name} (hix)", "source_event": {"gamepad": {"button": source}},
+                 "target_events": [{"dbus": signal + source}]} for source in buttons]
+    mapping += [{"name": f"{source} {name} (hix)",
                  "source_event": {"gamepad": {"axis" if kind == "stick" else "trigger": {"name": source}}},
                  "target_events": []} for source, kind in outputs.ANALOG.items()]
-    return {"version": 1, "kind": "DeviceProfile", "name": NAME_PREFIX + CAPTURE_ID, "mapping": mapping}
+    return {"version": 1, "kind": "DeviceProfile", "name": NAME_PREFIX + name, "mapping": mapping}
 
 
 def build_profile(profile: Profile, device: Device, original: dict[str, Any]) -> dict[str, Any]:
@@ -216,8 +231,8 @@ class InputPlumber:
             self.reset()
             return
         original = yaml.safe_load(self.original.read_text(encoding="utf-8"))
-        built = (capture_profile(self.device, original) if profile.id == CAPTURE_ID
-                 else build_profile(profile, self.device, original))
+        told = {CAPTURE_ID: capture_profile, CONTROL_ID: control_profile}.get(profile.id)
+        built = told(self.device, original) if told else build_profile(profile, self.device, original)
         self.file.parent.mkdir(parents=True, exist_ok=True)
         self.file.write_text(yaml.safe_dump(built, sort_keys=False, allow_unicode=True), encoding="utf-8")
         self.file.chmod(0o644)

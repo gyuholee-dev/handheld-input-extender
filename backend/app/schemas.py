@@ -16,6 +16,7 @@ from app import outputs
 
 PASSTHROUGH_ID = "passthrough"
 CAPTURE_ID = "capture"      # in effect while a screen waits for a button to be pressed; never stored
+CONTROL_ID = "control"      # in effect while the device's own app is worked with the controller; never stored
 WHEEL_INPUTS = ("up", "down", "click")
 # regions touching each other share an edge; this much overlap is rounding, not a second region on the same spot
 OVERLAP_TOLERANCE = 1e-6
@@ -310,6 +311,11 @@ def passthrough() -> Profile:
 def capturing() -> Profile:
     """The buttons tell the daemon that they are pressed and reach nothing else (services/inputplumber.py)."""
     return Profile(id=CAPTURE_ID, name="지정 대기")
+
+
+def controlling() -> Profile:
+    """The buttons work the device's own app and reach nothing else, but those that open Steam's menus."""
+    return Profile(id=CONTROL_ID, name="앱 조작")
 
 
 class OverlaySettings(Strict):

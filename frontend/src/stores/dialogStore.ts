@@ -12,6 +12,7 @@ export type Dialog =
   | { kind: 'confirm'; text: string; yes?: string; done: (ok: boolean) => void }
   | { kind: 'output'; input: InputRef }
   | { kind: 'wheel' }
+  | { kind: 'help' }
   | { kind: 'layer'; id: string }
   /** a function that must stay on some front button: which one takes it */
   | { kind: 'move'; output: string; from: string; done: (source: string | null) => void };

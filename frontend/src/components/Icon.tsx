@@ -13,6 +13,7 @@ const OWN_LINE = byName(import.meta.glob<string>('../assets/icons-line/*.svg', {
 const COMMON: Record<string, string> = {
   enter: '<path d="M19 5v6a3 3 0 0 1-3 3H6m0 0 4-4m-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
   space: '<path d="M4 9v5h16V9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  help: '<path d="M8 8.500a4 4 0 1 1 5.800 3.600c-1.200.600-1.800 1.400-1.800 2.700v.4" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="19.500" r="1.700"/>',
   plus: '<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
   check: '<path d="m5 12.5 5 5 9-11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
   more: '<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>',

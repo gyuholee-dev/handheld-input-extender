@@ -2,11 +2,11 @@
 // Y in a footer. Let go at once: `tap`. Held until the gauge on the ring around the Y has closed: `held`. The same with the pointer on it.
 // The end of the ring's animation is the end of the hold.
 import { useEffect, useRef, useState } from 'react';
+import { TYPING } from '@/lib/typing';
 import { HoldKey } from './HoldKey';
 
-// what the controller's Y sends in the handheld's desktop layout
+// the controller's Y is Space in the app's own mapping (electron/control.js)
 const isY = (key: string) => key === ' ';
-const TYPING = 'textarea, input[type=text], input[type=number], input:not([type])';
 
 interface Props {
   label: string;

@@ -204,6 +204,7 @@ def layer_signal(layer_id: str) -> str:
 
 
 CAPTURE_SIGNAL = "hix_capture_"      # followed by the button's source: pressed and let go while a screen waits for it
+CONTROL_SIGNAL = "hix_control_"      # the same, while the buttons work the device's own app
 
 
 def many_signal(source: str) -> str:

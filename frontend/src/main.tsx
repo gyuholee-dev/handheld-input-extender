@@ -7,6 +7,7 @@ import { trackActive } from './lib/active';
 import { startLog } from './lib/logger';
 import { startNavigation } from './lib/navigate';
 import { startTheme } from './lib/theme';
+import { trackTyping } from './lib/typing';
 import PanelScreen from './panel/PanelScreen';
 import './styles/style.scss';
 
@@ -22,6 +23,7 @@ if (location.hash !== '#panel') {
   startTheme();
   trackActive();
   startNavigation();
+trackTyping();
 }
 
 // #panel: the page that the built-in panel shows, drawn by the desktop app offscreen

@@ -4,6 +4,10 @@ export const ko = {
   app: { title: 'Input Extender', loading: '불러오는 중', unmapped: '게임 모드의 이 앱에서는 매핑이 적용되지 않습니다. 편집한 내용은 게임을 할 때 적용됩니다.', locked: '장치에서 앱을 사용 중입니다. 앱을 닫거나 게임으로 돌아가면 다시 편집할 수 있습니다.' },
   window: { minimize: '최소화', maximize: '최대화', close: '닫기' },
   dialog: { ok: '확인', cancel: '취소', close: '닫기', change: '바꾸기', delete: '삭제' },
+  help: {
+    title: '도움말', controller: '장치의 앱에서 컨트롤러 조작', move: '이동', select: '선택', back: '뒤로', defaults: '기본값', tabs: '이전 · 다음 탭',
+    steam: 'Steam 메뉴', quick: '퀵 메뉴', others: '그 밖의 버튼과 오른쪽 스틱, 트리거는 앱에서 동작하지 않습니다.',
+  },
   profiles: {
     title: '프로필', new: '새 프로필', import: '가져오기', export: '내보내기', duplicate: '복제', delete: '삭제', rename: '이름 바꾸기',
     makeDefault: '기본으로 지정', isDefault: '기본', builtin: '내장', inUse: '사용 중', use: '지금 사용', more: '프로필 메뉴', name: '이름',
