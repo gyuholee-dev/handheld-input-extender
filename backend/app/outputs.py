@@ -76,8 +76,9 @@ GAMEPAD: dict[str, tuple[str, Press, dict[str, Any]]] = {
     "QUICK": _button("퀵메뉴", "QuickAccess", timed=True),
     # InputPlumber's controller makes Steam's shortcut (Steam + RB) of it by itself
     "SCREENSHOT": _button("스크린샷", "Screenshot", timed=True),
+    # Steam is asked for its keyboard when the input is let go (its shortcut, Guide + X, did not always leave it open)
+    "KEYBOARD": ("화상 키보드", Press("app", keys=("KEYBOARD",)), {"dbus": "hix_keyboard"}),
     # Steam's shortcuts, Guide + another button: there is no button of their own, the daemon presses them in order
-    "KEYBOARD": _shortcut("화상 키보드", "hix_keyboard", "North"),
     "SCREEN_READER": _shortcut("화면 읽기", "hix_screen_reader", "Select"),
     "MAGNIFIER": _shortcut("돋보기", "hix_magnifier", "LeftBumper"),
     "TIMELINE_MARKER": _shortcut("타임라인 마커", "hix_timeline_marker", "West"),

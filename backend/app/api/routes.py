@@ -42,7 +42,7 @@ class GameReport(Strict):
     own: bool = False                  # what is on screen is this app itself (Steam's shortcut of it): no game, and no mapping
 
 
-class MenuReport(Strict):
+class SteamUiReport(Strict):
     open: bool
 
 
@@ -103,9 +103,9 @@ def game(body: GameReport, request: Request, control: Controller = Depends(contr
     return control.state()
 
 
-@router.put("/state/menu")
-def menu(body: MenuReport, control: Controller = Depends(controller)) -> dict[str, Any]:
-    control.report_menu(body.open)
+@router.put("/state/steam-ui")
+def steam_ui(body: SteamUiReport, control: Controller = Depends(controller)) -> dict[str, Any]:
+    control.report_steam_ui(body.open)
     return control.state()
 
 

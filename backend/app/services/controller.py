@@ -44,7 +44,7 @@ class Controller:
         self.capture = None                 # the screen that waits for a button: told each press; None ends it
         self.keyboard = False               # a real keyboard was used last, not the controller (services/keyboard.py)
         self.control = None                 # the device's own app, while it wants to be worked with the controller
-        self.menu_open = False              # Steam's menu or quick menu is open over what is on screen (game mode)
+        self.steam_ui_open = False          # Steam's menu, quick menu or on-screen keyboard is over what is on screen
 
     def _restore(self) -> Switching:
         """The base profile survives a restart of the daemon, not a reboot (the runtime folder is emptied then)."""
@@ -58,11 +58,11 @@ class Controller:
 
     def effective(self) -> Profile:
         """The profile in effect: the one in use in game mode, nothing outside it and nothing while this app is on screen. While
-        the app asks for the buttons they work it: outside game mode as long as it asks (it does while its window has the
-        focus), in game mode while it is on screen with no menu of Steam's over it."""
+        the app asks for the buttons they work it, except while a menu or keyboard of Steam's is up: outside game mode as
+        long as it asks (it does while its window has the focus), in game mode while it is on screen."""
         if self.capture:
             return capturing()
-        if self.control and (not self.game_mode or (self.own_app and not self.menu_open)):
+        if self.control and not self.steam_ui_open and (not self.game_mode or self.own_app):
             return controlling()
         if not self.game_mode or self.own_app:
             return passthrough()
@@ -125,10 +125,10 @@ class Controller:
         if listener:
             listener({"source": source, "pressed": pressed})
 
-    def report_menu(self, open_: bool) -> None:
+    def report_steam_ui(self, open_: bool) -> None:
         with self.lock:
-            if open_ != self.menu_open:
-                self.menu_open = open_
+            if open_ != self.steam_ui_open:
+                self.steam_ui_open = open_
                 self.refresh()
 
     def typing(self, keyboard: bool) -> None:

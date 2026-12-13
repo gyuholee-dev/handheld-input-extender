@@ -2,9 +2,14 @@
 """The session on the device: whether game mode runs, and who the desktop user is."""
 from __future__ import annotations
 
+import logging
 import os
 import pwd
+import subprocess
+import threading
 from pathlib import Path
+
+log = logging.getLogger(__name__)
 
 PROC = Path("/proc")
 GAME_MODE_PROCESS = "gamescope-wl"
@@ -46,3 +51,17 @@ def desktop_uid() -> int:
 def desktop_home() -> Path:
     """The home folder of that user: where Steam keeps its library cache."""
     return Path(pwd.getpwuid(desktop_uid()).pw_dir)
+
+
+def open_steam_keyboard(run=subprocess.run) -> None:
+    """Asks the desktop user's Steam for its on-screen keyboard, without waiting here for the answer."""
+    def ask() -> None:
+        try:
+            account = pwd.getpwuid(desktop_uid())
+            run(["steam", "-ifrunning", "steam://open/keyboard"], user=account.pw_uid, group=account.pw_gid, extra_groups=[],
+                env={"HOME": account.pw_dir, "XDG_RUNTIME_DIR": f"/run/user/{account.pw_uid}", "PATH": "/usr/bin:/bin"},
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10, check=True)
+        except (OSError, KeyError, subprocess.SubprocessError) as error:
+            log.warning("Steam's keyboard was not opened: %s", error)
+
+    threading.Thread(target=ask, name="Steam keyboard", daemon=True).start()

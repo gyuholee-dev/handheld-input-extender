@@ -4,8 +4,8 @@
 import { Router } from "@decky/ui";
 
 import { reportGame } from "./api";
-import { watchMenus } from "./menus";
 import { findApp } from "./open-app";
+import { watchSteamUi } from "./steam-ui";
 
 // Steam's router may still show the old game at the moment of the event, so it is read a little later, and once more.
 const SETTLE_MS = [300, 2000];
@@ -27,10 +27,10 @@ export function watchGames(): () => void {
     });
   };
 
-  const menus = watchMenus();
+  const steamUi = watchSteamUi();
 
   const changed = () => {
-    menus.attach();
+    steamUi.attach();
     timers.forEach(clearTimeout);
     timers = SETTLE_MS.map((delay) => setTimeout(look, delay));
   };
@@ -44,7 +44,7 @@ export function watchGames(): () => void {
 
   return () => {
     timers.forEach(clearTimeout);
-    menus.stop();
+    steamUi.stop();
     registrations.forEach((registration) => registration?.unregister?.());
   };
 }

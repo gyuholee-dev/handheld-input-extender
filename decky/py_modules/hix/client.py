@@ -16,7 +16,7 @@ class Client:
         self.url = url
         self.token_file = token_file
         self.last_report = None      # told again when the daemon comes back, as it starts without it
-        self.menu_open = False       # likewise
+        self.steam_ui_open = False   # likewise
 
     def request(self, method: str, path: str, body=None):
         """The answer as data, or None when the daemon cannot be reached."""
@@ -54,9 +54,9 @@ class Client:
         self.last_report = {"app_id": app_id, "name": name, "running": running, "own": own}
         return self.request("PUT", "/state/game", self.last_report)
 
-    def report_menu(self, open_: bool):
-        self.menu_open = open_
-        return self.request("PUT", "/state/menu", {"open": open_})
+    def report_steam_ui(self, open_: bool):
+        self.steam_ui_open = open_
+        return self.request("PUT", "/state/steam-ui", {"open": open_})
 
     def log(self, level: str, message: str) -> None:
         """Into the daemon's log; lost when the daemon cannot be reached (the plugin's own log keeps it too)."""
@@ -73,8 +73,8 @@ class Client:
                 with urllib.request.urlopen(request, timeout=60) as stream:
                     if self.last_report:
                         self.request("PUT", "/state/game", self.last_report)
-                    if self.menu_open:
-                        self.report_menu(True)
+                    if self.steam_ui_open:
+                        self.report_steam_ui(True)
                     named = False      # an event with a name (the log's line) is not a state
                     for line in stream:
                         if stop.is_set():

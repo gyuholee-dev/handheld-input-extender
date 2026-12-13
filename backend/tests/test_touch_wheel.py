@@ -303,20 +303,19 @@ def test_brightness_is_guide_and_then_the_stick_held_with_the_input():
     assert sink.log[-2:] == [("gamepad", "axis", stick, 0), ("gamepad", "key", GUIDE, False)]
 
 
-def test_on_screen_keyboard_is_guide_and_then_x():
-    sink, waits = Sink(), []
-    emitter = Emitter(sink, sleep=waits.append)
+def test_on_screen_keyboard_is_asked_of_steam_when_let_go():
+    sink, asked = Sink(), []
+    emitter = Emitter(sink, on_app=asked.append)
     emitter.press("gamepad", "KEYBOARD")
+    assert asked == []
     emitter.release("gamepad", "KEYBOARD")
-    emitter.settle()
-    north = "Gamepad:Button:North"
-    assert [(entry[2], entry[3]) for entry in sink.log] == [(GUIDE, True), (north, True), (north, False), (GUIDE, False)]
-    assert waits[:2] == [0.1, 0.1]
+    assert asked == ["KEYBOARD"] and sink.log == []
     assert outputs.inputplumber_targets("gamepad", "KEYBOARD") == [{"dbus": "hix_keyboard"}]
+    assert outputs.SPECIAL_SIGNALS["hix_keyboard"] == ("gamepad", "KEYBOARD")
 
 
 def test_steam_shortcuts_are_done_by_the_daemon_from_body_buttons_too():
-    expected = {"KEYBOARD": "North", "SCREEN_READER": "Select", "MAGNIFIER": "LeftBumper", "TIMELINE_MARKER": "West",
+    expected = {"SCREEN_READER": "Select", "MAGNIFIER": "LeftBumper", "TIMELINE_MARKER": "West",
                 "RECORD": "South", "CLIP": "DPadUp", "FORCE_QUIT": "East"}
     for key, name in expected.items():
         press = outputs.press_for("gamepad", key)

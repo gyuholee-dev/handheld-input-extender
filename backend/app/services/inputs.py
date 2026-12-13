@@ -20,6 +20,7 @@ from typing import Callable, NamedTuple
 from app import outputs
 from app.devicedef import Device
 from app.schemas import Output, Profile, Region, Settings
+from app.services import session
 from app.services.emitter import Emitter, devices_needed
 from app.services import analog
 from app.services.grabbers import Grabber, find
@@ -45,6 +46,9 @@ class Part(NamedTuple):
     change: Callable                    # another mapping, with the arguments it was started with
 
 
+KEYBOARD_BUTTON = "North"      # X: opens Steam's on-screen keyboard while the buttons work the app, whatever its layout says
+
+
 class InputEffect:
     def __init__(self, device: Device, on_touch: Callable[[list[str], bool], None] = lambda pressed, touching: None,
                  virtual: VirtualDevices | None = None, grabber=Grabber, finder=find, haptics: Haptics | None = None,
@@ -65,6 +69,7 @@ class InputEffect:
         self.on_layer = lambda layer, pressed: None         # the button of a layer
         self.on_capture = lambda source, pressed: None      # a button, while a screen waits for one
         self.on_control = lambda source, pressed: None      # a button, while they work the app
+        self.on_keyboard = session.open_steam_keyboard
         self.on_view = lambda touch_off, hidden: None       # what the overlay may show
         self.on_values = lambda values: None                # what the sticks and sliders of the screen send
         self.on_page = lambda fingers: None                 # the fingers the page of the built-in panel has
@@ -194,7 +199,13 @@ class InputEffect:
             self.on_capture(name.removeprefix(outputs.CAPTURE_SIGNAL), pressed)
             return
         if name.startswith(outputs.CONTROL_SIGNAL):
-            self.on_control(name.removeprefix(outputs.CONTROL_SIGNAL), pressed)
+            source = name.removeprefix(outputs.CONTROL_SIGNAL)
+            if source != KEYBOARD_BUTTON:
+                self.on_control(source, pressed)
+            elif not pressed:
+                # When it is let go: the keyboard takes the controller over to Steam, and a button still down then reaches Steam
+                # too, whose layout may close the keyboard with it again.
+                self.on_keyboard()
             return
         if name.startswith(outputs.layer_signal("")):
             self.on_layer(name.removeprefix(outputs.layer_signal("")), pressed)
@@ -218,6 +229,9 @@ class InputEffect:
 
     def run_app(self, key: str) -> None:
         try:
+            if key == "KEYBOARD":
+                self.on_keyboard()
+                return
             if key in ("NEXT_PROFILE", "PREV_PROFILE"):
                 self.on_profile(1 if key == "NEXT_PROFILE" else -1)
                 return
