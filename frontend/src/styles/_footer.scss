@@ -69,7 +69,7 @@
     min-height: 28px;
     padding: 0 6px;
     --face: transparent;
-    color: inherit;
+    color: var(--hint);
     touch-action: none;
     user-select: none;
 
@@ -81,7 +81,7 @@
       height: 22px;
       margin-right: 6px;
       border-radius: 11px;
-      background: var(--sub); // filled, the letter cut out of it
+      background: var(--hint); // filled, the letter cut out of it
       font: 700 11px system-ui, sans-serif;
       color: var(--bar);
     }

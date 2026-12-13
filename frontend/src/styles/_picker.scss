@@ -100,7 +100,7 @@
     width: min(320px, calc(100% - 36px));
     padding: 18px;
     border-radius: 14px;
-    background: var(--btn);
+    background: var(--bar); // black in the dark theme, white in the light one
   }
 
   &__text { min-height: 1.5em; margin: 0; }

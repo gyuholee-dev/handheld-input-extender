@@ -10,6 +10,9 @@
   color: var(--text);
   overflow: hidden;
 
+  // the popup and what scrolls in it can hold the browser's focus: what is marked is the control, not them
+  &, * { outline: none; }
+
   &[open] { display: flex; }
   &::backdrop { background: rgb(0 0 0 / .55); }
 

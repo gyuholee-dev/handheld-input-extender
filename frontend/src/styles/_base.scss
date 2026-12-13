@@ -4,6 +4,7 @@
 
 body {
   margin: 0;
+  min-width: 360px; // the narrowest the screens are made for, as the app's window (electron/main.js)
   height: 100vh;
   height: 100dvh;
   display: flex;

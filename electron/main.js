@@ -22,7 +22,7 @@ function createWindow({ hidden = false } = {}) {
   const win = new BrowserWindow({
     width: 1100,
     height: 720,
-    minWidth: 640,
+    minWidth: 360,
     minHeight: 480,
     show: false,
     fullscreen: GAME_MODE, // gamescope shows one window at a time: this one, over the whole screen
