@@ -19,7 +19,10 @@ log = logging.getLogger(__name__)
 
 DEFAULT_PROFILE = Path("/usr/share/inputplumber/profiles/default.yaml")
 NAME_PREFIX = "HIX "
-STEAM_BUTTONS = ("Guide", "QuickAccess")      # Steam's menu and quick menu: never taken from Steam
+# Never taken from Steam, also while the app is worked with the controller: its menu and quick menu, and what its desktop
+# layout makes a mouse of (the right stick and the triggers).
+STEAM_BUTTONS = ("Guide", "QuickAccess", "RightStick", "RightStickTouch", "LeftTrigger", "RightTrigger")
+STEAM_ANALOG = ("RightStick", "LeftTrigger", "RightTrigger")
 Loader = Callable[[str], None]
 
 
@@ -58,7 +61,7 @@ def captured_buttons(device: Device) -> list[str]:
 
 
 def controlled_buttons(device: Device) -> list[str]:
-    """The buttons the app is worked with: all that InputPlumber handles but those that open Steam's menus."""
+    """The buttons the app is worked with: all that InputPlumber handles but those left to Steam."""
     return [button.source for button in device.buttons if not button.key and button.source not in STEAM_BUTTONS]
 
 
@@ -69,18 +72,19 @@ def capture_profile(device: Device, original: dict[str, Any]) -> dict[str, Any]:
 
 def control_profile(device: Device, original: dict[str, Any]) -> dict[str, Any]:
     """While the buttons work the device's own app."""
-    return told_profile(device, original, CONTROL_ID, controlled_buttons(device), outputs.CONTROL_SIGNAL)
+    return told_profile(device, original, CONTROL_ID, controlled_buttons(device), outputs.CONTROL_SIGNAL, left=STEAM_ANALOG)
 
 
-def told_profile(device: Device, original: dict[str, Any], name: str, buttons: list[str], signal: str) -> dict[str, Any]:
-    """Each of `buttons` sends its own signal and nothing else; the sticks and triggers send nothing."""
+def told_profile(device: Device, original: dict[str, Any], name: str, buttons: list[str], signal: str,
+                 left: tuple[str, ...] = ()) -> dict[str, Any]:
+    """Each of `buttons` sends its own signal and nothing else; the sticks and triggers send nothing, but those in `left`."""
     mapping = [entry for entry in original.get("mapping", [])
                if entry.get("source_event", {}).get("gamepad", {}).get("button") not in buttons]
     mapping += [{"name": f"{source} {name} (hix)", "source_event": {"gamepad": {"button": source}},
                  "target_events": [{"dbus": signal + source}]} for source in buttons]
     mapping += [{"name": f"{source} {name} (hix)",
                  "source_event": {"gamepad": {"axis" if kind == "stick" else "trigger": {"name": source}}},
-                 "target_events": []} for source, kind in outputs.ANALOG.items()]
+                 "target_events": []} for source, kind in outputs.ANALOG.items() if source not in left]
     return {"version": 1, "kind": "DeviceProfile", "name": NAME_PREFIX + name, "mapping": mapping}
 
 

@@ -16,7 +16,10 @@ def test_the_steam_buttons_stay_steams():
     built = control_profile(DEVICE, {"mapping": []})
     mapped = {entry["source_event"]["gamepad"].get("button"): entry["target_events"] for entry in built["mapping"]}
     assert mapped["South"] == [{"dbus": "hix_control_South"}]
-    assert "Guide" not in mapped and "QuickAccess" not in mapped and "VolumeUp" not in mapped
+    assert not {"Guide", "QuickAccess", "VolumeUp", "RightStick", "LeftTrigger", "RightTrigger"} & mapped.keys()
+    analog = {name for entry in built["mapping"] for kind, value in entry["source_event"]["gamepad"].items()
+              if kind in ("axis", "trigger") for name in [value["name"]]}
+    assert analog == {"LeftStick"}
 
 
 def test_the_app_is_controlled_only_while_it_is_the_one_used(tmp_path):

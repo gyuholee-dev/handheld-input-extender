@@ -10,6 +10,8 @@ const ROWS: { icons: string[]; does: keyof typeof t.help }[] = [
   { icons: ['b'], does: 'back' },
   { icons: ['y'], does: 'defaults' },
   { icons: ['lb', 'rb'], does: 'tabs' },
+  { icons: ['r-stick'], does: 'pointer' },
+  { icons: ['rt', 'lt'], does: 'click' },
   { icons: ['legion-l'], does: 'steam' },
   { icons: ['legion-r'], does: 'quick' },
 ];
