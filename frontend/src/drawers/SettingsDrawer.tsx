@@ -18,7 +18,6 @@ export function SettingsDrawer({ desktop }: { desktop?: Bridge['desktop'] }) {
   const [options, setOptions] = useState<DesktopOptions | null>(null);
   useEffect(() => { void desktop?.options().then(setOptions); }, [desktop]);
   const [exporting, setExporting] = useState(false);
-  const [saved, setSaved] = useState<{ text: string; error: boolean } | null>(null);
   const { overlay, haptics, touch_panel: touchPanel } = settings;
 
   const choice = <T extends string>(values: T[], value: T, label: (v: T) => string, pick: (v: T) => void) => (
@@ -34,18 +33,15 @@ export function SettingsDrawer({ desktop }: { desktop?: Bridge['desktop'] }) {
   );
 
   const choose = (patch: Partial<DesktopOptions>) => {
-    void desktop!.set(patch).then(setOptions, (error: unknown) => notify(error instanceof Error ? error.message : String(error), true));
+    void desktop!.set(patch).then(setOptions, (error: unknown) => notify(error instanceof Error ? error.message : String(error), { error: true }));
   };
 
-  // the answer is shown here: the panel lies over the notices of the window
   const exportLog = async () => {
     setExporting(true);
     try {
-      setSaved({ text: fill(t.settings.exported, { path: await api!.exportLog() }), error: false });
+      notify(fill(t.settings.exported, { path: await api!.exportLog() }));
     } catch (error) {
-      const text = error instanceof Error ? error.message : String(error);
-      setSaved({ text, error: true });
-      notify(text, true);
+      notify(error instanceof Error ? error.message : String(error), { error: true });
     }
     setExporting(false);
   };
@@ -107,7 +103,6 @@ export function SettingsDrawer({ desktop }: { desktop?: Bridge['desktop'] }) {
         <h3>{t.settings.log}</h3>
         <button disabled={exporting} onClick={() => void exportLog()}><Icon name="download" /><span>{t.settings.exportLog}</span></button>
         <p className="note">{t.settings.exportNote}</p>
-        {saved && <p className={saved.error ? 'note settings__warn' : 'note settings__done'} role="status">{saved.text}</p>}
       </section>
       {info.web_address && (
         <section className="settings">

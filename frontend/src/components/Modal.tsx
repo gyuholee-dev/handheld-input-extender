@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // A modal <dialog>: Escape (B on the controller) and a click beside it close it. `side` makes it a panel at an edge,
-// which slides in and out.
+// which slides in and out. A popup (not a panel) has a footer of its own, as it covers the window's.
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { t } from '@/locales';
+import { Hint } from './Hint';
 import { Icon } from './Icon';
 
 /** Given to a side panel that was closed: it slides out and then calls this. */
 export const Leaving = createContext<(() => void) | null>(null);
 
-interface Props { title?: ReactNode; side?: 'left' | 'right'; onClose: () => void; children: ReactNode }
+interface Props { title?: ReactNode; side?: 'left' | 'right'; onClose: () => void; children: ReactNode; /** a popup's footer: what is at its left end, and more hints after A and B */ footStart?: ReactNode; foot?: ReactNode }
 
-export function Modal({ title, side, onClose, children }: Props) {
+export function Modal({ title, side, onClose, children, footStart, foot }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const leaving = useContext(Leaving);
   const gone = side ? leaving : null; // a popup opened from a panel is not the panel
@@ -48,6 +49,14 @@ export function Modal({ title, side, onClose, children }: Props) {
           </div>
         )}
         <div className="modal__body">{children}</div>
+        {!side && (
+          <div className="modal__foot">
+            {footStart && <div className="modal__footstart">{footStart}</div>}
+            <Hint button="A" label={t.footer.select} press={() => ref.current!.querySelector<HTMLElement>('[data-active]')?.click()} />
+            <Hint button="B" label={t.footer.back} press={onClose} />
+            {foot}
+          </div>
+        )}
       </div>
     </dialog>
   );

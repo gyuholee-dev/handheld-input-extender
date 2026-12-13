@@ -22,11 +22,12 @@
     border-radius: 0;
   }
 
-  // a panel at an edge of the window
+  // a panel at an edge of the window. It and what dims beside it end at the footer's top edge: the footer stays in sight.
   &--side {
+    bottom: var(--footer);
     width: min(380px, 100vw);
-    height: 100dvh;
-    max-height: 100dvh;
+    height: calc(100dvh - var(--footer));
+    max-height: calc(100dvh - var(--footer));
     margin: 0;
     border-radius: 0;
   }
@@ -36,7 +37,7 @@
 
   // in from its edge and out to it again
   &--side { animation: panel-in .2s ease-out; }
-  &--side::backdrop { animation: backdrop-in .2s ease-out; }
+  &--side::backdrop { bottom: var(--footer); animation: backdrop-in .2s ease-out; }
   &--side.is-leaving { animation: panel-out .2s ease-in forwards; }
   &--side.is-leaving::backdrop { animation: backdrop-out .2s ease-in forwards; }
 
@@ -47,12 +48,39 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: 52px;
+    height: 50px;
     padding: 0 6px 0 18px;
-    border-bottom: 1px solid var(--line);
   }
 
-  &__title { display: flex; align-items: center; min-width: 0; margin: 0; font-size: 15px; }
+  &__foot {
+    flex: none;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    height: 44px;
+    padding: 0 8px;
+    font-size: 13px;
+    color: var(--sub);
+  }
+
+  &__footstart { margin-right: auto; } // the hints stay at the right end
+
+  // a side panel's head is a bar like the app's header; a popup's has the popup's own colour
+  &--side &__head { background: var(--bar); }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    margin: 0;
+    font-size: 15px;
+
+    > .icon + span { margin-left: 10px; }
+    > .chips { color: var(--text); }
+  }
+
+  // from the input to what it sends
+  &__arrow { margin: 0 10px; color: var(--sub); }
   &__body { flex: 1; min-height: 0; overflow: auto; padding: 14px 18px 18px; }
 }
 

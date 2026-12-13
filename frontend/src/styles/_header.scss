@@ -7,7 +7,7 @@ $device-label: 720px; // from this width the device's name fits between the prof
   flex: none;
   display: flex;
   align-items: center;
-  height: 56px;
+  height: 50px;
   padding-right: 6px;
   background: var(--bar);
   -webkit-app-region: drag; // the header is the title bar of the desktop window
@@ -23,34 +23,41 @@ $device-label: 720px; // from this width the device's name fits between the prof
     align-items: center;
     justify-content: center;
     width: 56px;
-    height: 56px;
+    height: 50px;
 
     > .icon { width: 34px; height: 20.4px; } // the app's icon: the same in both themes
   }
 
   &__profile {
     justify-content: flex-start;
-    width: 224px;
+    width: 180px;
     height: 36px;
     padding: 0 12px;
     --face: var(--card);
 
-    @include below-wide { width: 200px; }
-    @include phone { flex: 1; width: auto; min-width: 0; margin-right: 6px; }
+    @include phone { flex: 1; width: auto; max-width: 180px; min-width: 0; margin-right: 6px; }
   }
 
   &__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-  &__inuse {
+  // the same badge as in the list of profiles, at the right end of the button
+  &__profile > &__inuse { // over `.mark`, which is said later
     flex: none;
-    margin-left: 10px;
-    font-size: 12px;
-    color: var(--ok);
+    margin-left: auto;
 
-    &::before { content: '● '; }
+    // on a narrow screen a green dot: the words stay for a screen reader
+    @include phone {
+      width: 8px;
+      height: 8px;
+      padding: 0;
+      border-radius: 4px;
+      background: var(--ok);
+      font-size: 0;
+      opacity: 1;
+    }
   }
 
-  &__profile > &__chevron { margin-left: auto; padding-left: 4px; width: 22px; }
+  &__profile > &__name { margin-right: 8px; } // room before the badge when the name is long
 
   // in the middle of the header, only read
   &__device {
@@ -72,14 +79,31 @@ $device-label: 720px; // from this width the device's name fits between the prof
     @media (max-width: $device-label - 1) { display: none; } // narrower, it would lie on the profile button
   }
 
-  &__settings {
+  // the right end: the layer and the settings
+  &__tools {
+    display: flex;
+    flex: none;
+    align-items: center;
     margin-left: auto;
-    --face: transparent;
-
-    @include below-wide { width: 36px; padding: 0; } // the icon alone: square
   }
 
-  &__settingslabel { @include below-wide { display: none; } }
+  &__layer {
+    min-width: 96px;
+    max-width: 200px;
+    min-height: 36px;
+    margin-right: 6px;
+    padding: 0 12px;
+    --face: var(--card);
+    font-size: 13px;
+
+    @include phone { min-width: 72px; max-width: 112px; }
+  }
+
+  &__settings {
+    width: 36px; // the icon alone: square
+    padding: 0;
+    --face: transparent;
+  }
 
   &__window {
     display: flex;

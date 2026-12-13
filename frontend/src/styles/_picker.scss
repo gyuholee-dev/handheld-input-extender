@@ -1,30 +1,8 @@
+@use 'mixins' as *;
+
 // Choosing outputs and buttons in popups.
 .picker {
-  &__now { display: flex; flex-wrap: wrap; align-items: center; min-height: 36px; }
   &__heading { margin: 8px 12px 8px 0; font-size: .8125rem; color: var(--sub); }
-
-  &__sent {
-    display: inline-flex;
-    align-items: center;
-    min-height: 36px;
-    margin: 2px 8px 2px 0;
-    padding: 0 4px 0 10px;
-    border-radius: 8px;
-    background: var(--btn);
-
-    > * + * { margin-left: 6px; }
-    > .note { margin: 0 6px 0 6px; }
-    > .iconbutton { width: 28px; min-height: 28px; }
-  }
-
-  &__special {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    margin: 12px 0;
-
-    > button { margin-right: 8px; }
-  }
 
   &__together {
     display: inline-flex;
@@ -34,7 +12,32 @@
     > span { margin-right: 8px; }
   }
 
-  &__kinds { margin-bottom: 10px; }
+  // the kinds across the popup, between the signs of the two bumpers that step through them
+  &__kinds {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  &__tabs {
+    flex: 1;
+    min-width: 0;
+
+    > button { flex: 1; }
+  }
+
+  &__bumper {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    color: var(--sub);
+
+    &--left { margin-right: 10px; }
+    &--right { margin-left: 10px; }
+
+    @include phone { display: none; } // no controller there, and no room
+  }
+
   &__capture { display: flex; align-items: center; margin-bottom: 10px; > .note { margin-left: 10px; } }
 
   // equal buttons in rows

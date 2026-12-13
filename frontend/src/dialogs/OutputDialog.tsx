@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// What one input sends. Choosing an output saves it and closes; with "함께 누르기" the choices are added to what is there.
-import { useEffect, useState } from 'react';
+// What one input sends. Choosing an output saves it; with "다중 출력" the choices are added to what is there. The popup stays
+// open whatever is chosen: the user closes it.
+import { useEffect, useState, useRef } from 'react';
 import type { Catalog, Output } from '@/api/types';
+import { HoldHint } from '@/components/HoldHint';
 import { Icon } from '@/components/Icon';
 import { Modal } from '@/components/Modal';
-import { OutputChip } from '@/components/OutputChips';
+import { OutputChips } from '@/components/OutputChips';
 import { Slider } from '@/components/Slider';
 import { mappingOf } from '@/lib/assign';
+import { releaseActive } from '@/lib/active';
+import { onBumper } from '@/lib/bumpers';
 import { assign } from '@/lib/change';
 import { INPUTS, ORIGINAL, outputIcon } from '@/lib/inputs';
 import { keyFromCode } from '@/lib/keys';
@@ -48,7 +52,7 @@ export function OutputDialog({ input, close }: { input: InputRef; close: () => v
 
   const pick = (output: Output) => {
     if (!together) {
-      void assign(inLayer, input, [output]).then((done) => done && close());
+      void assign(inLayer, input, [output]);
       return;
     }
     const next = chosen(output.type, output.key!)
@@ -56,7 +60,16 @@ export function OutputDialog({ input, close }: { input: InputRef; close: () => v
       : [...real, output].slice(0, MAX);
     void assign(inLayer, input, next.length ? next : undefined);
   };
-  const clear = (outputs: Output[] | undefined) => void assign(inLayer, input, outputs).then((done) => done && close());
+  const clear = (outputs: Output[] | undefined) => void assign(inLayer, input, outputs);
+  const show = (next: Kind) => { setKind(next); setCapturing(false); setRefused(false); };
+
+  // LB and RB: the kind before and after, around the ends. Not while a popup lies over this one.
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => onBumper((step) => {
+    if ([...document.querySelectorAll('dialog[open]')].at(-1) !== bar.current?.closest('dialog')) return;
+    releaseActive();
+    show(KINDS[(KINDS.indexOf(kind) + step + KINDS.length) % KINDS.length]);
+  }));
 
   useEffect(() => {
     if (!capturing) return;
@@ -74,28 +87,21 @@ export function OutputDialog({ input, close }: { input: InputRef; close: () => v
 
   const name = inputName(input);
   const region = input.kind === 'region';
+  // the title says what the input sends now: what is set here, else what a layer takes over, else what the button is
+  const sent = mapped ?? (inLayer ? mappingOf(profile, null, input) : undefined) ?? original;
   return (
-    <Modal title={<>{name.icon && <Icon name={name.icon} />}<span>{name.label}</span></>} onClose={close}>
-      <div className="picker__now">
-        <span className="picker__heading">{t.outputs.current}</span>
-        {!mapped && (
-          <span className="picker__sent">
-            {original.length ? <OutputChip output={original[0]} catalog={catalog} /> : null}
-            <span className="note">{inLayer ? t.map.follows : t.outputs.ownAction}</span>
-          </span>
-        )}
-        {mapped?.map((output) => (
-          <span className="picker__sent" key={`${output.type}:${output.key}`}>
-            <OutputChip output={output} catalog={catalog} />
-            <span className="picker__sentname">{output.type === 'none' ? t.outputs.disabled : outputLabel(output, catalog)}</span>
-            {mapped.length > 1 && (
-              <button className="iconbutton" aria-label={t.outputs.remove} onClick={() => void assign(inLayer, input, mapped.filter((o) => o !== output))}>
-                <Icon name="window-close" />
-              </button>
-            )}
-          </span>
-        ))}
-      </div>
+    <Modal onClose={close} footStart={
+        <div className="picker__together" title={t.outputs.togetherNote}>
+          <span>{t.outputs.together}</span>
+          <input type="checkbox" className="switch" aria-label={t.outputs.together} checked={together} onChange={(e) => setTogether(e.target.checked)} />
+        </div>
+    } foot={!region && (
+      // back to what it is without a setting, or (held) sending nothing
+      <HoldHint label={t.outputs.footerY} tap={() => clear(undefined)} held={() => clear([{ type: 'none', key: null }])} />
+    )} title={<>
+      {name.icon && <Icon name={name.icon} />}<span>{name.label}</span>
+      {sent.length > 0 && <><span className="modal__arrow">›</span><OutputChips outputs={sent} catalog={catalog} /></>}
+    </>}>
       {mapped?.map((output, index) => catalog.gamepad.find((e) => output.type === 'gamepad' && e.key === output.key)?.analog && (
         <div className="row" key={output.key}>
           <span className="row__label">{t.outputs.amount} · {outputLabel(output, catalog)}</span>
@@ -105,19 +111,14 @@ export function OutputDialog({ input, close }: { input: InputRef; close: () => v
         </div>
       ))}
 
-      <div className="picker__special">
-        {!region && <button className={!mapped ? 'is-on' : undefined} onClick={() => clear(undefined)}>{inLayer ? t.map.follows : t.outputs.original}</button>}
-        {!region && <button className={mapped?.[0]?.type === 'none' ? 'is-on' : undefined} onClick={() => clear([{ type: 'none', key: null }])}>{t.outputs.none}</button>}
-        <div className="picker__together" title={t.outputs.togetherNote}>
-          <span>{t.outputs.together}</span>
-          <input type="checkbox" className="switch" aria-label={t.outputs.together} checked={together} onChange={(e) => setTogether(e.target.checked)} />
+      <div className="picker__kinds" ref={bar}>
+        <Icon name="lb" className="picker__bumper picker__bumper--left" />
+        <div className="choice picker__tabs">
+          {KINDS.map((item) => (
+            <button key={item} className={kind === item ? 'is-on' : undefined} onClick={() => show(item)}>{t.outputs[item]}</button>
+          ))}
         </div>
-      </div>
-
-      <div className="choice picker__kinds">
-        {KINDS.map((item) => (
-          <button key={item} className={kind === item ? 'is-on' : undefined} onClick={() => { setKind(item); setCapturing(false); setRefused(false); }}>{t.outputs[item]}</button>
-        ))}
+        <Icon name="rb" className="picker__bumper picker__bumper--right" />
       </div>
       {kind === 'keyboard' && (
         <div className="picker__capture">
@@ -137,7 +138,6 @@ export function OutputDialog({ input, close }: { input: InputRef; close: () => v
           );
         })}
       </div>
-      {together && <div className="dialog__buttons"><button className="is-primary" onClick={close}>{t.dialog.ok}</button></div>}
     </Modal>
   );
 

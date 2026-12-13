@@ -8,7 +8,7 @@ import { FRONT, INPUTS, ORIGINAL, REQUIRED } from '@/lib/inputs';
 import { fill, t } from '@/locales';
 import { currentProfile, useAppStore } from '@/stores/appStore';
 import { openDialog, useDialogStore, type Dialog } from '@/stores/dialogStore';
-import { LayerDialog, LayersDialog } from './LayerDialogs';
+import { LayerDialog } from './LayerDialogs';
 import { OutputDialog } from './OutputDialog';
 
 function Confirm({ dialog, close }: { dialog: Extract<Dialog, { kind: 'confirm' }>; close: () => void }) {
@@ -82,8 +82,7 @@ export function DialogHost() {
         if (dialog.kind === 'move') return <Move key={index} dialog={dialog} close={close} />;
         if (dialog.kind === 'output') return <OutputDialog key={index} input={dialog.input} close={close} />;
         if (dialog.kind === 'wheel') return <Wheel key={index} close={close} />;
-        if (dialog.kind === 'layer') return <LayerDialog key={index} id={dialog.id} close={close} />;
-        return <LayersDialog key={index} close={close} />;
+        return <LayerDialog key={index} id={dialog.id} close={close} />;
       })}
     </>
   );

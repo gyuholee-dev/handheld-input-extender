@@ -25,10 +25,10 @@ export const ko = {
   },
   defaults: { footer: '기본값' },
   outputs: {
-    original: '기본값', none: '없음', together: '함께 누르기', pick: '출력 선택', gamepad: '게임패드', keyboard: '키보드', mouse: '마우스',
-    system: '시스템', app: '앱', amount: '밀리는 정도', remove: '빼기', capture: '키를 눌러 입력', capturing: '원하는 키를 누르세요',
-    captureFail: '지정할 수 없는 키입니다.', current: '지금 보내는 것', ownAction: '원래 동작', disabled: '아무것도 보내지 않음',
-    togetherNote: '켜면 고르는 출력이 더해지고 모두 함께 눌립니다.',
+    original: '기본값', none: '없음', together: '다중 출력', pick: '출력 선택', gamepad: '게임패드', keyboard: '키보드', mouse: '마우스',
+    system: '시스템', app: '앱', amount: '밀리는 정도', capture: '키를 눌러 입력', capturing: '원하는 키를 누르세요',
+    captureFail: '지정할 수 없는 키입니다.', footerY: '기본값·삭제',
+    togetherNote: '켜면 출력을 여러 개 고를 수 있고, 버튼 하나로 모두 함께 보냅니다.',
   },
   required: {
     GUIDE: 'Steam', QUICK: '퀵메뉴',

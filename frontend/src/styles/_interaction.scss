@@ -23,7 +23,7 @@ button[data-opened] {
   background-color: var(--selected);
   color: #fff;
 
-  :is(.chips, .note, .mark, .header__inuse) { color: inherit; }
+  :is(.chips, .note, .mark) { color: inherit; }
 }
 
 // what is pointed at gets lighter. A button: its own colour (`--face`) a little lighter; a chosen one and a field: a shade over it

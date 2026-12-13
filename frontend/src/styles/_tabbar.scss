@@ -4,16 +4,33 @@
   flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   height: 56px;
   padding: 0 20px;
 
   @include phone { padding: 0 12px; }
 
-  // buttons like the layers beside them: the one on screen is filled
+  &__bumper {
+    width: 28px;
+    height: 28px;
+    color: var(--sub);
+
+    &--left { margin-right: 10px; }
+    &--right { margin-left: 10px; }
+
+    @include phone { display: none; } // no controller there, and no room
+  }
+
+  // the one on screen is filled
+  // as wide as the body of the device in the picture below (660 units of it, at the scale _board.scss gives the picture);
+  // 146px: the header, this bar and the footer
   &__tabs {
     display: flex;
-    flex: none;
+    flex: 0 1 min(660px, calc((100vw - 40px) * 660 / 672));
+    min-width: 0;
+
+    @include wide { flex-basis: min(825px, calc(100vw * 660 / 1280), calc((100dvh - 146px) * 660 / 648)); }
+    @include phone { flex: 1; }
     padding: 3px;
     border-radius: 8px;
     background: var(--card);
@@ -21,6 +38,7 @@
   }
 
   &__tab {
+    flex: 1;
     min-height: 32px;
     padding: 0 16px;
     border-radius: 6px;
@@ -31,71 +49,5 @@
     &.is-on { background: var(--selected); color: #fff; }
 
     @include phone { padding: 0 8px; }
-  }
-}
-
-.layerbar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  min-width: 0;
-  margin-left: 12px;
-
-  @include phone { flex: 0 1 124px; margin-left: 4px; }
-
-  &__label {
-    flex: none;
-    margin-right: 8px;
-    font-size: 13px;
-    color: var(--sub);
-
-    @include phone { display: none; }
-  }
-
-  &__list {
-    display: flex;
-    min-width: 0;
-    overflow-x: auto;
-    padding: 3px;
-    border-radius: 8px;
-    background: var(--card);
-
-    @include phone { display: none; }
-  }
-
-  &__item {
-    flex: none;
-    min-height: 32px;
-    border-radius: 6px;
-    --face: transparent;
-    font-size: 13px;
-
-    & + & { margin-left: 2px; }
-    &.is-on { background: var(--selected); color: #fff; }
-    > .icon { width: 14px; height: 14px; margin-left: 6px; }
-  }
-
-  // the phone has no room for every layer: one button names the one on screen and opens the list
-  &__current {
-    display: none;
-    flex: 1;
-    min-width: 0;
-    justify-content: space-between;
-    min-height: 32px;
-    padding: 0 6px 0 12px;
-    --face: var(--card);
-    font-size: 13px;
-
-    > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-
-    @include phone { display: flex; }
-  }
-
-  &__add {
-    flex: none;
-    width: 32px;
-    min-height: 32px;
-    margin-left: 4px;
-    padding: 0;
   }
 }

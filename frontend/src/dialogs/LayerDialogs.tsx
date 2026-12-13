@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// A layer's settings (name, the button that holds it, removing it), and on a phone the list of layers.
+// A layer's settings: name, the button that holds it, removing it.
 import { Icon } from '@/components/Icon';
 import { Modal } from '@/components/Modal';
 import { INPUTS } from '@/lib/inputs';
-import { addLayer, holders } from '@/lib/layers';
+import { holders } from '@/lib/layers';
 import { fill, t } from '@/locales';
 import { currentProfile, useAppStore } from '@/stores/appStore';
-import { confirm, openDialog } from '@/stores/dialogStore';
+import { confirm } from '@/stores/dialogStore';
 
 export function LayerDialog({ id, close }: { id: string; close: () => void }) {
   const profile = useAppStore((s) => currentProfile(s)!);
@@ -40,27 +40,6 @@ export function LayerDialog({ id, close }: { id: string; close: () => void }) {
       <div className="dialog__buttons">
         <button onClick={remove}><Icon name="trash" /><span>{t.layers.delete}</span></button>
         <button className="is-primary" onClick={close}>{t.dialog.ok}</button>
-      </div>
-    </Modal>
-  );
-}
-
-export function LayersDialog({ close }: { close: () => void }) {
-  const profile = useAppStore((s) => currentProfile(s)!);
-  const current = useAppStore((s) => s.layer);
-  const setLayer = useAppStore((s) => s.setLayer);
-  const choose = (id: string | null) => { setLayer(id); close(); };
-  return (
-    <Modal title={t.layers.title} onClose={close}>
-      <div className="menu">
-        <button className={!profile.layers.some((l) => l.id === current) ? 'menu__item is-on' : 'menu__item'} onClick={() => choose(null)}>{t.layers.base}</button>
-        {profile.layers.map((layer) => (
-          <div className="menu__row" key={layer.id}>
-            <button className={current === layer.id ? 'menu__item is-on' : 'menu__item'} onClick={() => choose(layer.id)}>{layer.name}</button>
-            <button className="iconbutton" aria-label={t.layers.edit} onClick={() => openDialog({ kind: 'layer', id: layer.id })}><Icon name="edit" /></button>
-          </div>
-        ))}
-        <button className="menu__item" onClick={() => { close(); addLayer(); }}><Icon name="plus" /><span>{t.layers.add}</span></button>
       </div>
     </Modal>
   );

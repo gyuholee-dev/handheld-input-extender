@@ -8,7 +8,9 @@ import { emptyBody } from '@/lib/profiles';
 import { t } from '@/locales';
 
 export type Tab = 'buttons' | 'sticks' | 'triggers' | 'touch' | 'overlay';
-export type DrawerName = 'profiles' | 'settings';
+export type DrawerName = 'profiles' | 'settings' | 'layers';
+
+export interface Notice { id: number; key?: string; text: string; error: boolean; sticky: boolean }
 
 interface AppState {
   api: Api | null;
@@ -25,8 +27,8 @@ interface AppState {
   layer: string | null;
   tab: Tab;
   drawer: DrawerName | null;
-  /** what the user has to know: shown over the footer until it is closed */
-  notice: { text: string; error: boolean } | null;
+  /** what the user has to know (components/Notices.tsx): the last one is shown */
+  notices: Notice[];
 
   start: (api: Api) => Promise<void>;
   received: (state: DaemonState | null) => void;
@@ -34,7 +36,9 @@ interface AppState {
   setTab: (tab: Tab) => void;
   setLayer: (layer: string | null) => void;
   setDrawer: (drawer: DrawerName | null) => void;
-  notify: (text: string | null, error?: boolean) => void;
+  /** an error stays until it is closed, the rest goes by itself; one with a `key` takes the place of an earlier one with it */
+  notify: (text: string, how?: { error?: boolean; key?: string }) => void;
+  dismiss: (idOrKey: number | string) => void;
   edit: (change: (profile: Profile) => void) => void;
   create: (body?: ProfileBody) => Promise<void>;
   remove: (id: string) => Promise<void>;
@@ -42,6 +46,8 @@ interface AppState {
   updateSettings: (patch: SettingsPatch) => Promise<void>;
   activate: (id: string) => Promise<void>;
 }
+
+let noticeId = 0;
 
 const uniqueName = (name: string, profiles: Profile[]) => {
   const used = new Set(profiles.map((p) => p.name));
@@ -54,7 +60,7 @@ export const useAppStore = create<AppState>((set, get) => {
   const waiting = new Map<string, Profile>(); // changed and not sent yet
   const sending = new Set<string>();
 
-  const failed = (error: unknown) => get().notify(error instanceof Error ? error.message : String(error), true);
+  const failed = (error: unknown) => get().notify(error instanceof Error ? error.message : String(error), { error: true });
 
   /** Takes what the daemon holds; a profile that is still being saved stays as it is here. */
   const load = async (again = false) => {
@@ -95,7 +101,7 @@ export const useAppStore = create<AppState>((set, get) => {
 
   return {
     api: null, info: null, profiles: [], settings: null, daemon: null, connected: null, line: null,
-    editing: '', layer: null, tab: 'buttons', drawer: null, notice: null,
+    editing: '', layer: null, tab: 'buttons', drawer: null, notices: [],
 
     start: async (api) => {
       set({ api });
@@ -108,11 +114,17 @@ export const useAppStore = create<AppState>((set, get) => {
     },
     received: (daemon) => {
       if (!daemon) {
+        // told once, when it is lost: the bridge says so again at every retry
+        if (get().connected !== false) get().notify(t.footer.disconnected, { error: true, key: 'disconnected' });
         set({ connected: false });
         return;
       }
       // a daemon that was gone may be another version now: what it says about itself is asked again
       const again = !get().connected;
+      const before = get().daemon?.error;
+      get().dismiss('disconnected');
+      if (!daemon.error) get().dismiss('daemon');
+      else if (daemon.error !== before) get().notify(`${t.footer.daemonError} ${daemon.error}`, { error: true, key: 'daemon' });
       set({ daemon, connected: true, editing: get().editing || daemon.active_profile });
       void load(again).catch(failed);
     },
@@ -120,7 +132,12 @@ export const useAppStore = create<AppState>((set, get) => {
     setTab: (tab) => set({ tab }),
     setLayer: (layer) => set({ layer }),
     setDrawer: (drawer) => set({ drawer }),
-    notify: (text, error = false) => set({ notice: text === null ? null : { text, error } }),
+    // what would go by itself is dropped when something newer comes
+    notify: (text, { error = false, key } = {}) => set((s) => ({
+      notices: [...s.notices.filter((n) => n.sticky && (!key || n.key !== key)), { id: ++noticeId, key, text, error, sticky: error }],
+    })),
+    dismiss: (which) => set((s) => (s.notices.some((n) => n.id === which || n.key === which)
+      ? { notices: s.notices.filter((n) => n.id !== which && n.key !== which) } : s)),
     edit: (change) => {
       const current = currentProfile(get());
       if (!current || current.id === PASSTHROUGH_ID) return;

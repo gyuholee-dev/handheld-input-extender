@@ -13,7 +13,6 @@ export type Dialog =
   | { kind: 'output'; input: InputRef }
   | { kind: 'wheel' }
   | { kind: 'layer'; id: string }
-  | { kind: 'layers' }
   /** a function that must stay on some front button: which one takes it */
   | { kind: 'move'; output: string; from: string; done: (source: string | null) => void };
 

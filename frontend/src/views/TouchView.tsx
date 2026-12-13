@@ -95,7 +95,7 @@ export function TouchView() {
   const add = () => {
     const size = ADDED[kind];
     const spot = place(size.w, size.h, regions);
-    if (!spot) { notify(t.touch.noRoom, true); return; }
+    if (!spot) { notify(t.touch.noRoom); return; }
     const id = newId(regions);
     edit((p) => { p.regions.push(makeRegion(kind, { id, ...spot, label: null }, p.regions)); });
     setSelected(id);
@@ -116,7 +116,7 @@ export function TouchView() {
     const area = current ?? { x: 0, y: 0, w: 1, h: 1 };
     const others = regions.filter((r) => r.id !== current?.id);
     const rects = split(area, parts.columns, parts.rows);
-    if (!rects || !rects.every((rect) => free(rect, others))) { notify(t.touch.noRoom, true); return; }
+    if (!rects || !rects.every((rect) => free(rect, others))) { notify(t.touch.noRoom); return; }
     edit((p) => {
       p.regions = p.regions.filter((r) => r.id !== current?.id);
       for (const rect of rects) {

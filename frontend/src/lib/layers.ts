@@ -26,7 +26,7 @@ export function addLayer(): void {
   const free = holders(profile, state.info.device.buttons);
   const hold = free.find((b) => b.source.includes('Paddle')) ?? free[0];
   if (!hold || profile.layers.length >= 8) {
-    state.notify(t.layers.noRoom, true);
+    state.notify(t.layers.noRoom);
     return;
   }
   let n = profile.layers.length + 1;

@@ -36,7 +36,7 @@ export function ProfilesDrawer({ local }: { local: boolean }) {
     try {
       await create(parseProfileFile(await chosen.text()));
     } catch {
-      notify(t.profiles.importFail, true);
+      notify(t.profiles.importFail, { error: true });
     }
   };
 
