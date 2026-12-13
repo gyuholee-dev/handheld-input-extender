@@ -2,6 +2,7 @@
 @use 'mixins' as *;
 
 .block {
+  display: flex; // a line of its own, not one of a run of text
   justify-content: space-between;
   width: 100%;
   min-height: 0;

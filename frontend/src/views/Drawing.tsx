@@ -26,7 +26,7 @@ const LINES: Guide[] = [
   [['QuickAccess', 'Start'], right(1), '1048.5,204 1012,204 962,150 884,150'],
   [['North', 'West', 'South', 'East'], right(2), '1048.5,324 1012,324 946,208'],
   [['RStick', 'RightStick'], right(3), '1048.5,444 1012,444 939,292'],
-  [['Pad', 'Wheel'], right(4), '1048.5,564 1012,564 968,364 931,364'],
+  [['Pad', 'Wheel'], right(4), '1048.5,564 1012,564 931,364'],
   [['LeftPaddle1', 'LeftPaddle2', 'RightPaddle1', 'RightPaddle2', 'LeftStickTouch', 'RightStickTouch'], 'under', '640,490.5 640,414'],
 ];
 const VOLUME: Guide = [['VolumeDown', 'VolumeUp'], 'volume', '640,77.5 640,103.5'];

@@ -11,10 +11,14 @@ body {
   overflow: hidden;
   word-break: keep-all; // Korean breaks between words
   overflow-wrap: anywhere;
+  white-space: nowrap; // icons, buttons, labels and both together stay on one line
   font: .875rem system-ui, sans-serif;
   background: var(--bg);
   color: var(--text);
 }
+
+// sentences, which do break
+p, .row__label > .note { white-space: normal; }
 
 // React mounts into #root; header, tabs, main and footer are laid out as direct children of body
 #root { display: contents; }
