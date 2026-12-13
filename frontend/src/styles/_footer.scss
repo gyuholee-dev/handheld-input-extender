@@ -23,7 +23,14 @@
     &--off { background: var(--err); }
   }
 
-  &__hint[data-active] kbd { background: var(--focus-text); color: var(--focus); }
+  // the sign turns inside out on a focused hint. Its letter or icon too: said more exactly than "all of a focused button's
+  // inside is in --focus-text" (_interaction.scss), which comes later
+  &__hint#{&}__hint[data-active] kbd {
+    background: var(--focus-text);
+    color: var(--focus);
+
+    * { color: var(--focus); }
+  }
 
   &__key { // holds the ring around the Y; the space to the label is the kbd's own, as for A and B
     position: relative;

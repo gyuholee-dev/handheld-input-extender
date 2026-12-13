@@ -5,7 +5,7 @@ export const ko = {
   window: { minimize: '최소화', maximize: '최대화', close: '닫기' },
   dialog: { ok: '확인', cancel: '취소', close: '닫기', change: '바꾸기', delete: '삭제' },
   help: {
-    title: '도움말', action: '기능', controller: '컨트롤러', keyboard: '키보드', move: '이동', select: '선택', back: '뒤로', defaults: '기본값', tabs: '이전 · 다음 탭',
+    title: '도움말', action: '기능', controller: '컨트롤러', keyboard: '키보드', move: '이동', zones: '구역 이동', select: '선택', back: '뒤로', defaults: '기본값', tabs: '이전 · 다음 탭',
     others: '그 밖의 버튼은 Steam Input에서 지정된 버튼으로 동작합니다.',
   },
   profiles: {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Everything can be reached with the arrow keys, Enter and Escape (what the controller sends in Steam's desktop layout):
-// an arrow moves the focus to the nearest thing that way on the screen. Escape is the browser's own: it closes a popup.
+// an arrow moves the focus to the nearest thing that way on the screen, Page Up and Page Down to the zone above or below (see
+// ZONES). Escape is the browser's own: it closes a popup.
 
 export type Way = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight';
 export interface Box { left: number; top: number; right: number; bottom: number }
@@ -66,9 +67,15 @@ function vertical(active: HTMLElement, zone: number, all: HTMLElement[], way: 'A
     const further = inside.filter((e) => sign > 0 ? boxOf(e).top >= from.bottom - 1 : boxOf(e).bottom <= from.top + 1);
     if (further.length) return further[entry(from, further.map(boxOf), way)];
   }
+  return beyond(from, zone, all, way);
+}
+
+/** Where leaving a zone up or down leads: into the next one that has something, or undefined. */
+function beyond(from: Box, zone: number, all: HTMLElement[], way: 'ArrowUp' | 'ArrowDown'): HTMLElement | undefined {
+  const sign = way === 'ArrowDown' ? 1 : -1;
   for (let next = zone + sign; next >= 0 && next < ZONES.length; next += sign) {
     const there = all.filter((e) => zoneOf(e) === next);
-    if (there.length) return there[entry(from, there.map(boxOf), way)];
+    if (there.length) return there[entry(from, there.map((e) => e.getBoundingClientRect()), way)];
   }
   return undefined;
 }
@@ -85,8 +92,9 @@ function onKey(event: KeyboardEvent): void {
     input.click();
     return;
   }
-  if (!event.key.startsWith('Arrow')) return;
-  const way = event.key as Way;
+  const page = event.key === 'PageUp' ? 'ArrowUp' : event.key === 'PageDown' ? 'ArrowDown' : null;
+  if (!page && !event.key.startsWith('Arrow')) return;
+  const way = page ?? (event.key as Way);
   // left and right stay with what uses them itself: a slider and the text being typed
   if (input && (way === 'ArrowLeft' || way === 'ArrowRight') && ['range', 'text', 'number'].includes(input.type)) return;
   const root = scope();
@@ -100,7 +108,8 @@ function onKey(event: KeyboardEvent): void {
   }
   const zone = zoneOf(active);
   let next: HTMLElement | undefined;
-  if (zone >= 0 && (way === 'ArrowUp' || way === 'ArrowDown')) next = vertical(active, zone, all, way);
+  if (page) next = beyond(active.getBoundingClientRect(), zone, all, page);
+  else if (zone >= 0 && (way === 'ArrowUp' || way === 'ArrowDown')) next = vertical(active, zone, all, way);
   else {
     const others = all.filter((e) => e !== active);
     next = others[nearest(active.getBoundingClientRect(), others.map((e) => e.getBoundingClientRect()), way)];

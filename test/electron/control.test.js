@@ -14,6 +14,9 @@ test('a button becomes its key; only a held direction repeats; a lost stream let
   pad.heard({ source: 'LeftBumper', pressed: true });
   pad.heard({ source: 'LeftBumper', pressed: false });
   assert.deepEqual(sent.splice(0), ['keyDown shift Tab', 'keyUp shift Tab']);
+  pad.heard({ source: 'RightPaddle2', pressed: true });
+  pad.heard({ source: 'RightPaddle2', pressed: false });
+  assert.deepEqual(sent.splice(0), ['keyDown PageDown', 'keyUp PageDown']);
   pad.heard({ source: 'DPadDown', pressed: true });
   t.mock.timers.tick(REPEAT_DELAY_MS);
   t.mock.timers.tick(REPEAT_EVERY_MS);

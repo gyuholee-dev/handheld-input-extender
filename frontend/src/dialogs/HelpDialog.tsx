@@ -4,8 +4,9 @@ import { Icon } from '@/components/Icon';
 import { Modal } from '@/components/Modal';
 import { t } from '@/locales';
 
-const ROWS: { does: 'move' | 'select' | 'back' | 'defaults' | 'tabs'; icons: string[]; keys: string[] }[] = [
+const ROWS: { does: 'move' | 'zones' | 'select' | 'back' | 'defaults' | 'tabs'; icons: string[]; keys: string[] }[] = [
   { does: 'move', icons: ['dpad', 'l-stick'], keys: ['←', '↑', '↓', '→'] },
+  { does: 'zones', icons: ['y3', 'm3'], keys: ['PgUp', 'PgDn'] },
   { does: 'select', icons: ['a'], keys: ['Enter'] },
   { does: 'back', icons: ['b'], keys: ['Esc'] },
   { does: 'defaults', icons: ['y'], keys: ['Space'] },

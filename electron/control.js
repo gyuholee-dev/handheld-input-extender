@@ -6,6 +6,7 @@ import { followDaemon } from './daemon-client.js';
 export const KEYS = {
   South: 'Enter', East: 'Escape', West: 'Space', // A, B, Y
   LeftBumper: 'Shift+Tab', RightBumper: 'Tab',
+  RightPaddle1: 'PageUp', RightPaddle2: 'PageDown', // Y3, M3
   DPadUp: 'Up', DPadDown: 'Down', DPadLeft: 'Left', DPadRight: 'Right',
 };
 const ARROWS = new Set(['Up', 'Down', 'Left', 'Right']);
