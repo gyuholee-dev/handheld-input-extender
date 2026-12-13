@@ -3,60 +3,56 @@
 // its parts. The narrow window shows the part of it around the device; the blocks are laid over it in the same coordinates.
 import type { MouseEvent } from 'react';
 import type { Catalog, Region } from '@/api/types';
+import type { LineStarts } from '@/lib/boardLayout';
 import { regionLabel } from '@/lib/outputs';
 import { t } from '@/locales';
 
-/** id of a block -> the points of its line (the last one is on the device) */
-const LINES: [string[], string][] = [
-  [['LeftTrigger', 'LeftBumper'], '231.5,84 268,84 331,84'],
-  [['Guide', 'Select'], '231.5,204 268,204 318,150 396,150'],
-  [['LStick', 'LeftStick'], '231.5,324 268,324 341,212'],
-  [['DPadLeft', 'DPadUp', 'DPadDown', 'DPadRight'], '231.5,444 268,444 342,292'],
-  [['Keyboard', 'QuickAccess2'], '231.5,564 268,564 360,361.5'],
-  [['RightTrigger', 'RightBumper'], '1048.5,84 1012,84 949,84'],
-  [['QuickAccess', 'Start'], '1048.5,204 1012,204 962,150 884,150'],
-  [['North', 'West', 'South', 'East'], '1048.5,324 1012,324 946,208'],
-  [['RStick', 'RightStick'], '1048.5,444 1012,444 939,292'],
-  [['Pad', 'Wheel'], '1048.5,564 1012,564 968,364 931,364'],
-  [['LeftPaddle1', 'LeftPaddle2', 'RightPaddle1', 'RightPaddle2', 'LeftStickTouch', 'RightStickTouch'], '640,490.5 640,414'],
+/**
+ * The line from blocks to their part of the device: the ids of the blocks, where on the wide surface it begins (a row of a side
+ * column, or one of the two places in the middle) and its points in the narrow layout (the last one is on the device).
+ */
+type At = { side: 'left' | 'right'; row: number } | 'under' | 'volume';
+type Guide = [string[], At, string];
+const left = (row: number): At => ({ side: 'left', row });
+const right = (row: number): At => ({ side: 'right', row });
+
+const LINES: Guide[] = [
+  [['LeftTrigger', 'LeftBumper'], left(0), '231.5,84 268,84 331,84'],
+  [['Guide', 'Select'], left(1), '231.5,204 268,204 318,150 396,150'],
+  [['LStick', 'LeftStick'], left(2), '231.5,324 268,324 341,212'],
+  [['DPadLeft', 'DPadUp', 'DPadDown', 'DPadRight'], left(3), '231.5,444 268,444 342,292'],
+  [['Keyboard', 'QuickAccess2'], left(4), '231.5,564 268,564 360,361.5'],
+  [['RightTrigger', 'RightBumper'], right(0), '1048.5,84 1012,84 949,84'],
+  [['QuickAccess', 'Start'], right(1), '1048.5,204 1012,204 962,150 884,150'],
+  [['North', 'West', 'South', 'East'], right(2), '1048.5,324 1012,324 946,208'],
+  [['RStick', 'RightStick'], right(3), '1048.5,444 1012,444 939,292'],
+  [['Pad', 'Wheel'], right(4), '1048.5,564 1012,564 968,364 931,364'],
+  [['LeftPaddle1', 'LeftPaddle2', 'RightPaddle1', 'RightPaddle2', 'LeftStickTouch', 'RightStickTouch'], 'under', '640,490.5 640,414'],
 ];
-const VOLUME: [string[], string] = [['VolumeDown', 'VolumeUp'], '640,77.5 640,103.5'];
+const VOLUME: Guide = [['VolumeDown', 'VolumeUp'], 'volume', '640,77.5 640,103.5'];
 
 /** the device lies this far lower than the blocks around it: the extension buttons' lower edge is the side blocks' */
 const DROP = 14;
 
-/**
- * Where the lines of the side blocks begin, in the coordinates of the picture. Wide, the three parts of the main each keep their
- * content in the middle with the same room on both sides of it (the blocks of the left, the device, the blocks of the right);
- * the device's room is half that of the blocks. What lies between a block and the window's edge is one room, between a block and
- * the device one and a half: the proportion is a result, not a rule. The more room the window gives (`span`: the width of the main in the units of the picture),
- * the further out they are and the longer the first stretch of the line runs. The device keeps its place; the line bends where
- * it always did.
- */
-function edges(span: number): [number, number] {
-  const BLOCK = 184;
-  const room = (span - 2 * BLOCK - 660) / 5; // 2 x the blocks' room + the device's (half) on each side of the three parts
-  const inner = 640 - span / 2 + room + BLOCK; // the inner edge of the left blocks
-  return [inner - 0.5, 1280 - inner + 0.5];
-}
-
-function Line({ line: [ids, points], selected, span }: { line: [string[], string]; selected: string | null; span: number }) {
-  const ends = points.split(' ');
-  const [left, right] = edges(span);
-  const start = Number(ends[0].split(',')[0]);
-  if (start < 300) ends[0] = ends[0].replace(/^[^,]+/, String(left));
-  else if (start > 980) ends[0] = ends[0].replace(/^[^,]+/, String(right));
+/** `starts`: where the blocks are on the wide surface; without it (narrow) the lines are as written above. */
+function Line({ line: [ids, at, points], selected, starts }: { line: Guide; selected: string | null; starts: LineStarts | null }) {
+  const ends = points.split(' ').map((end) => end.split(',').map(Number) as [number, number]);
   // what lies on the device went down with it; the first points, at the blocks, stay (a line of two points: its first only)
-  for (let i = Math.min(2, ends.length - 1); i < ends.length; i++) {
-    const [x, y] = ends[i].split(',');
-    ends[i] = `${x},${Number(y) + DROP}`;
+  for (let i = Math.min(2, ends.length - 1); i < ends.length; i++) ends[i] = [ends[i]![0], ends[i]![1] + DROP];
+  if (starts) {
+    if (typeof at === 'string') ends[0] = [ends[0]![0], starts[at]];
+    else {
+      const row = starts.rows[at.row]!;
+      const elbow = ends[1]![0];
+      ends[0] = [starts[at.side], row];
+      ends[1] = [at.side === 'left' ? Math.max(elbow, starts.left + starts.stub) : Math.min(elbow, starts.right - starts.stub), row];
+    }
   }
-  points = ends.join(' ');
-  const [x1, y1] = ends[0].split(',');
-  const [x2, y2] = ends[ends.length - 1].split(',');
+  const [x1, y1] = ends[0]!;
+  const [x2, y2] = ends[ends.length - 1]!;
   return (
     <g className={selected && ids.includes(selected) ? 'drawing__line is-on' : 'drawing__line'}>
-      <polyline points={points} />
+      <polyline points={ends.map((end) => end.join(',')).join(' ')} />
       <circle cx={x1} cy={y1} r="2.5" />
       <circle cx={x2} cy={y2} r="2.5" />
     </g>
@@ -73,11 +69,11 @@ interface Props {
   /** a part of the device was clicked: the id of its block */
   pick: (id: string) => void;
   editTouch: () => void;
-  /** the width of the main, in the units of the picture (1280 where the window just fits it) */
-  span: number;
+  /** where the lines begin on the wide surface (lib/boardLayout); null in the narrow layout */
+  starts: LineStarts | null;
 }
 
-export function Drawing({ selected, regions, catalog, pick, editTouch, span }: Props) {
+export function Drawing({ selected, regions, catalog, pick, editTouch, starts }: Props) {
   const part = (id: string, base = '') => ({ className: `drawing__part ${base}${selected === id ? ' is-on' : ''}`, 'data-part': id });
   const click = (event: MouseEvent) => {
     const id = (event.target as Element).closest('[data-part]')?.getAttribute('data-part');
@@ -143,9 +139,9 @@ export function Drawing({ selected, regions, catalog, pick, editTouch, span }: P
         ))}
       </g>
 
-      <Line line={VOLUME} selected={selected} span={span} />
+      <Line line={VOLUME} selected={selected} starts={starts} />
       <g className="drawing__lines">
-        {LINES.map((line) => <Line key={line[1]} line={line} selected={selected} span={span} />)}
+        {LINES.map((line) => <Line key={line[0][0]} line={line} selected={selected} starts={starts} />)}
       </g>
     </svg>
   );

@@ -1,16 +1,20 @@
 @use 'mixins' as *;
 
+$gap: 6px;          // between the header and the tabs
+$height: 36px + $gap; // the whole bar, the tabs being 36px
+
 .tabbar {
   flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 56px;
-  padding: 0 20px;
+  height: $height;
+  padding: $gap 20px 0;
 
-  @include phone { padding: 0 12px; }
+  @include phone { padding: $gap 16px 0; }
 
   &__bumper {
+    flex: none; // the tabs give way, not these
     width: 28px;
     height: 28px;
     color: var(--sub);
@@ -22,14 +26,13 @@
   }
 
   // the one on screen is filled
-  // as wide as the body of the device in the picture below (660 units of it, at the scale _board.scss gives the picture);
-  // 146px: the header, this bar and the footer
+  // wide: a share of the window, and less where the two columns of blocks beside the bar leave less (the padding below)
   &__tabs {
     display: flex;
     flex: 0 1 min(660px, calc((100vw - 40px) * 660 / 672));
     min-width: 0;
 
-    @include wide { flex-basis: min(825px, calc(100vw * 660 / 1280), calc((100dvh - 146px) * 660 / 648)); }
+    @include wide { flex-basis: min(825px, calc(100vw * 660 / 1280)); }
     @include phone { flex: 1; }
     padding: 3px;
     border-radius: 8px;
@@ -39,7 +42,7 @@
 
   &__tab {
     flex: 1;
-    min-height: 32px;
+    min-height: 30px; // with the 3px around them, the bar's height
     padding: 0 16px;
     border-radius: 6px;
     --face: transparent;
@@ -49,6 +52,28 @@
     &.is-on { background: var(--selected); color: #fff; }
 
     @include phone { padding: 0 8px; }
+  }
+}
+
+// wide: the bar lies over the top of the main, which keeps its whole height. A view starts below the bar, and scrolls under
+// it; the overview of the buttons uses the whole height, its side blocks beside the bar.
+@include wide {
+  .tabbar {
+    // the bar stays between the columns of the overview, 16px from them, on every view alike. --columns: from the window's
+    // edge to the inner side of a column, from lib/boardLayout (components/TabBar)
+    position: relative;
+    z-index: 2;
+    margin-bottom: -$height;
+    padding: $gap calc(var(--columns, 0px) + 16px) 0;
+    background: var(--bg);
+  }
+  #main:not(:has(.board)) { padding-top: $height; scroll-padding-top: $height; }
+
+  body:has(.board) .tabbar {
+    background: none;
+    pointer-events: none; // only the bar's own parts take the pointer, not its empty sides
+
+    > * { pointer-events: auto; }
   }
 }
 

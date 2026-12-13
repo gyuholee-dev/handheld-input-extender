@@ -3,7 +3,7 @@
 .page {
   padding: 12px 20px 20px;
 
-  @include phone { padding: 8px 12px 16px; }
+  @include phone { padding: 8px 16px 16px; }
 }
 
 // two equal cards

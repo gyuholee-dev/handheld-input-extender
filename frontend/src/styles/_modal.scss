@@ -100,7 +100,8 @@
 
   // from the input to what it sends
   &__arrow { margin: 0 10px; color: var(--sub); }
-  &__body { flex: 1; min-height: 0; overflow: auto; padding: 18px; }
+  // the scrollbar lies in the right padding (--sbw: lib/scrolling)
+  &__body { flex: 1; min-height: 0; overflow: auto; padding: 18px calc(18px - var(--sbw, 0px)) 18px 18px; scrollbar-gutter: stable; }
 }
 
 .dialog__text { margin: 4px 0 16px; line-height: 1.5; }

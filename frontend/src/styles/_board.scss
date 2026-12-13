@@ -1,4 +1,4 @@
-// The overview of the buttons. Wide: everything on one surface of 1280 x 648 units, scaled to the window. Narrow: the picture
+// The overview of the buttons. Wide: everything on one surface, the whole main. Narrow: the picture
 // (672 x 400 units of that surface) above two columns, all of it scrolling. Phone: sections one under the other.
 @use 'mixins' as *;
 
@@ -16,6 +16,7 @@
 }
 
 .board {
+  &__title { display: none; } // the two hands: shown only on a low wide surface
   &__scroll { flex: 1; min-height: 0; overflow: auto; padding: 12px 20px 20px; }
   &__list > .block + .block { margin-top: 8px; }
 
@@ -106,8 +107,8 @@
 
 @include phone {
   .board__picture { display: none; }
-  .board__scroll { padding: 0 12px 20px; }
-  .board__section--volume { padding: 12px 12px 0; }
+  .board__scroll { padding: 0 16px 20px; }
+  .board__section--volume { padding: 12px 16px 0; }
   .board__section--left, .board__section--right, .board__section--extra { width: 100%; margin-top: 24px; }
   .board__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
   .board__fold { margin: -10px -8px -10px 0; }
@@ -122,49 +123,65 @@
   }
 }
 
+// wide: everything is placed by lib/boardLayout, whose numbers come as variables; the tab bar lies over the top of the main
 @include wide {
   .board {
-    --u: min(1.25px, calc(100cqw / 1280), calc(100cqh / 648));
     --s: var(--u);
     display: block;
     position: relative;
-    width: u(1280);
-    height: u(648);
-    margin: calc((100cqh - u(648)) / 2) auto 0; // in the middle of the main, also vertically
+    height: 100cqh;
+    overflow: clip; // the picture's empty box reaches past the main: it must not make the main scroll
   }
 
   .board__scroll, .board__section, .board__groups, .board__volume { display: contents; }
-  .board__picture { position: absolute; inset: 0; > .drawing { width: 100%; height: 100%; overflow: visible; } } // the lines reach out to the side blocks
+
+  // the lines reach out to the side blocks
+  .board__picture {
+    position: absolute;
+    left: var(--pic-left);
+    top: var(--pic-top);
+    width: calc(var(--d) * 1280);
+    height: calc(var(--d) * 648);
+
+    > .drawing { width: 100%; height: 100%; overflow: visible; }
+  }
+
+  // only the parts of the picture take the pointer: its empty box reaches past the window, over the tabs or the footer
+  .board__picture, .board__picture > .drawing { pointer-events: none; }
+  .board__picture :is([data-part], .drawing__touch) { pointer-events: auto; }
 
   .board .block { height: u(36); padding: 0 u(8); }
-  .board h3 { height: u(20); margin: 0; padding-left: u(2); font-size: u(12); line-height: u(16); }
-  .board__list > .block + .block { margin-top: u(8); }
-  .board__cells { gap: u(8); }
+  .board h3 { height: var(--head); margin: 0; padding-left: u(2); font-size: u(12); line-height: var(--head); }
+
+  // a low window: no names for the groups, but one for each hand. By a class that comes with the positions (views/ButtonsView):
+  // a media query would hide the names a frame before them
+  .board--nameless {
+    h3 { display: none; }
+    .board__title { display: block; position: absolute; height: u(20); line-height: u(20); }
+    .board__group > .board__title { left: 0; bottom: 100%; }
+  }
+  .board__list > .block + .block { margin-top: var(--inner); }
+  .board__cells { gap: var(--inner) u(8); }
   .board__cells > .block { padding: 0 u(10); }
 
-  .board__group { position: absolute; width: u(184); z-index: 1; }
+  .board__group { position: absolute; width: var(--bw); z-index: 1; }
   .board__group + .board__group { margin-top: 0; }
 
   // the five rows of the two side columns
-  // Three parts of the main: the blocks of the left, the device, the blocks of the right. Each keeps its content in the middle
-  // with the same room on both sides; the device's room is half of the blocks'. The blocks' room is what the main has over the
-  // 1028 units of the content, divided by five. So between a block and the window's edge lies one room, and between a block and
-  // the device one and a half, where the line runs. cqw is the width of the main; the board is the 1280 units around the device,
-  // centred. The scale never lets those 1280 units be wider than the main, so the room is at least 50 units.
-  .board__group--lshoulders, .board__group--lsystem, .board__group--lstick, .board__group--dpad, .board__group--lsystem2 { left: calc(#{u(434.4)} - 30cqw); }
-  .board__group--rshoulders, .board__group--rsystem, .board__group--face, .board__group--rstick, .board__group--pad { left: calc(#{u(661.6)} + 30cqw); }
-  .board__group--lshoulders, .board__group--rshoulders { top: u(24); }
-  .board__group--lsystem, .board__group--rsystem { top: u(144); }
-  .board__group--lstick, .board__group--face { top: u(264); }
-  .board__group--dpad, .board__group--rstick { top: u(384); }
-  .board__group--lsystem2, .board__group--pad { top: u(504); }
+  .board__group--lshoulders, .board__group--lsystem, .board__group--lstick, .board__group--dpad, .board__group--lsystem2 { left: var(--edge); }
+  .board__group--rshoulders, .board__group--rsystem, .board__group--face, .board__group--rstick, .board__group--pad { left: calc(100% - var(--edge) - var(--bw)); }
+  .board__group--lshoulders, .board__group--rshoulders { top: var(--row0); }
+  .board__group--lsystem, .board__group--rsystem { top: var(--row1); }
+  .board__group--lstick, .board__group--face { top: var(--row2); }
+  .board__group--dpad, .board__group--rstick { top: var(--row3); }
+  .board__group--lsystem2, .board__group--pad { top: var(--row4); }
 
   // the extension buttons, under the device: blocks like the others, on the row of the lowest of the side blocks
-  .board__group--lpaddles, .board__group--rpaddles, .board__group--sides { top: u(504); }
-  .board__group--lpaddles { left: u(344); }
-  .board__group--rpaddles { left: u(548); }
-  .board__group--sides { left: u(752); }
-  .board__volume > .block { position: absolute; top: u(42); width: u(126); z-index: 1; }
-  .board__volume > .block:first-child { left: u(510); }
-  .board__volume > .block:last-child { left: u(644); }
+  .board__group--lpaddles, .board__group--rpaddles, .board__group--sides { top: var(--row4); }
+  .board__group--lpaddles { left: calc(50% - var(--bw) * 1.5 - #{u(8)}); }
+  .board__group--rpaddles { left: calc(50% - var(--bw) * 0.5); }
+  .board__group--sides { left: calc(50% + var(--bw) * 0.5 + #{u(8)}); }
+  .board__volume > .block { position: absolute; top: var(--volume-top); width: u(126); z-index: 1; }
+  .board__volume > .block:first-child { left: calc(50% - #{u(130)}); }
+  .board__volume > .block:last-child { left: calc(50% + #{u(4)}); }
 }

@@ -1,30 +1,33 @@
-// Scrollbars: thin and quiet. Where a platform draws bars that stay (Windows, Linux) they are drawn by hand as the thin ones are,
-// without the arrows at the ends; arrows go only from a bar that is styled by hand, and scrollbar-width and scrollbar-color would
-// take over from these rules, so they are turned off there.
-* {
-  scrollbar-width: thin;
-  scrollbar-color: light-dark(#b0b0b0, #4a4a4a) transparent;
+// Scrollbars: thin, round at both ends, and shown only while their area scrolls (lib/scrolling marks it). They are drawn by
+// hand on every system; a browser that cannot (Firefox) gets its own thin ones, which appear and go alike.
+@property --thumb { syntax: '<color>'; inherits: true; initial-value: transparent; }
+
+$shown: light-dark(#b0b0b0, #4a4a4a);
+
+* { --thumb: transparent; }
+
+// it stays a moment after the scrolling and fades out
+[data-scroll] { transition: --thumb .3s .8s; }
+[data-scroll=on] { --thumb: #{$shown}; transition: none; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: var(--thumb);
+  background-clip: content-box;
 }
 
-html:is([data-platform=win], [data-platform=linux]) {
-  * {
-    scrollbar-width: auto;
-    scrollbar-color: auto;
-  }
+// under the pointer it shows, to be taken hold of
+::-webkit-scrollbar-thumb:hover {
+  background: light-dark(#8f8f8f, #6a6a6a);
+  background-clip: content-box;
+}
 
-  ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-button { display: none; }
-  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
-
-  ::-webkit-scrollbar-thumb {
-    border: 2px solid transparent;
-    border-radius: 6px;
-    background: light-dark(#b0b0b0, #4a4a4a);
-    background-clip: content-box;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: light-dark(#8f8f8f, #6a6a6a);
-    background-clip: content-box;
-  }
+// (scrollbar-width and scrollbar-color would take over from the rules above, so only where those do not exist)
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; }
 }

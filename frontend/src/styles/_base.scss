@@ -4,7 +4,6 @@
 
 body {
   margin: 0;
-  min-width: 360px; // the narrowest the screens are made for, as the app's window (electron/main.js)
   height: 100vh;
   height: 100dvh;
   display: flex;
@@ -23,9 +22,14 @@ body {
 #main {
   flex: 1;
   min-height: 0;
-  overflow: auto; // only this scrolls
+  overflow: hidden auto; // only this scrolls
+  scrollbar-gutter: stable;
   container-type: size;
 }
+
+// The main's scrollbar lies in the views' right padding: its room is always kept (--sbw, lib/scrolling), and a view reaches
+// into it, so its own padding is what is seen on both sides.
+.readonly > * { margin-right: calc(-1 * var(--sbw, 0px)); }
 
 // around the views; off for the built-in profile, which is to be read, not edited: nothing is dimmed
 .readonly {

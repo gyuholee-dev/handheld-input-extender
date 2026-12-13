@@ -1,13 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The buttons: a picture of the device with the inputs around it (wide), above two columns (narrow), or as sections (phone).
 // All three are the same elements; the style sheet places them.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import { useActive } from '@/lib/active';
+import { lineStarts, type BoardLayout } from '@/lib/boardLayout';
+import { useWideLayout } from '@/lib/wideLayout';
 import { fill, t } from '@/locales';
 import { currentProfile, useAppStore } from '@/stores/appStore';
 import { Block, entryOf } from './Blocks';
 import { Drawing } from './Drawing';
+
+/** the layout as the variables of the style sheet */
+function placed({ unit, block, device, edge, rows, head, inner, pictureLeft, pictureTop, volumeTop }: BoardLayout): CSSProperties {
+  const px = { u: unit, bw: block, d: device, edge, head, inner, 'pic-left': pictureLeft, 'pic-top': pictureTop, 'volume-top': volumeTop, ...Object.fromEntries(rows.map((top, row) => [`row${row}`, top])) };
+  return Object.fromEntries(Object.entries(px).map(([name, value]) => [`--${name}`, `${value}px`])) as CSSProperties;
+}
 
 type Title = keyof typeof t.map;
 /** name of the group in the style sheet, its heading, its inputs; `cells`: two by two, icons only */
@@ -58,21 +66,7 @@ export function ButtonsView() {
   const selected = useActive((s) => s.input);
   const board = useRef<HTMLDivElement>(null);
 
-  // the width of the main in the units of the picture, for where the lines of the side blocks begin (wide); only a changed value
-  // is taken, so a window that is made higher, say, does not draw again
-  const [span, setSpan] = useState(1280);
-  useEffect(() => {
-    const main = board.current?.closest('main');
-    if (!main) return;
-    const look = () => {
-      const unit = board.current!.getBoundingClientRect().width / 1280;
-      if (unit > 0) setSpan(Math.round((main.clientWidth / unit) * 2) / 2);
-    };
-    const watch = new ResizeObserver(look);
-    watch.observe(main);
-    look();
-    return () => watch.disconnect();
-  }, []);
+  const wide = useWideLayout();
 
   // from the picture to the block of that part; where the page scrolls (narrow), the block is brought into view
   const pick = (id: string) => {
@@ -88,6 +82,9 @@ export function ButtonsView() {
     return (
       <div key={name} className={`board__group board__group--${name}`}>
         <h3>{t.map[title]}</h3>
+        {/* in a low window the groups have no names, only the two hands */}
+        {name === 'lshoulders' && <h3 className="board__title">{t.map.left}</h3>}
+        {name === 'rshoulders' && <h3 className="board__title">{t.map.right}</h3>}
         <div className={cells ? 'board__cells' : 'board__list'}>
           {entries.map((entry) => <Block key={entry.id} entry={entry} cell={cells} />)}
         </div>
@@ -96,7 +93,7 @@ export function ButtonsView() {
   };
 
   return (
-    <div className="board" ref={board}>
+    <div className={wide && !wide.layout.named ? 'board board--nameless' : 'board'} ref={board} style={wide ? placed(wide.layout) : undefined}>
       <Section name="volume" title={t.map.volume}>
         <div className="board__volume">
           {['VolumeDown', 'VolumeUp'].map((id) => {
@@ -106,7 +103,7 @@ export function ButtonsView() {
         </div>
       </Section>
       <div className="board__picture">
-        <Drawing selected={selected} regions={device.has_touch ? profile.regions : null} catalog={catalog} pick={pick} editTouch={() => setTab('touch')} span={span} />
+        <Drawing selected={selected} regions={device.has_touch ? profile.regions : null} catalog={catalog} pick={pick} editTouch={() => setTab('touch')} starts={wide ? lineStarts(wide.layout, wide.width) : null} />
       </div>
       <div className="board__scroll">
         <Section name="left" title={t.map.left}>{LEFT.map(group)}</Section>
