@@ -6,12 +6,12 @@ import { t } from '@/locales';
 
 const ROWS: { does: 'move' | 'zones' | 'select' | 'back' | 'defaults' | 'tabs' | 'screenKeyboard'; icons: string[]; keys: string[] }[] = [
   { does: 'move', icons: ['dpad', 'l-stick'], keys: ['←', '↑', '↓', '→'] },
-  { does: 'zones', icons: ['y3', 'm3'], keys: ['PgUp', 'PgDn'] },
   { does: 'select', icons: ['a'], keys: ['Enter'] },
   { does: 'back', icons: ['b'], keys: ['Esc'] },
+  { does: 'screenKeyboard', icons: ['x'], keys: [] },
   { does: 'defaults', icons: ['y'], keys: ['Space'] },
   { does: 'tabs', icons: ['lb', 'rb'], keys: ['Shift+Tab', 'Tab'] },
-  { does: 'screenKeyboard', icons: ['x'], keys: [] },
+  { does: 'zones', icons: ['y3', 'm3'], keys: ['PgUp', 'PgDn'] },
 ];
 
 export function HelpDialog({ close }: { close: () => void }) {
