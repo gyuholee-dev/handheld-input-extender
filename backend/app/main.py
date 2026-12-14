@@ -26,7 +26,7 @@ from app.services.panel import PanelEffect
 from app.services.overlay_feed import RETRY_SECONDS, Feed, OverlayEffect
 from app.services.runner import Runner
 from app.services.screens import NOTICE, Screens
-from app.services.sticks import StickArrows
+from app.services.sticks import StickPointer
 from app.services.store import Store, StoreError
 from app.services.watch import DisplayWatcher, ExitWatcher, FileWatcher, MountWatcher, watch_inputplumber
 from app.web import WebGate
@@ -182,7 +182,7 @@ def build_effects(device: Device, paths: config.Paths, feed: Feed, screens: Scre
 
     panel.extensions = ExtensionHost(paths.data / "extensions", show_extension)
     panel.on_lit = panel.extensions.panel
-    return [RemapEffect(InputPlumber(device, paths.runtime)), inputs, overlay, panel, KeyboardWatch(device), StickArrows(device)]
+    return [RemapEffect(InputPlumber(device, paths.runtime)), inputs, overlay, panel, KeyboardWatch(device), StickPointer(device)]
 
 
 def write_token(paths: config.Paths) -> str:
@@ -223,8 +223,6 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
     for effect in effects:
         if isinstance(effect, KeyboardWatch):
             effect.told = controller.typing
-        if isinstance(effect, StickArrows):
-            effect.told = controller.controlled
     for effect in effects:
         if isinstance(effect, InputEffect):
             effect.on_profile = controller.cycle

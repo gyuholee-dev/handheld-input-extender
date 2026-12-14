@@ -6,7 +6,7 @@ from app.devicedef import find_device
 from app.schemas import CONTROL_ID, controlling, passthrough
 from app.services.controller import Controller
 from app.services.inputplumber import control_profile
-from app.services.sticks import StickArrows
+from app.services.sticks import StickPointer
 from app.services.inputs import InputEffect
 from app.services.store import Store
 
@@ -46,17 +46,32 @@ def test_the_app_is_controlled_only_while_it_is_the_one_used(tmp_path):
     assert told == [{"source": "South", "pressed": True}, None] and controller.effective().id == passthrough().id
 
 
-def test_the_left_stick_is_one_direction_at_a_time():
-    told = []
-    sticks = StickArrows(DEVICE, hidraw=lambda spec: "pad", grabber=lambda device, handle, grab: SimpleNamespace(alive=True, close=lambda: None, handle=handle))
-    sticks.told = lambda source, pressed: told.append((source, pressed))
-    sticks.apply(controlling(), None)
-    report = bytearray(64)
-    for x, y in ((128, 128), (210, 150), (185, 128), (128, 128), (128, 20)):
+def test_the_left_stick_moves_the_pointer_while_the_app_is_controlled():
+    written, now = [], [0.0]
+    mouse = SimpleNamespace(ensure=lambda needed: None, relative=lambda code, value: written.append((code, value)), sync=lambda device: None)
+    stick = StickPointer(DEVICE, hidraw=lambda spec: "pad", mouse=mouse, clock=lambda: now[0],
+                         grabber=lambda device, handle, grab: SimpleNamespace(alive=True, close=lambda: None, handle=handle))
+    stick.apply(controlling(), None)
+
+    def reports(x, y, count):
+        report = bytearray(64)
         report[14], report[15] = x, y
-        sticks.reader.handle(bytes(report))
-    sticks.apply(passthrough(), None)
-    assert told == [("DPadRight", True), ("DPadRight", False), ("DPadUp", True), ("DPadUp", False)]
+        written.clear()
+        for _ in range(count):
+            now[0] += 0.008
+            stick.reader.handle(bytes(report))
+        return [sum(value for code, value in written if code == axis) for axis in (0, 1)]
+
+    assert reports(128, 128, 125) == [0, 0]
+    right = reports(255, 128, 125)                      # a second at the rim
+    assert 1990 <= right[0] <= 2000 and right[1] == 0
+    up = reports(128, 1, 125)
+    assert up[0] == 0 and -2000 <= up[1] <= -1990
+    half = reports(192, 128, 125)
+    assert 0 < half[0] < right[0] / 5                   # much slower than the stick near the middle
+    assert 0 < reports(160, 128, 125)[0] < 125           # under a count a report: still moves
+    stick.apply(passthrough(), None)
+    assert stick.reader is None
 
 
 def test_x_let_go_asks_for_steams_keyboard_and_is_not_told_to_the_app():
