@@ -12,18 +12,19 @@
     flex: none;
     width: 168px;
     overflow: auto;
-    padding: 0 8px 12px 12px;
-    border-right: 1px solid var(--line);
+    padding-bottom: 12px; // the room at the sides is in the items, which fill the width
+    background: var(--popup-nav);
   }
 
-  &__section &__heading { margin: 10px 0 4px 10px; font-weight: 400; }
+  &__section &__heading { margin: 10px 0 4px 22px; font-weight: 400; }
 
   &__group {
     display: flex;
     justify-content: flex-start;
     width: 100%;
     min-height: 30px;
-    padding: 0 10px;
+    padding: 0 18px 0 22px;
+    border-radius: 0;
     --face: transparent;
 
     &.is-on { background: var(--selected); }
@@ -31,34 +32,37 @@
 
   &__pane { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 
-  &__where {
+  &__head {
     display: flex;
-    flex: none;
     align-items: center;
-    height: 36px;
-    padding: 0 18px;
-    color: var(--sub);
-
-    > span { flex: 1; text-align: center; }
+    height: 42px;
+    margin: 0 0 4px;
+    padding-top: 8px;
+    color: var(--hint); // white on the dark theme
+    font-size: 1rem;
+    font-weight: 400;
   }
 
-  // (the scrollbar lies in the right padding: lib/scrolling)
-  &__outputs { flex: 1; min-height: 0; overflow: auto; padding: 4px calc(18px - var(--sbw, 0px)) 18px 18px; scrollbar-gutter: stable; }
+  // the last one fills the view, so that it too can be scrolled to the top
+  &__part:last-child { min-height: 100%; }
 
-  &__where &__back { display: none; }
+  // the way back to the groups, on a phone
+  &__bar { display: none; }
+  &__amount { flex: none; padding-inline: 18px; }
+
+  // (the scrollbar lies in the right padding: lib/scrolling)
+  &__outputs { position: relative; flex: 1; min-height: 0; overflow: auto; padding: 0 calc(18px - var(--sbw, 0px)) 18px 18px; scrollbar-gutter: stable; }
+
   &__back > .icon { rotate: -90deg; }
 
   @include phone {
-    &__nav { flex: 1; width: auto; padding: 0 16px 16px; border: 0; }
-    &__group { min-height: 44px; }
+    &__nav { flex: 1; width: auto; padding-bottom: 16px; }
+    &__section &__heading { margin-left: 26px; }
+    &__group { min-height: 44px; padding: 0 26px; }
     &__pane { display: none; }
     &.is-inside &__nav { display: none; }
     &.is-inside &__pane { display: flex; }
-    &__bumper { display: none; } // no controller there
-    &__where { padding: 0 10px; }
-    &__where &__back { display: inline-flex; }
-    // the name stands in the middle: as much room after it as the button takes before it
-    &__where > span { margin-right: 40px; }
+    &__bar { display: flex; flex: none; padding: 8px 10px 0; }
   }
 
   &__together {
@@ -148,7 +152,7 @@
 // the popup keeps its size whatever it lists
 .modal.modal--picker {
   width: min(616px, calc(100vw - 32px));
-  height: min(600px, calc(100dvh - 48px));
+  height: min(680px, calc(100dvh - 48px));
   @include phone { width: 100vw; height: 100dvh; }
 
   // most buttons, functions and keys come in pairs; a key of a keyboard is half as wide

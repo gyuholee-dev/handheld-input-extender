@@ -60,7 +60,9 @@ function vertical(active: HTMLElement, zone: number, all: HTMLElement[], way: 'A
   const from = active.getBoundingClientRect();
   const boxOf = (e: HTMLElement) => e.getBoundingClientRect();
   if (zone === BODY) {
-    const inside = all.filter((e) => e !== active && zoneOf(e) === BODY);
+    // what is scrolled out of view is reached only from within the area it scrolls in
+    const area = scrollerOf(active);
+    const inside = all.filter((e) => e !== active && zoneOf(e) === BODY && (inView(e) || scrollerOf(e) === area));
     const found = inside[nearest(from, inside.map(boxOf), way)];
     if (found) return found;
     // nothing in line, but still something further that way, far to a side: the body is not at its end yet
@@ -70,11 +72,29 @@ function vertical(active: HTMLElement, zone: number, all: HTMLElement[], way: 'A
   return beyond(from, zone, all, way);
 }
 
+/** The area `element` scrolls up and down in, or null. */
+function scrollerOf(element: HTMLElement): HTMLElement | null {
+  for (let area = element.parentElement; area; area = area.parentElement) {
+    if (area.scrollHeight > area.clientHeight && /auto|scroll/.test(getComputedStyle(area).overflowY)) return area;
+  }
+  return null;
+}
+
+/** Whether `element` shows in what it scrolls in (true when in nothing that scrolls). */
+function inView(element: HTMLElement): boolean {
+  const view = scrollerOf(element)?.getBoundingClientRect();
+  const box = element.getBoundingClientRect();
+  return !view || (box.bottom > view.top + 1 && box.top < view.bottom - 1);
+}
+
 /** Where leaving a zone up or down leads: into the next one that has something, or undefined. */
 function beyond(from: Box, zone: number, all: HTMLElement[], way: 'ArrowUp' | 'ArrowDown'): HTMLElement | undefined {
   const sign = way === 'ArrowDown' ? 1 : -1;
   for (let next = zone + sign; next >= 0 && next < ZONES.length; next += sign) {
-    const there = all.filter((e) => zoneOf(e) === next);
+    let there = all.filter((e) => zoneOf(e) === next);
+    // a zone is entered at what is in view, not at what is scrolled out of it
+    const seen = there.filter(inView);
+    if (seen.length) there = seen;
     if (there.length) return there[entry(from, there.map((e) => e.getBoundingClientRect()), way)];
   }
   return undefined;

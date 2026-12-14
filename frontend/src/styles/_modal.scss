@@ -4,7 +4,7 @@
   width: min(640px, calc(100vw - 32px));
   max-height: calc(100dvh - 48px);
   padding: 0;
-  border: 0;
+  border: 1px solid var(--popup-line);
   border-radius: 14px;
   background: var(--card);
   color: var(--text);
@@ -14,7 +14,7 @@
   &, * { outline: none; }
 
   &[open] { display: flex; }
-  &::backdrop { background: rgb(0 0 0 / .55); }
+  &::backdrop { background: #101010bf; }
 
   @include phone {
     width: 100vw;
@@ -32,6 +32,7 @@
     height: calc(100dvh - var(--footer));
     max-height: calc(100dvh - var(--footer));
     margin: 0;
+    border: 0;
     border-radius: 0;
   }
 
@@ -78,13 +79,15 @@
   // the tabs and the body: what something may be laid over
   &__main { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; }
 
-  &:not(&--side) &__head { height: 54px; padding: 0 12px 0 18px; }
+  &:not(&--side) &__head { height: 54px; padding: 0 12px 0 18px; background: var(--popup-bar); }
 
   // the buttons in a popup's head are lower than elsewhere
   &:not(&--side) &__head button { height: 30px; min-height: 30px; }
   &:not(&--side) &__head .iconbutton { width: 30px; }
 
-  // a side panel's head is a bar like the app's header; a popup's has the popup's own colour
+  &:not(&--side) &__foot { background: var(--popup-bar); }
+
+  // a side panel's head is a bar like the app's header; a popup's head and foot have a colour of their own
   &--side &__head { background: var(--bar); }
 
   &__title {

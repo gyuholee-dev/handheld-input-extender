@@ -3,7 +3,7 @@
 import type { Catalog, CatalogEntry } from '@/api/types';
 
 type Kind = keyof Catalog;
-export type GroupId = 'buttons' | 'directions' | 'extra' | 'steam' | 'letters' | 'symbols' | 'editing' | 'modifiers' | 'functions' | 'numpad' | 'mouse' | 'system' | 'app';
+export type GroupId = 'buttons' | 'shoulders' | 'directions' | 'extra' | 'steam' | 'letters' | 'symbols' | 'editing' | 'modifiers' | 'functions' | 'numpad' | 'mouse' | 'system' | 'app';
 export interface Group { id: GroupId; kind: Kind; /** takes these; without it, what no other group of the kind takes */ takes?: (key: string) => boolean }
 export interface Section { id: 'gamepad' | 'keyboard' | 'mouse' | 'other'; groups: Group[] }
 
@@ -12,8 +12,9 @@ const oneOf = (...keys: string[]) => (key: string) => keys.includes(key);
 export const SECTIONS: Section[] = [
   { id: 'gamepad', groups: [
     { id: 'buttons', kind: 'gamepad' },
+    { id: 'shoulders', kind: 'gamepad', takes: oneOf('LT', 'RT', 'LB', 'RB') },
     { id: 'directions', kind: 'gamepad', takes: (key) => /^(DPAD|LS|RS)_/.test(key) },
-    { id: 'extra', kind: 'gamepad', takes: oneOf('L4', 'R4', 'L5', 'R5', 'L3_TOUCH', 'R3_TOUCH') },
+    { id: 'extra', kind: 'gamepad', takes: oneOf('L4', 'R4', 'L5', 'R5') },
     { id: 'steam', kind: 'gamepad', takes: oneOf('SCREENSHOT', 'KEYBOARD', 'SCREEN_READER', 'MAGNIFIER', 'TIMELINE_MARKER', 'RECORD', 'CLIP', 'FORCE_QUIT') },
   ] },
   { id: 'keyboard', groups: [

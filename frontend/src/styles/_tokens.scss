@@ -9,6 +9,9 @@
   --bg: light-dark(#e8e8e8, #141414);
   --card: light-dark(#fff, #202020);
   --line: light-dark(#c8c8c8, #303030); // only where a line is the thing itself: a divider, a drawing
+  --popup-bar: light-dark(#fff, #000); // a popup's head and foot
+  --popup-nav: light-dark(transparent, #161616); // the list of groups beside what a popup shows
+  --popup-line: light-dark(transparent, #2c2c2c); // around a popup
   --text: light-dark(#222, #eee);
   --sub: light-dark(#5a5a5a, #a1a1a1);
   --hint: light-dark(#222, #fff); // the controller hints in the footers
