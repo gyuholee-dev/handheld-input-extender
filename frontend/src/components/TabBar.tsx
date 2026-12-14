@@ -15,7 +15,7 @@ export function TabBar() {
   const touch = useAppStore((s) => !!s.info?.device.has_touch);
   const { setTab } = useAppStore.getState();
   const wide = useWideLayout();
-  const tabs: Tab[] = ['buttons', ...(FEATURES.analogTabs ? (['triggers', 'sticks'] as const) : []), ...(touch ? (['touch', 'overlay'] as const) : []), 'extensions'];
+  const tabs: Tab[] = ['buttons', ...(FEATURES.analogTabs ? (['triggers', 'sticks'] as const) : []), ...(touch ? (['touch'] as const) : []), 'gyro', ...(touch ? (['overlay'] as const) : []), 'extensions'];
 
   // LB and RB: the tab before and after, around the ends
   const step = (by: -1 | 1) => {

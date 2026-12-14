@@ -71,8 +71,15 @@ def _listed(value: Any) -> Any:
     return value if isinstance(value, list) else [value]
 
 
+# where one direction of a stick goes, when not to the same direction of its `output`: a trigger, a direction of a stick, nowhere
+Direction = Literal["up", "down", "left", "right"]
+DirectionTarget = Literal["none", "LeftTrigger", "RightTrigger", "LeftStick:up", "LeftStick:down", "LeftStick:left", "LeftStick:right",
+                          "RightStick:up", "RightStick:down", "RightStick:left", "RightStick:right"]
+
+
 class Analog(Strict):
-    """An analog input (a stick or a trigger) sent to an analog output of the same kind.
+    """An analog input (a stick or a trigger) sent to an analog output of the same kind. Each direction of a stick can also be
+    sent elsewhere by itself (`directions`), how far it is pushed staying what is sent.
 
     sensitivity is the factor the deflection is multiplied by, the result held within the range of the output. The daemon
     does every analog mapping: the input's own value is taken out of InputPlumber's profile and sent again from here. So is
@@ -81,6 +88,12 @@ class Analog(Strict):
 
     output: AnalogName
     sensitivity: float = Field(default=1.0, ge=0.1, le=4.0)
+    directions: dict[Direction, DirectionTarget] = Field(default_factory=dict)
+
+    def targets(self) -> set[str]:
+        """The analog outputs something of this input goes to."""
+        elsewhere = {target.partition(":")[0] for target in self.directions.values() if target != "none"}
+        return ({self.output} if len(self.directions) < 4 else set()) | elsewhere
 
 
 class AnalogButtons(Strict):
@@ -127,11 +140,19 @@ class Mappings(Strict):
 
     def takes(self) -> set[str]:
         """The sticks and triggers whose own value does not simply reach the game."""
-        return set(self.analogs) | {analog.output for analog in self.analogs.values()} | set(self.analog_buttons)
+        return set(self.analogs) | {name for analog in self.analogs.values() for name in analog.targets()} | set(self.analog_buttons)
+
+    def analog_sources(self) -> dict[str, "Analog"]:
+        """The analog inputs the daemon sends on: those mapped, and each whose output a direction of a stick goes to. The latter
+        goes on as it is, and what comes from the stick is put on top of it."""
+        added = {target.partition(":")[0] for analog in self.analogs.values() for target in analog.directions.values() if target != "none"}
+        return {**{name: Analog(output=name) for name in sorted(added - set(self.analogs) - set(self.analog_buttons))}, **self.analogs}
 
     @model_validator(mode="after")
     def analogs_match(self) -> "Mappings":
         for source, analog in self.analogs.items():
+            if analog.directions and outputs.ANALOG[source] != "stick":
+                raise ValueError(f"{source} has no directions")
             if outputs.ANALOG[source] != outputs.ANALOG[analog.output]:
                 raise ValueError(f"{source} cannot go to {analog.output}: a stick goes to a stick, a trigger to a trigger")
         for source, converted in self.analog_buttons.items():

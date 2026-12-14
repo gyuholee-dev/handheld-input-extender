@@ -24,13 +24,15 @@ export function tabReset(profile: Profile, layer: string | null, tab: Tab): ((dr
   const current = layerOn(profile, layer);
   const own = scopeOf(profile, current);
   if (tab === 'buttons') {
-    const changed = Object.keys(own.buttons).length || Object.keys(own.wheel).length || own.analog_buttons.LeftTrigger || own.analog_buttons.RightTrigger;
+    const changed = Object.keys(own.buttons).length || Object.keys(own.wheel).length || own.analog_buttons.LeftTrigger || own.analog_buttons.RightTrigger
+      || ANALOGS.sticks.some((name) => own.analogs[name]);
     return changed ? (d) => {
       const mine = scopeOf(d, current);
       mine.buttons = {};
       mine.wheel = {};
       delete mine.analog_buttons.LeftTrigger;
       delete mine.analog_buttons.RightTrigger;
+      for (const name of ANALOGS.sticks) delete mine.analogs[name];
     } : null;
   }
   if (tab === 'sticks' || tab === 'triggers') {

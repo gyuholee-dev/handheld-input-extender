@@ -107,7 +107,7 @@ class InputEffect:
                 keys.setdefault(name, {})      # read for another layer: everything is passed on here
         wheel_read = bool(self.device.wheel) and any(state.wheel for state in states)
         analog_read = bool(self.device.analog) and any(state.takes() for state in states)
-        analogs = profile.analogs if self.device.analog else {}
+        analogs = profile.analog_sources() if self.device.analog else {}
         converted = profile.analog_buttons if self.device.analog else {}
         dump = lambda chosen: [o.model_dump() for o in chosen]
         sign = lambda value: json.dumps(value, sort_keys=True)

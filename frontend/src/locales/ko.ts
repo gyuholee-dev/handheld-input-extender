@@ -15,7 +15,7 @@ export const ko = {
     deleteConfirm: '"{name}" 프로필을 삭제할까요? 이 프로필의 게임 지정도 함께 없어집니다.',
     passthroughNote: '통과 프로필은 아무것도 바꾸지 않으며 편집하거나 삭제할 수 없습니다.',
   },
-  tabs: { buttons: '버튼 매핑', triggers: '트리거', sticks: '스틱', touch: '터치 매핑', overlay: '오버레이', extensions: '확장 기능' },
+  tabs: { buttons: '버튼 매핑', triggers: '트리거', sticks: '스틱', touch: '터치 매핑', gyro: '자이로 매핑', overlay: '오버레이', extensions: '확장 기능' },
   layers: {
     title: '레이어', base: '기본', add: '레이어 추가', edit: '레이어 설정', delete: '레이어 삭제', name: '이름', hold: '누르고 있을 버튼',
     newName: '레이어 {n}', noRoom: '레이어를 더 만들 수 없습니다. 매핑이 없는 버튼이 필요합니다.',
@@ -49,7 +49,7 @@ export const ko = {
   analog: {
     output: '보내는 곳', asIs: '그대로', sensitivity: '감도', sensitivityNote: '1.0이 원래 감도입니다.', asButtons: '버튼으로 쓰기',
     threshold: '누르는 기준', thresholdNote: '이만큼 밀면 눌립니다. 버튼을 정하면 그 값은 게임에 가지 않습니다.',
-    up: '위', down: '아래', left: '왼쪽', right: '오른쪽', pull: '누르면', unset: '지정 없음',
+    up: '위', down: '아래', left: '왼쪽', right: '오른쪽', pull: '누르면', unset: '지정 없음', nothing: '없음',
     LeftStick: 'L Stick', RightStick: 'R Stick', LeftTrigger: 'LT', RightTrigger: 'RT',
   },
   touch: {

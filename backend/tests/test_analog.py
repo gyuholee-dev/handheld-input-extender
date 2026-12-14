@@ -75,6 +75,31 @@ def test_the_mapper_sends_changes_only_and_lets_go_when_stopped():
     assert sent[2:] == [("Gamepad:Axis:RightStick", (0.0, 0.0)), ("Gamepad:Trigger:LeftTrigger", 0.0)] and pressed[-1] == ("B", False)
 
 
+def test_each_direction_of_a_stick_can_go_elsewhere_as_far_as_it_is_pushed():
+    mapped = profile(analogs={"LeftStick": {"output": "LeftStick",
+                                            "directions": {"up": "LeftTrigger", "down": "RightStick:right", "left": "none"}}})
+    assert mapped.takes() == {"LeftStick", "LeftTrigger", "RightStick"} and taken_over(mapped, DEVICE) == mapped.takes()
+    sources = mapped.analog_sources()                                  # the outputs' own inputs go on beside it
+    assert set(sources) == {"LeftStick", "LeftTrigger", "RightStick"}
+    rest = {"LeftStick": (0.0, 0.0), "RightStick": (0.0, 0.0), "LeftTrigger": 0.0}
+    out = lambda **moved: analog.combine(sources, {**rest, **moved})
+    assert out(LeftStick=(0.0, -1.0))["LeftTrigger"] == 1.0 and out(LeftStick=(0.0, -1.0))["LeftStick"] == (0.0, 0.0)
+    assert out(LeftStick=(0.0, -0.55))["LeftTrigger"] == pytest.approx(0.5) and out(LeftStick=(0.0, -0.08))["LeftTrigger"] == 0.0
+    assert out(LeftStick=(0.0, 0.4))["RightStick"] == (0.4, 0.0)
+    assert out(LeftStick=(-0.9, 0.0))["LeftStick"] == (0.0, 0.0)        # nowhere
+    assert out(LeftStick=(0.3, 0.0))["LeftStick"] == (0.3, 0.0)         # not set: as it is
+    assert out(LeftTrigger=0.7)["LeftTrigger"] == 0.7                   # the trigger itself
+    assert out(LeftTrigger=0.7, LeftStick=(0.0, -1.0))["LeftTrigger"] == 1.0
+    assert out(RightStick=(0.8, 0.0), LeftStick=(0.0, 0.8))["RightStick"] == (1.0, 0.0)
+    sent = []
+    mapper = analog.AnalogMapper(sources, {}, lambda capability, value: sent.append((capability, value)), lambda *a: None)
+    mapper.feed({**rest, "LeftStick": (0.0, -1.0)})
+    mapper.change(profile().analog_sources(), {})
+    assert sent == [("Gamepad:Trigger:LeftTrigger", 1.0), ("Gamepad:Trigger:LeftTrigger", 0.0)]
+    with pytest.raises(ValueError):
+        profile(analogs={"LeftTrigger": {"output": "LeftTrigger", "directions": {"up": "none"}}})
+
+
 def test_inputplumber_drops_what_the_daemon_sends():
     mapped = profile(analogs={"LeftStick": {"output": "RightStick"}}, analog_buttons={"RightTrigger": {"outputs": {"pull": [A]}}})
     assert taken_over(mapped, DEVICE) == {"LeftStick", "RightStick", "RightTrigger"} and uses_profile(mapped, DEVICE)

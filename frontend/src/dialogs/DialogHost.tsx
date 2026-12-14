@@ -11,6 +11,7 @@ import { openDialog, useDialogStore, type Dialog } from '@/stores/dialogStore';
 import { HelpDialog } from './HelpDialog';
 import { LayerDialog } from './LayerDialogs';
 import { OutputDialog } from './OutputDialog';
+import { StickDialog } from './StickDialog';
 
 function Confirm({ dialog, close }: { dialog: Extract<Dialog, { kind: 'confirm' }>; close: () => void }) {
   const answer = (ok: boolean) => { close(); dialog.done(ok); };
@@ -82,6 +83,7 @@ export function DialogHost() {
         if (dialog.kind === 'confirm') return <Confirm key={index} dialog={dialog} close={close} />;
         if (dialog.kind === 'move') return <Move key={index} dialog={dialog} close={close} />;
         if (dialog.kind === 'output') return <OutputDialog key={index} input={dialog.input} close={close} />;
+        if (dialog.kind === 'stick') return <StickDialog key={index} stick={dialog.stick} close={close} />;
         if (dialog.kind === 'help') return <HelpDialog key={index} close={close} />;
         if (dialog.kind === 'wheel') return <Wheel key={index} close={close} />;
         return <LayerDialog key={index} id={dialog.id} close={close} />;

@@ -48,7 +48,7 @@ $height: 36px + $gap; // the whole bar, the tabs being 36px
     & + & { margin-left: 2px; }
     &.is-on { background: var(--selected); color: #fff; }
 
-    @include phone { padding: 0 8px; }
+    @include phone { padding: 0 4px; } // five of them on a narrow screen
   }
 }
 

@@ -66,6 +66,40 @@ def pushed(name: str, value, threshold: float, held: set[str]) -> set[str]:
     return {button for button, amount in amounts.items() if past(amount, button)}
 
 
+CROSS_DEADZONE = 0.1      # of a stick's direction sent to a trigger: a stick at rest is not quite in the middle
+
+
+def combine(analogs: dict[str, Analog], values: dict) -> dict[str, tuple[float, float] | float]:
+    """What each analog output gets from all the inputs that go to it, added up and held within its range."""
+    total: dict = {}
+
+    def stick(name: str, x: float, y: float) -> None:
+        before = total.get(name, (0.0, 0.0))
+        total[name] = (before[0] + x, before[1] + y)
+
+    def trigger(name: str, amount: float) -> None:
+        total[name] = total.get(name, 0.0) + amount
+
+    for source, analog in analogs.items():
+        if source not in values:
+            continue
+        value = scale(values[source], analog.sensitivity)
+        if not isinstance(value, tuple):
+            trigger(analog.output, value)
+        elif not analog.directions:
+            stick(analog.output, *value)
+        else:
+            x, y = value
+            for direction, amount in (("up", -y), ("down", y), ("left", -x), ("right", x)):
+                target, _, way = analog.directions.get(direction, f"{analog.output}:{direction}").partition(":")
+                amount = max(0.0, amount)
+                if way:
+                    stick(target, amount * {"left": -1, "right": 1}.get(way, 0), amount * {"up": -1, "down": 1}.get(way, 0))
+                elif target != "none":
+                    trigger(target, max(0.0, amount - CROSS_DEADZONE) / (1 - CROSS_DEADZONE))
+    return {name: scale(value, 1.0) for name, value in total.items()}
+
+
 class AnalogMapper:
     """The mapping of one profile. feed() takes what decode() returns, one report at a time."""
 
@@ -96,7 +130,7 @@ class AnalogMapper:
                     if button in old:
                         self.press(old[button], False)
                     held.discard(button)
-            targets = {analog.output for analog in analogs.values()}
+            targets = {name for analog in analogs.values() for name in analog.targets()}
             for output in [o for o in self.last if o not in targets]:      # nothing goes there any more
                 out = self.last.pop(output)
                 self.send(output_capability(output), (0.0, 0.0) if isinstance(out, tuple) else 0.0)
@@ -105,13 +139,11 @@ class AnalogMapper:
             self._feed(self.values)
 
     def _feed(self, values: dict) -> None:
-        for source, analog in self.analogs.items():
-            if source in values:
-                out = scale(values[source], analog.sensitivity)
-                zero = (0.0, 0.0) if isinstance(out, tuple) else 0.0
-                if out != self.last.get(analog.output, zero):
-                    self.last[analog.output] = out
-                    self.send(output_capability(analog.output), out)
+        for output, out in combine(self.analogs, values).items():
+            zero = (0.0, 0.0) if isinstance(out, tuple) else 0.0
+            if out != self.last.get(output, zero):
+                self.last[output] = out
+                self.send(output_capability(output), out)
         for source, converted in self.buttons.items():
             if source in values:
                 now = pushed(source, values[source], converted.threshold, self.held[source])

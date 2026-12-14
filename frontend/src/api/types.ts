@@ -19,8 +19,14 @@ export type Region = ButtonRegion | StickRegion | SliderRegion | PageRegion;
 export interface OverlayLook { color: string; opacity: number; labels: boolean }
 export type WheelInput = 'up' | 'down' | 'click';
 
-/** An analog input sent to an analog output of the same kind; sensitivity 1 changes nothing. */
-export interface Analog { output: AnalogName; sensitivity: number }
+export type StickName = 'LeftStick' | 'RightStick';
+export type StickDirection = 'up' | 'down' | 'left' | 'right';
+/** Where one direction of a stick goes. */
+export type DirectionTarget = 'none' | 'LeftTrigger' | 'RightTrigger' | `${StickName}:${StickDirection}`;
+
+/** An analog input sent to an analog output of the same kind; sensitivity 1 changes nothing. A direction of a stick may go
+ *  elsewhere by itself. */
+export interface Analog { output: AnalogName; sensitivity: number; directions?: Partial<Record<StickDirection, DirectionTarget>> }
 
 /** An analog input used as buttons: held while the deflection is past the threshold (a share of the full range). */
 export interface AnalogButtons { threshold: number; outputs: Partial<Record<'up' | 'down' | 'left' | 'right' | 'pull', Output[]>> }

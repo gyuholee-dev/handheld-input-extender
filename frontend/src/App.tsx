@@ -60,7 +60,7 @@ export default function App({ api, win, desktop }: { api: Api; win?: Bridge['win
           {ready && (tab === 'sticks' || tab === 'triggers') && <AnalogView kind={tab} />}
           {ready && tab === 'touch' && <TouchView />}
           {ready && tab === 'overlay' && <OverlayView />}
-          {/* 'extensions': nothing is there yet */}
+          {/* 'gyro' and 'extensions': nothing is there yet */}
         </fieldset>
       </main>
       <Footer />

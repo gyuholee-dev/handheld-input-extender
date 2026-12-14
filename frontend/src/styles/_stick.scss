@@ -1,0 +1,84 @@
+@use 'mixins' as *;
+
+// A stick's popup: its directions around it, and below what one of them can send. As large as the popup of the outputs.
+.modal.modal--stick {
+  width: min(616px, calc(100vw - 32px));
+  height: min(680px, calc(100dvh - 48px));
+  @include phone { width: 100vw; height: 100dvh; }
+
+  .modal__body { display: flex; flex-direction: column; padding: 16px 18px 18px; }
+}
+
+.stick {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+
+  &__from { display: flex; flex: none; flex-direction: column; align-items: center; }
+  &__middle { display: flex; align-items: center; margin: 22px 0; }
+
+  &__picture {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 96px;
+    height: 96px;
+    margin: 0 20px;
+    border: 2px solid var(--line);
+    border-radius: 48px;
+
+    > .icon { width: 52px; height: 52px; }
+  }
+
+  &__slot {
+    justify-content: space-between;
+    width: 184px;
+    height: 44px;
+    padding: 0 12px;
+
+    &.is-changed { --face: color-mix(in srgb, var(--accent) 22%, var(--card)); }
+    &.is-on { background: var(--selected); color: #fff; }
+  }
+
+  &__sent { display: flex; align-items: center; }
+  &__name { margin-left: 8px; font-size: .8125rem; }
+  &__slot:not(.is-on, .is-changed) &__sent { opacity: .55; }
+
+  // the free height lies around the line
+  &__line { flex: none; height: 1px; margin: auto 0; background: var(--line); }
+
+  // as wide as the directions above: each group lies under a side one of them
+  &__to { display: flex; flex: none; justify-content: space-between; width: 504px; max-width: 100%; margin: 0 auto; }
+  &__group { display: flex; flex-direction: column; width: 184px; }
+  &__group > h4 { margin: 0; font-size: .75rem; font-weight: 400; text-align: center; color: var(--sub); }
+  &__row { display: flex; justify-content: center; margin-top: 8px; }
+
+  &__way {
+    width: 58px;
+    height: 44px;
+    margin: 0 4px;
+    padding: 0;
+  }
+
+  &__trigger { width: 100%; height: 44px; margin-top: 18px; }
+  &__way.is-on, &__trigger.is-on { background: var(--selected); color: #fff; }
+
+  &__sensitivity {
+    display: flex;
+    flex: none;
+    align-items: center;
+    margin-top: 20px;
+
+    > span:first-child { width: 64px; font-size: .8125rem; color: var(--sub); }
+    > input { flex: 1; min-width: 0; }
+  }
+
+  @include phone {
+    &__picture { width: 72px; height: 72px; margin: 0 8px; }
+    &__slot { width: 112px; padding: 0 8px; }
+    &__name { display: none; }
+    &__group { width: 144px; }
+    &__way { width: 40px; }
+  }
+}
