@@ -25,7 +25,7 @@ const LEFT: Group[] = [
   { name: 'lshoulders', title: 'shoulders', ids: ['LeftTrigger', 'LeftBumper'] },
   { name: 'lsystem', title: 'system', ids: ['Guide', 'Select'] },
   { name: 'lstick', title: 'stick', ids: ['LStick', 'LeftStick'] },
-  { name: 'dpad', title: 'dpad', ids: ['DPadLeft', 'DPadUp', 'DPadDown', 'DPadRight'], cells: true },
+  { name: 'dpad', title: 'dpad', ids: ['DPadUp', 'DPadDown', 'DPadLeft', 'DPadRight'], cells: true },
   { name: 'lsystem2', title: 'system', ids: ['Keyboard', 'QuickAccess2'] },
 ];
 const RIGHT: Group[] = [

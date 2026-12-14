@@ -147,6 +147,17 @@ KEYBOARD: dict[str, int] = {
     "KeyRightMeta": 126, "KeyCompose": 127,
 }
 
+# what a key is called where it is not its name without "Key": both characters of a key that has two (the US layout's, as on
+# the key itself; what is sent is the key), "KP" and its own for the number pad
+KEY_LABELS = {
+    **{f"Key{digit}": f"{digit} {shifted}" for digit, shifted in zip("1234567890", "!@#$%^&*()")},
+    "KeyMinus": "- _", "KeyEqual": "= +", "KeyLeftBrace": "[ {", "KeyRightBrace": "] }", "KeySemicolon": "; :",
+    "KeyApostrophe": "' \"", "KeyGrave": "` ~", "KeyBackslash": "\\ |", "KeyComma": ", <", "KeyDot": ". >", "KeySlash": "/ ?",
+    "KeyCapslock": "CapsLock", "KeyNumlock": "NumLock", "KeySysrq": "PrtSc",
+    **{f"KeyKp{digit}": f"KP {digit}" for digit in range(10)},
+    "KeyKpPlus": "KP +", "KeyKpMinus": "KP -", "KeyKpAsterisk": "KP *", "KeyKpSlash": "KP /", "KeyKpDot": "KP . Del", "KeyKpEnter": "KP Enter",
+}
+
 # id -> (label, Press, InputPlumber target event)
 # InputPlumber's Extra1 is BTN_EXTRA and Extra2 is BTN_SIDE (checked on the device): both ways send the same button.
 MOUSE: dict[str, tuple[str, Press, dict[str, Any]]] = {
@@ -248,7 +259,7 @@ def catalog() -> dict[str, list[dict[str, Any]]]:
     """For the clients' pickers."""
     return {
         "gamepad": [{"key": key, "label": value[0], "analog": can_have_value("gamepad", key)} for key, value in GAMEPAD.items()],
-        "keyboard": [{"key": key, "label": key.removeprefix("Key")} for key in KEYBOARD],
+        "keyboard": [{"key": key, "label": KEY_LABELS.get(key, key.removeprefix("Key"))} for key in KEYBOARD],
         "mouse": [{"key": key, "label": value[0]} for key, value in MOUSE.items()],
         "system": [{"key": key, "label": value[0]} for key, value in SYSTEM.items()],
         "app": [{"key": key, "label": label} for key, label in APP.items()],

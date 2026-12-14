@@ -1,7 +1,5 @@
 @use 'mixins' as *;
 
-$device-label: 720px; // from this width the device's name fits between the profile button and the settings
-
 #header {
   position: relative;
   flex: none;
@@ -57,26 +55,6 @@ $device-label: 720px; // from this width the device's name fits between the prof
   }
 
   &__profile > &__name { margin-right: 8px; } // room before the badge when the name is long
-
-  // in the middle of the header, only read
-  &__device {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    height: 26px;
-    padding: 0 14px;
-    border-radius: 26px;
-    background: var(--card);
-    font-size: 12px;
-    line-height: 24px;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    color: var(--dim);
-
-    @media (max-width: $device-label - 1) { display: none; } // narrower, it would lie on the profile button
-  }
 
   // the right end: the layer, help and the settings
   &__tools {

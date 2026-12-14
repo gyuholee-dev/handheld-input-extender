@@ -4,6 +4,7 @@ import type { DeviceInfo, Output, Profile } from '@/api/types';
 import { Icon } from '@/components/Icon';
 import { OutputChips } from '@/components/OutputChips';
 import { mappingOf, refOfButton } from '@/lib/assign';
+import { FEATURES } from '@/lib/features';
 import { INPUTS, ORIGINAL } from '@/lib/inputs';
 import { fill, t } from '@/locales';
 import { useAppStore } from '@/stores/appStore';
@@ -35,7 +36,7 @@ export function entryOf(id: string, profile: Profile, layer: string | null, devi
     const shown = buttons || (current && profile.analog_buttons[analog])
       ? { text: t.analog.asButtons }
       : { icon: (effective?.output ?? analog) === 'LeftStick' ? 'l-stick' : 'r-stick', text: effective && effective.sensitivity !== 1 ? `×${effective.sensitivity.toFixed(1)}` : undefined };
-    return { id, label, icon, shown, changed: !!(buttons || sent), open: () => useAppStore.getState().setTab('sticks') };
+    return { id, label, icon, shown, changed: !!(buttons || sent), open: () => { if (FEATURES.analogTabs) useAppStore.getState().setTab('sticks'); } };
   }
   if (id === 'Pad') {
     return { id, label: 'Touchpad', icon: 'touchpad', shown: { icon: 'mouse' }, changed: false, open: () => useAppStore.getState().notify(t.map.padNote) };

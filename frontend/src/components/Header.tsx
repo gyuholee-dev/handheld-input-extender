@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The title bar: the profile on screen, the device, the layer on screen (for the views that have mappings), help, the settings and
+// The title bar: the profile on screen, the layer on screen (for the views that have mappings), help, the settings and
 // (in the desktop app) the window buttons.
 import { PASSTHROUGH_ID } from '@/api/types';
 import type { Bridge } from '@/api/http';
+import { FEATURES } from '@/lib/features';
 import { t } from '@/locales';
 import { currentProfile, useAppStore } from '@/stores/appStore';
 import { openDialog } from '@/stores/dialogStore';
@@ -11,11 +12,10 @@ import { Icon } from './Icon';
 export function Header({ win }: { win?: Bridge['win'] }) {
   const profile = useAppStore(currentProfile);
   const active = useAppStore((s) => s.daemon?.active_profile);
-  const device = useAppStore((s) => s.info?.device.name);
   const setDrawer = useAppStore((s) => s.setDrawer);
   const tab = useAppStore((s) => s.tab);
   const layer = useAppStore((s) => s.layer);
-  const layered = (tab === 'buttons' || tab === 'sticks' || tab === 'triggers') && profile && profile.id !== PASSTHROUGH_ID;
+  const layered = FEATURES.layers && (tab === 'buttons' || tab === 'sticks' || tab === 'triggers') && profile && profile.id !== PASSTHROUGH_ID;
   const current = profile?.layers.find((item) => item.id === layer);
   return (
     <header id="header">
@@ -24,7 +24,6 @@ export function Header({ win }: { win?: Bridge['win'] }) {
         <span className="header__name">{profile?.name ?? t.app.loading}</span>
         {profile && profile.id === active && <span className="mark mark--use header__inuse">{t.profiles.inUse}</span>}
       </button>
-      {device && <span className="header__device">{device}</span>}
       <span className="header__tools">
         {layered && (
           <button className="header__layer" aria-label={`${t.layers.title}: ${current?.name ?? t.layers.base}`} onClick={() => setDrawer('layers')}>

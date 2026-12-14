@@ -9,6 +9,7 @@ import { HoldKey } from '@/components/HoldKey';
 import { OutputChips } from '@/components/OutputChips';
 import { ORIGINAL } from '@/lib/inputs';
 import { useKeyboard } from '@/lib/keyboardUsed';
+import { FEATURES } from '@/lib/features';
 import { keyFromCode } from '@/lib/keys';
 import { t } from '@/locales';
 import { useAppStore } from '@/stores/appStore';
@@ -71,7 +72,7 @@ export function PressAssign({ together, max, done, cancel }: Props) {
   useEffect(() => {
     const chooseKey = (code: string) => {
       const key = keyFromCode(code);
-      if (key) choose({ type: 'keyboard', key });
+      if (key && FEATURES.keyboardMouseOutputs) choose({ type: 'keyboard', key });
       else setRefused(true);
     };
     const down = (event: KeyboardEvent) => {

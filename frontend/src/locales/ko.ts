@@ -15,7 +15,7 @@ export const ko = {
     deleteConfirm: '"{name}" 프로필을 삭제할까요? 이 프로필의 게임 지정도 함께 없어집니다.',
     passthroughNote: '통과 프로필은 아무것도 바꾸지 않으며 편집하거나 삭제할 수 없습니다.',
   },
-  tabs: { buttons: '버튼', triggers: '트리거', sticks: '스틱', touch: '터치', overlay: '오버레이' },
+  tabs: { buttons: '버튼 매핑', triggers: '트리거', sticks: '스틱', touch: '터치 매핑', overlay: '오버레이', extensions: '확장 기능' },
   layers: {
     title: '레이어', base: '기본', add: '레이어 추가', edit: '레이어 설정', delete: '레이어 삭제', name: '이름', hold: '누르고 있을 버튼',
     newName: '레이어 {n}', noRoom: '레이어를 더 만들 수 없습니다. 매핑이 없는 버튼이 필요합니다.',
@@ -37,7 +37,7 @@ export const ko = {
     other: '기타', categories: '분류',
     groups: {
       buttons: '전면 버튼', shoulders: '트리거·범퍼', directions: '스틱·방향키', extra: '확장 버튼', steam: 'Steam', letters: '문자', symbols: '숫자·기호',
-      editing: '편집·이동', modifiers: '조합 키', functions: 'F 키', numpad: '숫자패드', mouse: '클릭·휠', system: '기기 제어', app: '앱',
+      editing: '이동·편집', modifiers: '조합 키', functions: '기능 키', numpad: '숫자패드', mouse: '클릭·휠', system: '기기 제어', app: '앱',
     },
   },
   required: {

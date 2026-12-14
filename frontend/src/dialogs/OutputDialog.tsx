@@ -13,7 +13,7 @@ import { releaseActive } from '@/lib/active';
 import { onBumper } from '@/lib/bumpers';
 import { assign } from '@/lib/change';
 import { INPUTS, ORIGINAL, outputIcon } from '@/lib/inputs';
-import { entriesOf, groupOf, GROUPS, SECTIONS, type Group } from '@/lib/outputGroups';
+import { entriesOf, groupOf, GROUPS, SHOWN, type Group } from '@/lib/outputGroups';
 import { outputLabel } from '@/lib/outputs';
 import { t } from '@/locales';
 import { currentProfile, useAppStore } from '@/stores/appStore';
@@ -43,8 +43,11 @@ export function OutputDialog({ input, close }: { input: InputRef; close: () => v
   const mapped = mappingOf(profile, inLayer, input);
   const [together, setTogether] = useState((mapped?.length ?? 0) > 1);
   const first = mapped?.find((o) => o.type !== 'none');
-  const [group, setGroup] = useState<Group>(() => first && first.type !== 'none' ? groupOf(first.type, first.key!) : GROUPS[0]!);
-  const [inside, setInside] = useState(!!first); // on a phone: the outputs of the group, not the groups
+  // the group of what is set, when the popup lists it
+  const own = first && first.type !== 'none' ? groupOf(first.type, first.key!) : undefined;
+  const listed = own && GROUPS.includes(own) ? own : undefined;
+  const [group, setGroup] = useState<Group>(listed ?? GROUPS[0]!);
+  const [inside, setInside] = useState(!!listed); // on a phone: the outputs of the group, not the groups
   const [pressing, setPressing] = useState(false);
 
   const real = (mapped ?? []).filter((o) => o.type !== 'none');
@@ -182,7 +185,7 @@ export function OutputDialog({ input, close }: { input: InputRef; close: () => v
     </>}>
       <div className={inside ? 'picker is-inside' : 'picker'} ref={picker}>
         <nav className="picker__nav" aria-label={t.outputs.categories}>
-          {SECTIONS.map((part) => (
+          {SHOWN.map((part) => (
             <div className="picker__section" key={part.id}>
               <h3 className="picker__heading">{t.outputs[part.id]}</h3>
               {part.groups.map((item) => (
