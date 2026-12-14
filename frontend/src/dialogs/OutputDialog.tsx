@@ -2,7 +2,7 @@
 // What one input sends. Choosing an output saves it; with "다중 출력" the choices are added to what is there. The popup stays
 // open whatever is chosen: the user closes it.
 import { useEffect, useState, useRef } from 'react';
-import type { Catalog, Output } from '@/api/types';
+import type { Output } from '@/api/types';
 import { BumperSign } from '@/components/BumperSign';
 import { HoldHint } from '@/components/HoldHint';
 import { Icon } from '@/components/Icon';
@@ -14,14 +14,15 @@ import { releaseActive } from '@/lib/active';
 import { onBumper } from '@/lib/bumpers';
 import { assign } from '@/lib/change';
 import { INPUTS, ORIGINAL, outputIcon } from '@/lib/inputs';
+import { entriesOf, groupOf, GROUPS, SECTIONS, type Group } from '@/lib/outputGroups';
 import { outputLabel } from '@/lib/outputs';
 import { t } from '@/locales';
 import { currentProfile, useAppStore } from '@/stores/appStore';
 import type { InputRef } from '@/stores/dialogStore';
 import { PressAssign } from './PressAssign';
 
-type Kind = keyof Catalog;
-const KINDS: Kind[] = ['gamepad', 'keyboard', 'mouse', 'system', 'app'];
+// below this width the groups and the outputs of one take turns (styles/_picker.scss)
+const phone = () => matchMedia('(max-width: 599px)').matches;
 const MAX = 8;
 const ARROWS = { up: '↑', down: '↓', left: '←', right: '→', pull: '' };
 
@@ -42,7 +43,9 @@ export function OutputDialog({ input, close }: { input: InputRef; close: () => v
   const inLayer = input.kind !== 'region' && profile.layers.some((l) => l.id === layer) ? layer : null;
   const mapped = mappingOf(profile, inLayer, input);
   const [together, setTogether] = useState((mapped?.length ?? 0) > 1);
-  const [kind, setKind] = useState<Kind>(mapped?.[0] && mapped[0].type !== 'none' ? mapped[0].type : 'gamepad');
+  const first = mapped?.find((o) => o.type !== 'none');
+  const [group, setGroup] = useState<Group>(() => first && first.type !== 'none' ? groupOf(first.type, first.key!) : GROUPS[0]!);
+  const [inside, setInside] = useState(!!first); // on a phone: the outputs of the group, not the groups
   const [pressing, setPressing] = useState(false);
 
   const real = (mapped ?? []).filter((o) => o.type !== 'none');
@@ -61,23 +64,36 @@ export function OutputDialog({ input, close }: { input: InputRef; close: () => v
     void assign(inLayer, input, next.length ? next : undefined);
   };
   const clear = (outputs: Output[] | undefined) => void assign(inLayer, input, outputs);
-  const show = (next: Kind) => setKind(next);
 
-  // LB and RB: the kind before and after, around the ends. Not while a popup lies over this one.
-  const kinds = useRef<HTMLDivElement>(null);
-  useEffect(() => onBumper((step) => {
-    if ([...document.querySelectorAll('dialog[open]')].at(-1) !== kinds.current?.closest('dialog')) return false;
+  // LB and RB: the group before and after, around the ends. Not while a popup lies over this one.
+  const picker = useRef<HTMLDivElement>(null);
+  const step = (by: -1 | 1) => {
+    setGroup(GROUPS[(GROUPS.indexOf(group) + by + GROUPS.length) % GROUPS.length]!);
+  };
+  useEffect(() => onBumper((by) => {
+    if ([...document.querySelectorAll('dialog[open]')].at(-1) !== picker.current?.closest('dialog')) return false;
     releaseActive();
-    show(KINDS[(KINDS.indexOf(kind) + step + KINDS.length) % KINDS.length]);
+    step(by);
     return true;
   }));
+  // what had the focus may be gone or hidden now: it goes to what is shown
+  useEffect(() => {
+    const active = document.activeElement;
+    if (active !== document.body && active?.checkVisibility()) return;
+    const shown = [...picker.current!.querySelectorAll<HTMLElement>('.picker__grid > .is-on, [aria-current], .picker__grid > button')]
+      .filter((e) => e.checkVisibility());
+    (shown.find((e) => e.matches('.picker__grid > .is-on')) ?? shown[0])?.focus();
+  }, [group, inside]);
+  const back = () => (phone() && inside ? setInside(false) : close());
+  const groupName = (of: Group) => t.outputs.groups[of.id];
+  const section = SECTIONS.find((s) => s.groups.includes(group))!;
 
   const name = inputName(input);
   const region = input.kind === 'region';
   // the title says what the input sends now: what is set here, else what a layer takes over, else what the button is
   const sent = mapped ?? (inLayer ? mappingOf(profile, null, input) : undefined) ?? original;
   return (
-    <Modal onClose={close} headEnd={<>
+    <Modal className="modal--picker" onClose={close} onBack={back} headEnd={<>
         <button onClick={() => setPressing(true)}>{t.outputs.press}</button>
         <div className="picker__together" title={t.outputs.togetherNote}>
           <span>{t.outputs.together}</span>
@@ -91,38 +107,53 @@ export function OutputDialog({ input, close }: { input: InputRef; close: () => v
     )} foot={!region && (
       // back to what it is without a setting, or (held) sending nothing
       <HoldHint label={t.outputs.footerY} tap={() => clear(undefined)} held={() => clear([{ type: 'none', key: null }])} />
-    )} bar={
-      <div className="picker__kinds" ref={kinds}>
-        <BumperSign side="left" className="picker__bumper" />
-        <div className="choice picker__tabs">
-          {KINDS.map((item) => (
-            <button key={item} className={kind === item ? 'is-on' : undefined} onClick={() => show(item)}>{t.outputs[item]}</button>
-          ))}
-        </div>
-        <BumperSign side="right" className="picker__bumper" />
-      </div>
-    } title={<>
+    )} title={<>
       {name.icon && <Icon name={name.icon} />}<span>{name.label}</span>
       {sent.length > 0 && <><span className="modal__arrow">›</span><OutputChips outputs={sent} catalog={catalog} /></>}
     </>}>
-      {mapped?.map((output, index) => catalog.gamepad.find((e) => output.type === 'gamepad' && e.key === output.key)?.analog && (
-        <div className="row" key={output.key}>
-          <span className="row__label">{t.outputs.amount} · {outputLabel(output, catalog)}</span>
-          <span className="row__control">
-            <Slider label={t.outputs.amount} value={Math.round((output.value ?? 1) * 100)} min={5} max={100} step={5} show={(v) => `${v}%`} commit={(v) => amount(index, v)} />
-          </span>
-        </div>
-      ))}
+      <div className={inside ? 'picker is-inside' : 'picker'} ref={picker}>
+        <nav className="picker__nav" aria-label={t.outputs.categories}>
+          {SECTIONS.map((part) => (
+            <div className="picker__section" key={part.id}>
+              <h3 className="picker__heading">{t.outputs[part.id]}</h3>
+              {part.groups.map((item) => (
+                <button key={item.id} className={item === group ? 'picker__group is-on' : 'picker__group'} aria-current={item === group || undefined} onClick={() => { setGroup(item); setInside(true); }}>
+                  {groupName(item)}
+                </button>
+              ))}
+            </div>
+          ))}
+        </nav>
 
-      <div className={`picker__grid picker__grid--${kind}`}>
-        {catalog[kind].map((entry) => {
-          const icon = outputIcon(kind, entry.key);
-          return (
-            <button key={entry.key} className={chosen(kind, entry.key) ? 'is-on' : undefined} aria-pressed={chosen(kind, entry.key)} onClick={() => pick({ type: kind, key: entry.key })}>
-              {icon && <Icon name={icon} />}<span>{outputLabel({ type: kind, key: entry.key }, catalog)}</span>
-            </button>
-          );
-        })}
+        <div className="picker__pane">
+          <div className="picker__where">
+            <BumperSign side="left" className="picker__bumper" press={() => step(-1)} />
+            <button className="iconbutton picker__back" aria-label={t.footer.back} onClick={() => setInside(false)}><Icon name="chevronUp" /></button>
+            <span>{t.outputs[section.id]} · {groupName(group)}</span>
+            <BumperSign side="right" className="picker__bumper" press={() => step(1)} />
+          </div>
+          <div className="picker__outputs" key={group.id}>
+            {mapped?.map((output, index) => catalog.gamepad.find((e) => output.type === 'gamepad' && e.key === output.key)?.analog && (
+              <div className="row" key={output.key}>
+                <span className="row__label">{t.outputs.amount} · {outputLabel(output, catalog)}</span>
+                <span className="row__control">
+                  <Slider label={t.outputs.amount} value={Math.round((output.value ?? 1) * 100)} min={5} max={100} step={5} show={(v) => `${v}%`} commit={(v) => amount(index, v)} />
+                </span>
+              </div>
+            ))}
+
+            <div className={`picker__grid picker__grid--${group.kind}`}>
+              {entriesOf(group, catalog).map((entry) => {
+                const kind = group.kind, icon = outputIcon(kind, entry.key);
+                return (
+                  <button key={entry.key} className={chosen(kind, entry.key) ? 'is-on' : undefined} aria-pressed={chosen(kind, entry.key)} onClick={() => pick({ type: kind, key: entry.key })}>
+                    {icon && <Icon name={icon} />}<span>{outputLabel({ type: kind, key: entry.key }, catalog)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
       </div>
     </Modal>
   );

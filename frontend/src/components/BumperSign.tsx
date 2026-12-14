@@ -3,9 +3,13 @@
 import { useKeyboard } from '@/lib/keyboardUsed';
 import { Icon } from './Icon';
 
-export function BumperSign({ side, className }: { side: 'left' | 'right'; className: string }) {
+// It can be clicked as well, like the tab it leads to. The arrows do not reach it (the bumpers are for that), and it does
+// not take the focus.
+export function BumperSign({ side, className, press }: { side: 'left' | 'right'; className: string; press: () => void }) {
   const keyboard = useKeyboard();
-  const at = `${className} ${className}--${side}`;
-  if (!keyboard) return <Icon name={side === 'left' ? 'lb' : 'rb'} className={at} />;
-  return <kbd className={`${at} bumperkey`}>{side === 'left' ? '⇧Tab' : 'Tab'}</kbd>;
+  return (
+    <button type="button" className={`bumper ${className} ${className}--${side}`} aria-label={side === 'left' ? 'LB' : 'RB'} tabIndex={-1} onPointerDown={(e) => e.preventDefault()} onClick={press}>
+      {keyboard ? <kbd className="bumperkey">{side === 'left' ? '⇧Tab' : 'Tab'}</kbd> : <Icon name={side === 'left' ? 'lb' : 'rb'} />}
+    </button>
+  );
 }

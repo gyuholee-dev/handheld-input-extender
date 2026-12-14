@@ -17,21 +17,24 @@ export function TabBar() {
   const tabs: Tab[] = ['buttons', 'triggers', 'sticks', ...(touch ? (['touch', 'overlay'] as const) : [])];
 
   // LB and RB: the tab before and after, around the ends
-  useEffect(() => onBumper((step) => {
+  const step = (by: -1 | 1) => {
+    setTab(tabs[(tabs.indexOf(useAppStore.getState().tab) + by + tabs.length) % tabs.length]!);
+  };
+  useEffect(() => onBumper((by) => {
     if (document.querySelector('dialog[open]')) return false;
     releaseActive();
-    setTab(tabs[(tabs.indexOf(useAppStore.getState().tab) + step + tabs.length) % tabs.length]);
+    step(by);
     return true;
   }));
   return (
     <div className="tabbar" style={wide ? { '--columns': `${columnsInside(wide.layout)}px` } as CSSProperties : undefined}>
-      <BumperSign side="left" className="tabbar__bumper" />
+      <BumperSign side="left" className="tabbar__bumper" press={() => step(-1)} />
       <nav className="tabbar__tabs">
         {tabs.map((item) => (
           <button key={item} className={tab === item ? 'tabbar__tab is-on' : 'tabbar__tab'} aria-current={tab === item} onClick={() => setTab(item)}>{t.tabs[item]}</button>
         ))}
       </nav>
-      <BumperSign side="right" className="tabbar__bumper" />
+      <BumperSign side="right" className="tabbar__bumper" press={() => step(1)} />
     </div>
   );
 }

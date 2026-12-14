@@ -9,9 +9,9 @@ import { Icon } from './Icon';
 /** Given to a side panel that was closed: it slides out and then calls this. */
 export const Leaving = createContext<(() => void) | null>(null);
 
-interface Props { title?: ReactNode; side?: 'left' | 'right'; onClose: () => void; children: ReactNode; /** laid over all below the head: the bar, the body and a popup's footer */ over?: ReactNode; /** under the head and above what scrolls */ bar?: ReactNode; /** at the right of the head, before the close button */ headEnd?: ReactNode; /** more hints in a popup's footer, after A and B */ foot?: ReactNode }
+interface Props { title?: ReactNode; side?: 'left' | 'right'; onClose: () => void; children: ReactNode; /** laid over all below the head: the bar, the body and a popup's footer */ over?: ReactNode; /** under the head and above what scrolls */ bar?: ReactNode; /** at the right of the head, before the close button */ headEnd?: ReactNode; /** more hints in a popup's footer, after A and B */ foot?: ReactNode; /** what B and Escape do, where that is not closing */ onBack?: () => void; className?: string }
 
-export function Modal({ title, side, onClose, children, headEnd, foot, bar, over }: Props) {
+export function Modal({ title, side, onClose, children, headEnd, foot, bar, over, onBack = onClose, className }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const leaving = useContext(Leaving);
   const gone = side ? leaving : null; // a popup opened from a panel is not the panel
@@ -25,7 +25,7 @@ export function Modal({ title, side, onClose, children, headEnd, foot, bar, over
     if (!dialog.open) dialog.showModal();
     // the arrows start from the choice that is made, else from the first thing of the content
     const body = dialog.querySelector('.modal__body')!;
-    (body.querySelector<HTMLElement>('.is-on') ?? body.querySelector<HTMLElement>('button:not(:disabled), input:not([type=file])'))?.focus();
+    (body.querySelector<HTMLElement>('.is-on:not([aria-current])') ?? body.querySelector<HTMLElement>('[aria-current]') ?? body.querySelector<HTMLElement>('button:not(:disabled), input:not([type=file])'))?.focus();
     return () => {
       dialog.close();
       opener?.removeAttribute('data-opened');
@@ -35,10 +35,10 @@ export function Modal({ title, side, onClose, children, headEnd, foot, bar, over
   }, []);
   return (
     <dialog
-      ref={ref} className={side ? `modal modal--side modal--${side}${gone ? ' is-leaving' : ''}` : 'modal'}
+      ref={ref} className={side ? `modal modal--side modal--${side}${gone ? ' is-leaving' : ''}` : className ? `modal ${className}` : 'modal'}
       // the end of its own sliding, not of the backdrop's fading or of something inside
       onAnimationEnd={(e) => e.target === e.currentTarget && !e.nativeEvent.pseudoElement && gone?.()}
-      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onCancel={(e) => { e.preventDefault(); onBack(); }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className="modal__box">
@@ -55,7 +55,7 @@ export function Modal({ title, side, onClose, children, headEnd, foot, bar, over
           {!side && (
             <div className="modal__foot">
               <Hint button="A" label={t.footer.select} press={() => [...ref.current!.querySelectorAll<HTMLElement>('[data-active]')].find((e) => !e.closest('.modal__foot'))?.click()} />
-              <Hint button="B" label={t.footer.back} press={onClose} />
+              <Hint button="B" label={t.footer.back} press={onBack} />
               {foot}
             </div>
           )}

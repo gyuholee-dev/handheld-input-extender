@@ -23,7 +23,7 @@ button[data-opened] {
 }
 
 // what is pointed at gets lighter. A button: its own colour (`--face`) a little lighter; a chosen one and a field: a shade over it
-button:not(:disabled, .is-on, .is-primary, .overlay__color, [data-opened]) {
+button:not(:disabled, .is-on, .is-primary, .overlay__color, .bumper, [data-opened]) {
   @include pointed { background-color: color-mix(in srgb, var(--face), var(--text) 12%); }
 }
 

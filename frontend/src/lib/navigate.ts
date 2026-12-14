@@ -36,7 +36,7 @@ const visible = (element: HTMLElement) => element.checkVisibility({ visibilityPr
 
 // What lies one above the other, in the page and in a popup: head, tabs, body, foot. Up and down go from one to the next without
 // fail: within the body first, and out of it only from its top or bottom.
-const ZONES = ['#header, .modal__head', '.tabbar__tabs, .picker__tabs', 'main, .modal__body', '#footer, .modal__foot'];
+const ZONES = ['#header, .modal__head', '.tabbar__tabs', 'main, .modal__body', '#footer, .modal__foot'];
 const BODY = 2;
 const zoneOf = (element: Element) => ZONES.findIndex((zone) => element.closest(zone));
 

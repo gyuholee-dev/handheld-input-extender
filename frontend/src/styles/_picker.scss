@@ -4,6 +4,63 @@
 .picker {
   &__heading { margin: 8px 12px 8px 0; font-size: .8125rem; color: var(--sub); }
 
+  // the groups of outputs beside the outputs of the one chosen, each scrolling by itself
+  display: flex;
+  height: 100%;
+
+  &__nav {
+    flex: none;
+    width: 168px;
+    overflow: auto;
+    padding: 0 8px 12px 12px;
+    border-right: 1px solid var(--line);
+  }
+
+  &__section &__heading { margin: 10px 0 4px 10px; font-weight: 400; }
+
+  &__group {
+    display: flex;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 30px;
+    padding: 0 10px;
+    --face: transparent;
+
+    &.is-on { background: var(--selected); }
+  }
+
+  &__pane { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+
+  &__where {
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: 36px;
+    padding: 0 18px;
+    color: var(--sub);
+
+    > span { flex: 1; text-align: center; }
+  }
+
+  // (the scrollbar lies in the right padding: lib/scrolling)
+  &__outputs { flex: 1; min-height: 0; overflow: auto; padding: 4px calc(18px - var(--sbw, 0px)) 18px 18px; scrollbar-gutter: stable; }
+
+  &__where &__back { display: none; }
+  &__back > .icon { rotate: -90deg; }
+
+  @include phone {
+    &__nav { flex: 1; width: auto; padding: 0 16px 16px; border: 0; }
+    &__group { min-height: 44px; }
+    &__pane { display: none; }
+    &.is-inside &__nav { display: none; }
+    &.is-inside &__pane { display: flex; }
+    &__bumper { display: none; } // no controller there
+    &__where { padding: 0 10px; }
+    &__where &__back { display: inline-flex; }
+    // the name stands in the middle: as much room after it as the button takes before it
+    &__where > span { margin-right: 40px; }
+  }
+
   &__together {
     display: inline-flex;
     align-items: center;
@@ -11,35 +68,6 @@
 
     > span { margin-right: 8px; }
   }
-
-  // the kinds across the popup, between the signs of the two bumpers that step through them
-  &__kinds {
-    display: flex;
-    align-items: center;
-    flex: none;
-    height: 42px;
-    padding: 0 18px;
-  }
-
-  &__tabs {
-    flex: 1;
-    min-width: 0;
-
-    > button { flex: 1; }
-  }
-
-  &__bumper {
-    flex: none;
-    width: 28px;
-    height: 28px;
-    color: var(--sub);
-
-    &--left { margin-right: 10px; }
-    &--right { margin-left: 10px; }
-
-    @include phone { display: none; } // no controller there, and no room
-  }
-
 
   // equal buttons in rows
   &__grid {
@@ -115,4 +143,17 @@
   }
 
   &__hints { display: flex; font-size: 13px; color: var(--sub); }
+}
+
+// the popup keeps its size whatever it lists
+.modal.modal--picker {
+  width: min(616px, calc(100vw - 32px));
+  height: min(600px, calc(100dvh - 48px));
+  @include phone { width: 100vw; height: 100dvh; }
+
+  // most buttons, functions and keys come in pairs; a key of a keyboard is half as wide
+  .picker__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .picker__grid--keyboard { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  .modal__body { overflow: hidden; padding: 0; scrollbar-gutter: auto; }
 }

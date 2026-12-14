@@ -12,9 +12,20 @@ body {
   word-break: keep-all; // Korean breaks between words
   overflow-wrap: anywhere;
   white-space: nowrap; // icons, buttons, labels and both together stay on one line
+  -webkit-user-select: none; // nothing is selected as text; what is typed or to be copied says so (below)
+  user-select: none;
   font: .875rem system-ui, sans-serif;
   background: var(--bg);
   color: var(--text);
+}
+
+// (the browser makes the text of a modal dialog selectable again)
+dialog { -webkit-user-select: none; user-select: none; }
+
+// what is typed, and what is to be copied: the web address and where a file went
+input, textarea, [contenteditable], .settings__address, .settings__done {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 // sentences, which do break

@@ -14,10 +14,7 @@ $height: 36px + $gap; // the whole bar, the tabs being 36px
   @include phone { padding: $gap 16px 0; }
 
   &__bumper {
-    flex: none; // the tabs give way, not these
-    width: 28px;
-    height: 28px;
-    color: var(--sub);
+    color: var(--sub); // (the tabs give way, not these)
 
     &--left { margin-right: 10px; }
     &--right { margin-left: 10px; }

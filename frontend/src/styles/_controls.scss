@@ -27,6 +27,25 @@ button {
   > .icon + span, > span + .icon { margin-left: 8px; }
 }
 
+// the sign of a bumper beside a row of tabs (components/BumperSign): no face of its own, white under the pointer
+.bumper {
+  flex: none;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  --face: transparent;
+  background: none;
+
+  // what is in it changes at the first press of a mouse in a browser (the keys for the signs): the press is the button's own
+  > * { pointer-events: none; }
+  > .icon { width: 28px; height: 28px; }
+
+  @include pointed {
+    color: #fff;
+    > kbd.bumperkey { background: #fff; }
+  }
+}
+
 .iconbutton {
   width: 40px;
   min-height: 40px;

@@ -34,6 +34,11 @@ export const ko = {
     pressFailed: '버튼 입력을 받을 수 없습니다.',
     captureFail: '지정할 수 없는 키입니다.', footerY: '기본값·삭제',
     togetherNote: '켜면 출력을 여러 개 고를 수 있고, 버튼 하나로 모두 함께 보냅니다.',
+    other: '기타', categories: '분류',
+    groups: {
+      buttons: '버튼', directions: '방향', extra: '패들·스틱 터치', steam: 'Steam 기능', letters: '문자', symbols: '숫자·기호',
+      editing: '편집·이동', modifiers: '조합 키', functions: 'F 키', numpad: '숫자패드', mouse: '클릭·휠', system: '기기 제어', app: '앱',
+    },
   },
   required: {
     GUIDE: 'Steam', QUICK: '퀵메뉴',

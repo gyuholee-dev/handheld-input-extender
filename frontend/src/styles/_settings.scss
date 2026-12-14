@@ -2,7 +2,7 @@
   > h3 { margin: 0 0 4px; font-size: 14px; }
   & + & { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 
-  &__address { margin: 4px 0; user-select: text; font-size: 1rem; }
+  &__address { margin: 4px 0; font-size: 1rem; }
   &__warn { color: var(--err); }
-  &__done { color: var(--ok); user-select: text; }
+  &__done { color: var(--ok); }
 }
