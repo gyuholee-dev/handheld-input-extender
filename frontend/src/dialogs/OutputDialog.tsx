@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // What one input sends. Choosing an output saves it; with "다중 출력" the choices are added to what is there. The popup stays
 // open whatever is chosen: the user closes it.
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, type FocusEvent, type KeyboardEvent } from 'react';
 import type { Output } from '@/api/types';
 import { BumperSign } from '@/components/BumperSign';
 import { HoldHint } from '@/components/HoldHint';
@@ -85,6 +85,30 @@ export function OutputDialog({ input, close }: { input: InputRef; close: () => v
     (shown.find((e) => e.matches('.picker__grid > .is-on')) ?? shown[0])?.focus();
   }, [group, inside]);
   const back = () => (phone() && inside ? setInside(false) : close());
+  const groupButtons = () => [...picker.current!.querySelectorAll<HTMLElement>('.picker__group')];
+  // the arrows on the groups: the outputs shown are those of the group they are on
+  const arrived = (event: FocusEvent<HTMLElement>, item: Group) => {
+    if (!event.target.matches(':focus-visible')) return; // a click says it itself
+    // coming from the outputs, they go back to the group those are of, not to whichever is level with them
+    if (event.relatedTarget?.closest('.picker__pane')) groupButtons()[GROUPS.indexOf(group)]!.focus();
+    else setGroup(item);
+  };
+  const leave = (event: KeyboardEvent<HTMLElement>, item: Group) => {
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      if (phone()) setInside(true);
+      else {
+        const grid = picker.current!.querySelector('.picker__grid')!;
+        (grid.querySelector<HTMLElement>(':scope > .is-on') ?? grid.querySelector<HTMLElement>(':scope > button'))?.focus();
+      }
+    } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      // from one group to the next, never aside into the outputs; above the first is the popup's head
+      const next = groupButtons()[GROUPS.indexOf(item) + (event.key === 'ArrowDown' ? 1 : -1)];
+      if (!next && event.key === 'ArrowUp') return;
+      event.preventDefault();
+      next?.focus();
+    }
+  };
   const groupName = (of: Group) => t.outputs.groups[of.id];
   const section = SECTIONS.find((s) => s.groups.includes(group))!;
 
@@ -117,7 +141,7 @@ export function OutputDialog({ input, close }: { input: InputRef; close: () => v
             <div className="picker__section" key={part.id}>
               <h3 className="picker__heading">{t.outputs[part.id]}</h3>
               {part.groups.map((item) => (
-                <button key={item.id} className={item === group ? 'picker__group is-on' : 'picker__group'} aria-current={item === group || undefined} onClick={() => { setGroup(item); setInside(true); }}>
+                <button key={item.id} className={item === group ? 'picker__group is-on' : 'picker__group'} aria-current={item === group || undefined} onClick={() => { setGroup(item); setInside(true); }} onFocus={(e) => arrived(e, item)} onKeyDown={(e) => leave(e, item)}>
                   {groupName(item)}
                 </button>
               ))}
