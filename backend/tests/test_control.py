@@ -1,14 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-only
 from types import SimpleNamespace
 
-from app import config
+from app import config, outputs
 from app.devicedef import find_device
-from app.schemas import CONTROL_ID, controlling, passthrough
+from app.schemas import CONTROL_ID, Settings, controlling, passthrough
 from app.services.controller import Controller
 from app.services.inputplumber import control_profile
-from app.services.sticks import StickPointer
+from app.services.sticks import StickMouse
 from app.services.inputs import InputEffect
 from app.services.store import Store
+from app.services.virtualdev import REL_HWHEEL, REL_HWHEEL_HI_RES, REL_WHEEL_HI_RES
 
 DEVICE = find_device(config.REPOSITORY_ROOT / "devices", "83N0")
 
@@ -17,10 +18,10 @@ def test_the_steam_buttons_stay_steams():
     built = control_profile(DEVICE, {"mapping": []})
     mapped = {entry["source_event"]["gamepad"].get("button"): entry["target_events"] for entry in built["mapping"]}
     assert mapped["South"] == [{"dbus": "hix_control_South"}]
-    assert not {"Guide", "QuickAccess", "VolumeUp", "RightStick", "LeftTrigger", "RightTrigger"} & mapped.keys()
+    assert not {"Guide", "QuickAccess", "VolumeUp", "RightStick", "LeftTrigger", "RightTrigger"} & mapped.keys()      # RightStick: its click
     analog = {name for entry in built["mapping"] for kind, value in entry["source_event"]["gamepad"].items()
               if kind in ("axis", "trigger") for name in [value["name"]]}
-    assert analog == {"LeftStick"}
+    assert analog == {"LeftStick", "RightStick"}      # the daemon moves a mouse with them
 
 
 def test_the_app_is_controlled_only_while_it_is_the_one_used(tmp_path):
@@ -46,32 +47,51 @@ def test_the_app_is_controlled_only_while_it_is_the_one_used(tmp_path):
     assert told == [{"source": "South", "pressed": True}, None] and controller.effective().id == passthrough().id
 
 
-def test_the_left_stick_moves_the_pointer_while_the_app_is_controlled():
+def test_the_sticks_are_a_mouse_while_the_app_is_controlled():
     written, now = [], [0.0]
-    mouse = SimpleNamespace(ensure=lambda needed: None, relative=lambda code, value: written.append((code, value)), sync=lambda device: None)
-    stick = StickPointer(DEVICE, hidraw=lambda spec: "pad", mouse=mouse, clock=lambda: now[0],
-                         grabber=lambda device, handle, grab: SimpleNamespace(alive=True, close=lambda: None, handle=handle))
-    stick.apply(controlling(), None)
+    mouse = SimpleNamespace(ensure=lambda needed: None, relative=lambda code, value, device: written.append((code, value)), sync=lambda device: None)
+    sticks = StickMouse(DEVICE, hidraw=lambda spec: "pad", mouse=mouse, clock=lambda: now[0],
+                        grabber=lambda device, handle, grab: SimpleNamespace(alive=True, close=lambda: None, handle=handle))
+    sticks.apply(controlling(), Settings())
 
-    def reports(x, y, count):
-        report = bytearray(64)
-        report[14], report[15] = x, y
+    def reports(x, y, count=125, other=(128, 128), codes=(0, 1), swapped=False):
+        report = bytearray(64)      # (x, y): the stick that moves the pointer, the right one unless swapped
+        at, rest = (14, 16) if swapped else (16, 14)
+        report[at], report[at + 1] = x, y
+        report[rest], report[rest + 1] = other
         written.clear()
         for _ in range(count):
             now[0] += 0.008
-            stick.reader.handle(bytes(report))
-        return [sum(value for code, value in written if code == axis) for axis in (0, 1)]
+            sticks.reader.handle(bytes(report))
+        return [sum(value for code, value in written if code == wanted) for wanted in codes]
 
-    assert reports(128, 128, 125) == [0, 0]
-    right = reports(255, 128, 125)                      # a second at the rim
-    assert 1990 <= right[0] <= 2000 and right[1] == 0
-    up = reports(128, 1, 125)
+    assert reports(128, 128) == [0, 0]
+    rim = reports(255, 128)                             # a second at the rim
+    assert 1990 <= rim[0] <= 2000 and rim[1] == 0
+    up = reports(128, 1)
     assert up[0] == 0 and -2000 <= up[1] <= -1990
-    half = reports(192, 128, 125)
-    assert 0 < half[0] < right[0] / 5                   # much slower than the stick near the middle
-    assert 0 < reports(160, 128, 125)[0] < 125           # under a count a report: still moves
-    stick.apply(passthrough(), None)
-    assert stick.reader is None
+    half = reports(192, 128)
+    assert 0 < half[0] < rim[0] / 5                     # much slower than the stick near the middle
+    assert 0 < reports(160, 128)[0] < 125               # under a count a report: still moves
+
+    wheel = (REL_HWHEEL_HI_RES, REL_WHEEL_HI_RES, REL_HWHEEL, outputs.REL_WHEEL)
+    turned = reports(128, 128, other=(128, 1), codes=wheel)
+    assert turned[0] == 0 and 1790 <= turned[1] <= 1800 and turned[2:] == [0, turned[1] // 120]      # up: positive
+    assert reports(128, 128, other=(128, 255), codes=wheel)[1] <= -1790
+    sideways = reports(128, 128, other=(255, 100), codes=wheel)
+    assert sideways[0] > 1700 and sideways[1] == 0      # one way at a time
+
+    faster = Settings()
+    faster.app_control.pointer_speed, faster.app_control.scroll_speed = 150, 50
+    sticks.apply(controlling(), faster)
+    assert 2980 <= reports(255, 128)[0] <= 3000
+    assert 890 <= reports(128, 128, other=(128, 1), codes=wheel)[1] <= 900
+    faster.app_control.swap_sticks = True
+    sticks.apply(controlling(), faster)
+    assert 2980 <= reports(255, 128, swapped=True)[0] <= 3000
+    assert 890 <= reports(128, 128, other=(128, 1), codes=wheel, swapped=True)[1] <= 900
+    sticks.apply(passthrough(), faster)
+    assert sticks.reader is None
 
 
 def test_x_let_go_asks_for_steams_keyboard_and_is_not_told_to_the_app():

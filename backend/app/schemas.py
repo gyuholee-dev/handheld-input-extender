@@ -333,9 +333,19 @@ class TouchPanelSettings(Strict):
     enabled: bool = False      # the built-in screen as a touch controller while an external monitor shows the game
 
 
+class AppControlSettings(Strict):
+    """The sticks while the buttons work the device's own app. The right one moves the pointer and the left one scrolls,
+    the other way round with swap_sticks. The speeds are in percent of those tuned by hand."""
+
+    pointer_speed: int = Field(default=100, ge=50, le=200)
+    scroll_speed: int = Field(default=100, ge=50, le=200)
+    swap_sticks: bool = False
+
+
 class Settings(Strict):
     default_profile: str = PASSTHROUGH_ID
     overlay: OverlaySettings = Field(default_factory=OverlaySettings)
     haptics: HapticsSettings = Field(default_factory=HapticsSettings)
     touch_panel: TouchPanelSettings = Field(default_factory=TouchPanelSettings)
+    app_control: AppControlSettings = Field(default_factory=AppControlSettings)
     game_profiles: dict[str, str] = Field(default_factory=dict)  # Steam app id -> profile id

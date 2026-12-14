@@ -71,6 +71,7 @@ export const ko = {
   settings: {
     screen: '화면', theme: '테마', themes: { system: '시스템', dark: '어둡게', light: '밝게' },
     app: '앱', autostart: '시스템 시작 시 자동 실행', tray: '트레이로 최소화',
+    control: '앱 조작', pointerSpeed: '커서 이동 속도', scrollSpeed: '스크롤 속도', swapSticks: '스틱 기능 교체',
     title: '환경설정', overlay: '터치 영역 표시', show: '표시', mode: '표시 시점', always: '항상', onTouch: '누를 때', hideDelay: '사라지는 시간',
     haptics: '진동', hapticsOn: '터치할 때 진동', strength: '세기', low: '약', mid: '중', high: '강',
     panel: '외장 모니터 터치 컨트롤러', panelNote: '외장 모니터로 게임을 할 때 이 기기의 화면을 터치 컨트롤러로 씁니다. 처음 켠 뒤에는 게임 모드를 한 번 다시 시작해야 합니다.',

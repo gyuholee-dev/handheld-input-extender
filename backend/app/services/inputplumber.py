@@ -19,10 +19,10 @@ log = logging.getLogger(__name__)
 
 DEFAULT_PROFILE = Path("/usr/share/inputplumber/profiles/default.yaml")
 NAME_PREFIX = "HIX "
-# Never taken from Steam, also while the app is worked with the controller: its menu and quick menu, and what its desktop
-# layout makes a mouse of (the right stick and the triggers).
+# Never taken from Steam, also while the app is worked with the controller: its menu and quick menu, the right stick's click
+# and touch, and the triggers, which its desktop layout clicks with.
 STEAM_BUTTONS = ("Guide", "QuickAccess", "RightStick", "RightStickTouch", "LeftTrigger", "RightTrigger")
-STEAM_ANALOG = ("RightStick", "LeftTrigger", "RightTrigger")
+STEAM_ANALOG = ("LeftTrigger", "RightTrigger")
 Loader = Callable[[str], None]
 
 

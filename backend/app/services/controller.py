@@ -149,7 +149,8 @@ class Controller:
             if was != self.game_mode:
                 log.info("game mode %s", "started" if self.game_mode else "ended")
             profile, settings = self.effective(), self.store.settings()
-            wanted = json.dumps([profile.model_dump(), settings.overlay.model_dump(), settings.haptics.model_dump(), settings.touch_panel.model_dump()], sort_keys=True)
+            wanted = json.dumps([profile.model_dump(), settings.overlay.model_dump(), settings.haptics.model_dump(), settings.touch_panel.model_dump(),
+                                 settings.app_control.model_dump()], sort_keys=True)
             if not force and wanted == self.applied and all(effect.healthy() for effect in self.effects):
                 self.publish()      # the mode may have changed without changing what is in effect
                 return
@@ -272,7 +273,7 @@ class Controller:
         with self.lock:
             data = self.store.settings().model_dump()
             for key, value in patch.items():
-                if key in ("overlay", "haptics", "touch_panel") and isinstance(value, dict):
+                if key in ("overlay", "haptics", "touch_panel", "app_control") and isinstance(value, dict):
                     data[key] = {**data[key], **value}
                 else:
                     data[key] = value

@@ -15,7 +15,9 @@ log = logging.getLogger(__name__)
 
 KEYBOARD_NAME = "HIX Virtual Keyboard"
 MOUSE_NAME = "HIX Virtual Mouse"
+POINTER_NAME = "HIX Virtual Pointer"
 REL_HWHEEL = 6
+REL_WHEEL_HI_RES, REL_HWHEEL_HI_RES = 11, 12      # 120 to a notch of the wheel
 
 
 def _make_keyboard():
@@ -33,7 +35,17 @@ def _make_mouse():
                   name=MOUSE_NAME)
 
 
-MAKERS = {"keyboard": _make_keyboard, "mouse": _make_mouse}
+def _make_pointer():
+    """The sticks' mouse. A device of its own: one that says it has a fine wheel is read by it alone, and the wheel steps
+    of the other mouse would be lost."""
+    from evdev import UInput
+
+    return UInput({outputs.EV_KEY: [outputs.BTN_LEFT, outputs.BTN_RIGHT, outputs.BTN_MIDDLE],
+                   outputs.EV_REL: [outputs.REL_X, outputs.REL_Y, outputs.REL_WHEEL, REL_HWHEEL,
+                                    REL_WHEEL_HI_RES, REL_HWHEEL_HI_RES]}, name=POINTER_NAME)
+
+
+MAKERS = {"keyboard": _make_keyboard, "mouse": _make_mouse, "pointer": _make_pointer}
 
 
 class VirtualDevices:
@@ -85,8 +97,8 @@ class VirtualDevices:
     def wheel(self, steps: int) -> None:
         self._write("mouse", outputs.EV_REL, outputs.REL_WHEEL, steps)
 
-    def relative(self, code: int, value: int) -> None:
-        self._write("mouse", outputs.EV_REL, code, value)
+    def relative(self, code: int, value: int, device: str = "mouse") -> None:
+        self._write(device, outputs.EV_REL, code, value)
 
     def sync(self, device: str) -> None:
         target = self.devices.get(device)

@@ -64,6 +64,8 @@ export interface Settings {
   overlay: { enabled: boolean; mode: 'always' | 'touch'; hide_delay_ms: number };
   haptics: { enabled: boolean; strength: 'low' | 'mid' | 'high' };
   touch_panel: { enabled: boolean };
+  /** the sticks while the app is worked with the controller, in percent */
+  app_control: { pointer_speed: number; scroll_speed: number; swap_sticks: boolean };
   game_profiles: Record<string, string>;
 }
 
@@ -93,4 +95,5 @@ export interface SettingsPatch {
   overlay?: Partial<Settings['overlay']>;
   haptics?: Partial<Settings['haptics']>;
   touch_panel?: Partial<Settings['touch_panel']>;
+  app_control?: Partial<Settings['app_control']>;
 }

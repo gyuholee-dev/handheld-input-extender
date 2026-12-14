@@ -18,7 +18,7 @@ export function SettingsDrawer({ desktop }: { desktop?: Bridge['desktop'] }) {
   const [options, setOptions] = useState<DesktopOptions | null>(null);
   useEffect(() => { void desktop?.options().then(setOptions); }, [desktop]);
   const [exporting, setExporting] = useState(false);
-  const { overlay, haptics, touch_panel: touchPanel } = settings;
+  const { overlay, haptics, touch_panel: touchPanel, app_control: control } = settings;
 
   const choice = <T extends string>(values: T[], value: T, label: (v: T) => string, pick: (v: T) => void) => (
     <span className="choice">
@@ -29,6 +29,15 @@ export function SettingsDrawer({ desktop }: { desktop?: Bridge['desktop'] }) {
     <div className="row">
       <span className="row__label">{label}</span>
       <input type="checkbox" className="switch" aria-label={label} checked={checked} onChange={(e) => change(e.target.checked)} />
+    </div>
+  );
+
+  const speed = (label: string, value: number, commit: (value: number) => void) => (
+    <div className="row">
+      <span className="row__label">{label}</span>
+      <span className="row__control">
+        <Slider label={label} value={value} min={50} max={200} step={10} show={(v) => `${v}%`} commit={commit} />
+      </span>
     </div>
   );
 
@@ -62,6 +71,12 @@ export function SettingsDrawer({ desktop }: { desktop?: Bridge['desktop'] }) {
           {toggle(t.settings.tray, options.tray, (tray) => choose({ tray }))}
         </section>
       )}
+      <section className="settings">
+        <h3>{t.settings.control}</h3>
+        {speed(t.settings.pointerSpeed, control.pointer_speed, (pointer_speed) => void updateSettings({ app_control: { pointer_speed } }))}
+        {speed(t.settings.scrollSpeed, control.scroll_speed, (scroll_speed) => void updateSettings({ app_control: { scroll_speed } }))}
+        {toggle(t.settings.swapSticks, control.swap_sticks, (swap_sticks) => void updateSettings({ app_control: { swap_sticks } }))}
+      </section>
       {info.device.has_touch && (
         <>
           <section className="settings">
