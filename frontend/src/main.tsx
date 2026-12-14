@@ -6,7 +6,7 @@ import App from './App';
 import { trackActive } from './lib/active';
 import { startLog } from './lib/logger';
 import { startNavigation } from './lib/navigate';
-import { setScrollbarWidth, trackScrolling } from './lib/scrolling';
+import { setScrollbarWidth, sendWheelToPopup, trackScrolling } from './lib/scrolling';
 import { startTheme } from './lib/theme';
 import { trackTyping } from './lib/typing';
 import PanelScreen from './panel/PanelScreen';
@@ -26,6 +26,7 @@ if (location.hash !== '#panel') {
   startNavigation();
   setScrollbarWidth();
   trackScrolling();
+  sendWheelToPopup();
 trackTyping();
 }
 
