@@ -14,9 +14,6 @@ const COMMON: Record<string, string> = {
   enter: '<path d="M19 5v6a3 3 0 0 1-3 3H6m0 0 4-4m-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
   space: '<path d="M4 9v5h16V9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
   help: '<path d="M8 8.500a4 4 0 1 1 5.800 3.600c-1.200.600-1.800 1.400-1.800 2.700v.4" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="19.500" r="1.700"/>',
-  plus: '<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
-  check: '<path d="m5 12.5 5 5 9-11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
-  more: '<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>',
   edit: '<path d="M3.5 20.5v-4L16 4a2.100 2.100 0 0 1 3 0l1 1a2.100 2.100 0 0 1 0 3L7.500 20.500h-4Z"/>',
   copy: '<rect x="8.500" y="8.500" width="12" height="12" rx="2.500"/><path d="M15 6.500V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h.5v-3.500a3 3 0 0 1 3-3H15Z" opacity=".5"/>',
   trash: '<path d="M9 3h6l.5 2H20v2H4V5h4.500L9 3ZM5.500 8.500h13L17.500 21h-11L5.500 8.500Z"/>',
@@ -30,7 +27,6 @@ const COMMON: Record<string, string> = {
 };
 
 const COMMON_LINE: Record<string, string> = {
-  more: '<circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/>',
   edit: '<path d="M4 20h4L19.5 8.500a2.100 2.100 0 0 0-3-3L5 17v3ZM14.500 7.500l3 3"/>',
   copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13"/>',
