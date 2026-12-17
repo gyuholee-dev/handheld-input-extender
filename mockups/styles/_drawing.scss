@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The picture of the device and the tags of what was changed.
+@use 'vars' as *;
+
+.board { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.camera { transition: transform $move, opacity $fade; }
+.app[data-view='gyro'] .camera, .app[data-view='ext'] .camera { opacity: 0; }
+
+.face { transition: opacity $fade; }
+// the line widths stay what they are drawn as when the camera zooms in (the icons of the tags are not lines)
+.face :is(path, rect, circle, ellipse, line, polyline):not(.tags *), .tag > path, defs path, use { vector-effect: non-scaling-stroke; }
+.face--back, .face--top, .rear .face--front, .from-top .face--front { opacity: 0; pointer-events: none; }
+.rear .face--back, .from-top .face--top { opacity: 1; pointer-events: auto; }
+
+// the weights of the first draft: quiet edges round the shapes (outline, display, inputs), hairlines for the details
+$thick: 1.5;           // the device's outline and what forms it (.edge)
+$medium: 1.1;          // the shapes inside it
+$thin: .8;
+$dotted: 1;            // the dotted outlines (the places of the triggers, bumpers and paddles), zoomed or not
+$thin-zoomed: 1;       // the detail lines while the camera is zoomed in on an input
+$thin-opacity: .2;
+// every line is white; what differs is only its opacity: the outline and the edges the most, the inputs and the display less, the details least
+$edge-opacity: .9;
+$shape-opacity: .55;
+$ink: #fff;             // edges of the outline and the inputs
+$screen-ink: #fff;
+$detail: #fff;
+// sharp corners of the outline (where the bumper meets the body) would show a miter spike
+.body, .part, .flat, .display, .line { stroke-linejoin: round; stroke-linecap: round; }
+.body, .display, .flat, .part, .well { fill: #141414; stroke: $ink; stroke-width: $thick; }
+.display { fill: #070707; stroke: $screen-ink; cursor: pointer; }
+.display, .flat, .part { stroke-width: $medium; }
+.flat.edge, .part.edge { stroke-width: $thick; }
+// zoomed in on an input, the thinner outlines of the parts get the weight of the outer outline
+.display, .flat, .part { transition: stroke-width $fade; }
+.zoomed :is(.display, .flat, .part) { stroke-width: $thick; }
+.body, .flat.edge, .part.edge { stroke-opacity: $edge-opacity; }
+.display, .flat, .part { stroke-opacity: $shape-opacity; }
+.flat.edge, .part.edge { stroke-opacity: $edge-opacity; }
+.body { fill: url(#g-body); }
+.face--top .body { fill: url(#g-body-top); }
+.flat, .part { fill: url(#g-key); }
+.part.cap { fill: url(#g-cap); }
+// the innermost circle of a stick: a linear gradient, dark at the upper left and light at the lower right: 37 degrees off the vertical, as far as the light of the cap round it (radial) is off its middle, narrower in colours, as it is in area
+.line.dish { fill: url(#g-dish); }
+// a stick that is mapped (or chosen) is filled to the middle: the dish takes the colour of the cap before it (the touch of a stick is another part, and is not)
+.line.dish { transition: fill .12s; }
+.part.cap.is-mapped + .line.dish { fill: $changed; }
+.part.cap.is-on + .line.dish { fill: $accent; }
+// a stick: the ring round it is the raised lip of the body, the hole is between the two thick circles
+.part.hole { fill: #070707; }
+.line, .well, .deco-fill { fill: none; stroke: $detail; stroke-width: $thin; pointer-events: none; }
+// the detail lines: the rings round the inputs (.well), the line along the screen and the corners of the device (.line) are one kind, with one width and one opacity
+.line, .well, .deco-fill { stroke-opacity: $thin-opacity; }
+.line, .well, .deco-fill { transition: stroke-width $fade; }
+.zoomed :is(.line, .well, .deco-fill) { stroke-width: $thin-zoomed; }
+.deco-fill { stroke-linejoin: round; }
+.well { fill: none; stroke-width: $thin; pointer-events: none; }
+.part { cursor: pointer; transition: fill .12s, stroke-width $fade; &.is-mapped { fill: $changed; stroke: $accent-line; stroke-opacity: 1; } &.is-on { fill: $accent; stroke: $accent-line; stroke-opacity: 1; } }
+// a mapped bumper or side button (M1, M2): the contour towards the body is the body's (front) or the trigger's (back), so it keeps its own line; only the outer contour (.accent-edge, a sibling after the bumper) takes the accent colour
+[data-part$='Bumper'].is-mapped, [data-part$='Bumper'].is-on, [data-part$='StickTouch'].is-mapped, [data-part$='StickTouch'].is-on { stroke: $ink; stroke-opacity: $edge-opacity; }
+.accent-edge { fill: none; stroke: none; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+.is-mapped + .accent-edge, .is-on + .accent-edge { stroke: $accent-line; stroke-width: $thick; stroke-opacity: 1; stroke-dasharray: none; }
+.sector { fill: none; stroke: none; pointer-events: none; &.is-mapped { fill: $changed; } }
+.arm { fill: transparent; cursor: pointer; &.is-mapped { fill: $changed; } &.is-on { fill: $accent; } }
+
+.name, .display-hint { text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.name { fill: $text; font-size: 11px; }
+.display-hint { fill: #8f8f8f; font-size: 14px; transition: opacity .15s; }
+.zoomed .display-hint, .app:not([data-view='buttons']) .display-hint { opacity: 0; }
+
+.tag {
+  transition: opacity .15s;
+  > path { fill: none; stroke: $ink; stroke-opacity: .25; stroke-width: $thin; stroke-linejoin: round; transition: d .3s ease; }
+  // a dot on the element the leader points at
+  > .dot { r: 1.5px; fill: $ink; fill-opacity: .8; transition: cx .3s ease, cy .3s ease; }
+  .block { transition: transform .3s ease; }
+  // no filled block: the outline round the icons is the block, and the icons are in the accent colour
+  // the block is the icon with a line round its outline (drawn by icon-outline.js); the box only gives the size the leader and the neighbours go by
+  .block > rect { display: none; }
+  svg { color: $accent-line; --icon-dim: $accent; --icon-body: currentColor; --icon-mark: #fff; overflow: visible; }   // the line round the icon (icon-outline.js) reaches out of the icon's own box
+  .block > text { fill: $accent-text; font-size: 12px; text-anchor: middle; dominant-baseline: central; }
+  &.is-new { animation: tag-in .3s ease; > path, > .dot, .block, rect { transition: none; } }   // a new block appears where it stands, it does not travel there
+  &.is-leaving { animation: tag-out .2s ease forwards; pointer-events: none; }
+}
+@keyframes tag-in { from { opacity: 0; } }
+@keyframes tag-out { to { opacity: 0; } }
+.tag--source { display: none; }
+.zoomed .tag, .app:not([data-view='buttons']) .tag { opacity: 0; }
+
+
+// triggers, bumpers and paddles drawn as dotted outlines over the front
+.ghost { pointer-events: none; opacity: .35; path, rect { fill: none; stroke: $detail; stroke-width: $dotted; stroke-dasharray: 3 3; &.is-mapped { fill: $accent-line; fill-opacity: .4; stroke: $accent-line; } } }
+// on the back the bumpers and the side buttons are only outlines of what is on the front: when mapped they are coloured like the parts
+// zoomed in on an input, the gaps of the dotted lines get longer (the long dashes of the parts' outlines, and the short dots of the rings in the sticks)
+.zoomed .ghost :is(path, rect):not(.is-mapped, .accent-edge) { stroke-dasharray: 6 4; }
+.zoomed circle.line[stroke-dasharray] { stroke-dasharray: 1 4; }
+.ghost--back { opacity: 1; path { stroke-opacity: .5; &.is-mapped { fill: $changed; fill-opacity: 1; stroke: $accent-line; stroke-opacity: 1; stroke-width: $thick; stroke-dasharray: none; } &[data-ghost-back$='Bumper'].is-mapped, &[data-ghost-back$='StickTouch'].is-mapped { stroke: none; } } }
+
+// the vent holes of the back are open: dark
+.line.vent { fill: #070707; }

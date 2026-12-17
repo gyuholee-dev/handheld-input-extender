@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// What the menu opens: touch mapping (over the drawn display), gyro, extensions.
+@use 'vars' as *;
+
+.page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-content: flex-start;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity $fade;
+}
+.page__title { margin-bottom: 8px; font-size: 1.4rem; font-weight: 700; }
+.page__text { color: $sub; line-height: 1.45; }   // may wrap
+.app:not(.zoomed)[data-view='touch'] .page--touch,
+.app:not(.zoomed)[data-view='gyro'] .page--gyro,
+.app:not(.zoomed)[data-view='ext'] .page--ext { opacity: 1; pointer-events: auto; transition-delay: .08s; }
+
+// placed over the drawn display (main.js); what is in it is measured by it
+.touch__area { position: absolute; }
+.zone {
+  position: absolute;
+  top: 18%;
+  display: flex;
+  flex-direction: row;
+  align-content: flex-start;
+  align-items: center;
+  justify-content: center;
+  width: 20%;
+  height: 40%;
+  border: 1.5px dashed $accent-line;
+  border-radius: $radius;
+  background: rgba($accent, .18);
+  color: $accent-text;
+}
+.zone--left { left: 7%; }
+.zone--right { right: 7%; }
+.page--touch { justify-content: flex-end; }
+.page__actions {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  align-content: flex-start;
+  margin-bottom: 8px;
+  button { height: 44px; padding: 0 18px; }
+  button:not(:last-child) { margin-right: 12px; }
+}

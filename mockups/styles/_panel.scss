@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The side menu beside the zoomed input: on the edge of the screen, as high as the screen. `.stick`: of a stick direction; `.listing`: the list to choose from.
+@use 'vars' as *;
+
+.panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  display: flex;
+  align-items: stretch;
+  align-content: flex-start;
+  flex-direction: column;
+  width: 440px;
+  border-left: 1px solid #2c2c2c;
+  background: #202020;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(40px);
+  transition: opacity $fade, transform $move;
+  z-index: 2;
+
+  &.at-left { right: auto; left: 0; border-left: 0; border-right: 1px solid #2c2c2c; transform: translateX(-40px); }
+  .zoomed & { opacity: 1; pointer-events: auto; transform: none; }
+}
+
+.panel__body { flex: 1; display: flex; align-items: stretch; align-content: flex-start; flex-direction: column; min-height: 0; padding: 18px; }
+.panel__list, .listing .panel__assign { display: none; }
+.listing .panel__list { display: flex; flex-direction: column; align-items: stretch; align-content: flex-start; }
+
+.mapping { display: flex; flex-direction: row; align-content: flex-start; align-items: center; justify-content: center; height: 128px; margin-bottom: 18px; border-radius: $radius; background: #161616; }
+.mapping__side {
+  display: flex;
+  align-content: flex-start;
+  flex-direction: column;
+  align-items: center;
+  min-width: 110px;
+  .icon { width: 56px; height: 56px; margin-bottom: 6px; }
+  span { font-size: 0.8rem; }
+}
+.mapping__target.is-changed span { color: $accent-line; }
+.mapping__side:first-child { margin-right: 18px; }
+.mapping__arrow { margin: 0 18px 20px 0; color: $accent-line; font-size: 2rem; }
+
+.ask {
+  flex: 1;
+  text-align: center;
+  font-size: 1.2rem;
+  > span:first-child { margin-bottom: 4px; }
+  .ask__sub { color: $sub; font-size: 0.8rem; }
+}
+
+.sensitivity {
+  display: flex;
+  flex-direction: row;
+  align-content: flex-start;
+  align-items: center;
+  margin: 0 0 12px;
+  color: $sub;
+  font-size: 0.8rem;
+  > span { margin-right: 12px; }
+  input { flex: 1; height: 32px; margin-right: 12px; accent-color: $accent-line; }
+  output { width: 30px; color: $text; }
+}
+
+.panel__actions {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  align-content: flex-start;
+  button { flex: 1; height: 48px; }
+  button:not(:last-child) { margin-right: 10px; }
+}
+.panel__assign .panel__actions { margin-bottom: 10px; }
+.panel__more { height: 48px; }
+
+.choices {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  align-content: flex-start;
+  flex-wrap: wrap;
+  flex: 1;   // takes the room that is left, so the button under it is at the bottom
+  min-height: 0;
+  margin: 0 -8px -8px 0;   // the buttons have their room on the right and below; this takes it back
+  overflow: auto;
+  button { justify-content: flex-start; width: calc(33.333% - 8px); height: 48px; margin: 0 8px 8px 0; padding: 0 8px; font-size: 0.8rem; white-space: nowrap; }
+  .icon { width: 20px; height: 20px; margin-right: 6px; }
+}
+
+// what only a button or only a stick direction has
+.panel:not(.stick) .for-stick, .panel.stick .for-button { display: none; }
+// LT and RT are for both
+.panel.stick .choices button:not(.for-stick):not([data-out='LT']):not([data-out='RT']) { display: none; }

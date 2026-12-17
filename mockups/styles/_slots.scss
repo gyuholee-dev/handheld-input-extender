@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The four directions around the zoomed stick. .slots is put at the stick's middle, --radius is its size there (main.js).
+@use 'vars' as *;
+
+.slots { position: absolute; z-index: 2; }
+
+.slot {
+  position: absolute;
+  justify-content: space-between;
+  width: 128px;
+  height: 56px;
+  padding: 0 12px;
+  border: 1px solid #444;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity $fade .06s;
+
+  &[data-dir='up'] { top: calc(-1 * var(--radius) - 88px); left: -64px; }
+  &[data-dir='down'] { top: calc(var(--radius) + 32px); left: -64px; }
+  &[data-dir='left'] { top: -28px; left: calc(-1 * var(--radius) - 138px); }
+  &[data-dir='right'] { top: -28px; left: calc(var(--radius) + 10px); }
+  &.is-changed { background: $changed; }
+  &.is-on { background: $accent; border-color: $accent-line; }
+}
+.zoomed.stick-zoomed .slot { opacity: 1; pointer-events: auto; }
+.slot__target {
+  display: flex;
+  flex-direction: row;
+  align-content: flex-start;
+  align-items: center;
+  font-size: 0.8rem;
+  .icon { margin-right: 6px; }
+}

@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The menu at the left edge, over the main area (which is the whole screen); it leaves while an input is zoomed into.
+// Icons only, square buttons; the names are in aria-label. The profile button opens it as the side menu of the profiles.
+@use 'vars' as *;
+
+.rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  // the width moves between the nav and the side menu: what is in it keeps its own size and place, and the edge only uncovers it
+  align-items: flex-start;
+  align-content: flex-start;
+  width: var(--rail);
+  padding: 8px;
+  overflow: hidden;
+  background: #1b1b1b;
+  transition: width $move, transform $move, opacity $fade;
+  z-index: 4;
+
+  // the buttons of the nav only: the side menu (.rail__side) is a list of its own, not these buttons
+  .rail__profile, .rail__menu button {
+    flex: none;
+    width: $rail-button;
+    height: $rail-button;
+    border-radius: $radius;
+    margin-bottom: 6px;
+    background: transparent;
+    color: $sub;
+    &.is-current { background: $accent; color: #fff; }
+    > svg, > .icon { width: 26px; height: 26px; }
+    > svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  }
+}
+
+// the four views and the settings
+// the views at the top, the settings at the bottom
+.rail__menu { flex: 1; display: flex; flex-direction: column; align-items: center; align-content: flex-start; justify-content: space-between; min-height: 0; }
+.rail__views { display: flex; flex-direction: column; align-items: center; align-content: flex-start; }
+
+// the side menu of the profiles: the list of styles/_sheet.scss, the same as the panel's
+.rail__side { display: none; }
+// (the nav buttons are 54 in a rail of 70: 8 on both sides)
+.profiles-open .rail {
+  padding: 0;
+  .rail__menu, .rail__profile { display: none; }
+  .rail__side { display: flex; flex-direction: column; align-items: stretch; align-content: flex-start; flex: 1; width: $rail-open; min-height: 0; }
+  .sheet__head { cursor: pointer; }
+}
+
+.zoomed .rail { transform: translateX(calc(-1 * var(--rail))); opacity: 0; pointer-events: none; }

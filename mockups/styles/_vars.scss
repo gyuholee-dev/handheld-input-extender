@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// the corners: as little as possible, one value for every box
+$radius: 4px;
+$accent: #4a55c8;
+$accent-line: #6c79ff;
+$accent-text: #dfe5ff;
+$changed: #2b3150;
+$text: #e6e6e6;       // the text: 90% grey
+$sub: #a1a1a1;         // the text that is not the point
+$text-strong: #fff;    // the text that is the point: for what has to be emphasised only
+$button: #2d2d2d;
+$move: .22s cubic-bezier(.2, .7, .2, 1);
+$fade: .18s;
+// the rail: icons only, square buttons
+$rail: 70px;
+$rail-open: 280px;   // the rail as the side menu of the profiles
+$rail-button: 54px;
+$header: 56px;
+$footer: 44px;

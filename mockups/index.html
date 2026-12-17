@@ -1,0 +1,86 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- UI mockup: the device screen (screen.html) in a frame, and the controls below it. Run: yarn vite mockups -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Input Extender UI 목업</title>
+  <link rel="stylesheet" href="./dev/shell.scss">
+</head>
+<body>
+
+<div class="stage">
+  <div class="stage__frame"><iframe src="./screen.html" title="기기 화면"></iframe></div>
+  <iframe class="stage__icons" src="./dev/icons-preview.html" title="아이콘 목록" hidden></iframe>
+</div>
+
+<!-- not the screen: stands in for the controller's buttons and sets the display -->
+<div class="controls">
+  <div class="swatches swatches--accent"><span class="swatches__label">강조색</span><span class="swatch"><span class="swatch__name">기본</span></span><span class="swatch"><span class="swatch__name">선·아이콘</span></span><span class="swatch"><span class="swatch__name">부품 채움</span></span></div>
+  <div class="swatches swatches--text"><span class="swatches__label">글자색</span><span class="swatch"><span class="swatch__name">기본</span></span><span class="swatch"><span class="swatch__name">보조</span></span><span class="swatch"><span class="swatch__name">강조</span></span><span class="swatch"><span class="swatch__name">태그</span></span></div>
+  <div class="controls__row">
+    <span>해상도</span>
+    <button data-screen="1920x1200" class="is-current">1920×1200</button>
+    <button data-screen="1920x1080">1920×1080</button>
+    <button data-screen="2560x1600">2560×1600</button>
+    <button data-screen="1280x800">1280×800</button>
+    <span>배율</span>
+    <button data-scale="1">1</button>
+    <button data-scale="1.25">1.25</button>
+    <button data-scale="1.5" class="is-current">1.5</button>
+    <button data-scale="1.75">1.75</button>
+    <button data-scale="2">2</button>
+    <span>보기</span>
+    <button data-fit="fit" class="is-current">맞춤</button>
+    <button data-fit="100">100%</button>
+    <button data-fit="actual">실물 크기</button>
+    <input class="controls__zoom" type="range" min="25" max="200" step="1" aria-label="표시 비율">
+    <output class="controls__result"></output>
+  </div>
+  <div class="controls__keys">
+    <button class="controls__icons">아이콘 목록</button>
+    <button class="controls__grid">그리드 라인</button>
+    <button data-face="front">앞면</button>
+    <button data-face="rear">뒷면</button>
+    <button data-face="top">윗면</button>
+    <button data-key="LeftTrigger">LT</button>
+    <button data-key="RightTrigger">RT</button>
+    <button data-key="LeftBumper">LB</button>
+    <button data-key="RightBumper">RB</button>
+    <button data-key="South">A</button>
+    <button data-key="East">B</button>
+    <button data-key="North">X</button>
+    <button data-key="West">Y</button>
+    <button data-key="DPadUp">D-pad ↑</button>
+    <button data-key="DPadDown">D-pad ↓</button>
+    <button data-key="DPadLeft">D-pad ←</button>
+    <button data-key="DPadRight">D-pad →</button>
+    <button data-key="Select">View</button>
+    <button data-key="Start">Menu</button>
+    <button data-key="Guide">Legion L</button>
+    <button data-key="QuickAccess">Legion R</button>
+    <button data-key="Keyboard">Desktop</button>
+    <button data-key="QuickAccess2">Page</button>
+    <button data-key="LeftStick">LS</button>
+    <button data-key="RightStick">RS</button>
+    <button data-key="LeftStickTouch">M1</button>
+    <button data-key="RightStickTouch">M2</button>
+    <button data-key="LeftPaddle1">Y1</button>
+    <button data-key="LeftPaddle2">Y2</button>
+    <button data-key="RightPaddle1">Y3</button>
+    <button data-key="RightPaddle2">M3</button>
+    <button data-key="L:up">L 스틱 ↑</button>
+    <button data-key="L:down">L 스틱 ↓</button>
+    <button data-key="L:left">L 스틱 ←</button>
+    <button data-key="L:right">L 스틱 →</button>
+    <button data-key="R:up">R 스틱 ↑</button>
+    <button data-key="R:down">R 스틱 ↓</button>
+    <button data-key="R:left">R 스틱 ←</button>
+    <button data-key="R:right">R 스틱 →</button>
+  </div>
+</div>
+
+<script type="module" src="./dev/shell.js"></script>
+</body>
+</html>

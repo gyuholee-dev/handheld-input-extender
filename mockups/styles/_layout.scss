@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The frame of the screen: the rail, and beside it header, content and footer. The drawing and what goes with its camera (slots, pages) are in the
+// content; what is laid over the whole screen (the side menu of an input, the corner) is beside the rail and the main, in .app.
+// The classes on .app say what is shown: zoomed (an input), stick-zoomed, rear, listing, menu-left.
+@use 'vars' as *;
+
+.app {
+  --rail: #{$rail};
+  &.profiles-open { --rail: #{$rail-open}; }
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  align-content: flex-start;
+  // fills the frame it is in (index.html sizes the frame as the screen's pixels / scale; 1920x1200 at 150% is 1280x800)
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #141414;
+}
+// until the first drawing is done the screen is not shown, and nothing moves: it appears where it is to be, it does not travel there (screen.js takes the class off)
+.is-starting { visibility: hidden; }
+.is-starting, .is-starting * { transition: none !important; animation: none !important; }
+// the left padding leaves room for the rail, which lies over it; the rail gone, main is the whole screen
+.main { position: relative; flex: 1; display: flex; align-items: stretch; align-content: flex-start; flex-direction: column; min-width: 0; padding-left: var(--rail); transition: padding-left $move; }
+.zoomed .main { padding-left: 0; }
+.content { position: relative; flex: 1; min-height: 0; }
+
+.header {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: row;
+  align-content: flex-start;
+  align-items: center;
+  height: $header;
+  padding: 0 16px;
+  transition: opacity $fade;
+  z-index: 1;
+}
+.footer {
+  flex: none;
+  display: flex;
+  flex-direction: row;
+  align-content: flex-start;
+  align-items: center;
+  justify-content: center;
+  height: $footer;
+  color: $sub;
+  text-align: center;
+  pointer-events: none;
+  transition: opacity .15s;
+}
+.hint { display: flex; flex-direction: row; align-items: center; align-content: center; justify-content: center; }
+.hint__rest { line-height: 1.45; }   // may wrap
+.hint__main { margin-right: 8px; color: $text; font-weight: 600; }
+
+.zoomed .header, .app[data-view='touch'] .header { opacity: 0; pointer-events: none; }
+.zoomed .footer, .app:not([data-view='buttons']) .footer { opacity: 0; }
+
+// the corner opposite to the side menu (the menu is on the left: the corner is on the right)
+.corner {
+  position: absolute;
+  top: $header;   // below the header
+  right: 16px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  align-content: center;
+  pointer-events: none;
+}
+// the left edge is at the end of the rail, while the rail is there
+.rear:not(.menu-left) .corner { right: auto; left: calc(var(--rail) + 16px); }
+// zoomed: the header and the rail are gone, from the corner of the screen, as the side menu
+.zoomed .corner { top: 12px; }
+.zoomed:not(.menu-left) .corner { right: auto; left: 16px; }
+.corner__profile, .rear-badge {
+  display: none;
+  flex-direction: row;
+  align-items: center;
+  align-content: center;
+  padding: 3px 10px;
+  border-radius: $radius;
+  background: #202020;
+  color: $sub;
+  font-size: 0.8rem;
+}
+.zoomed .corner__profile, .rear .rear-badge { display: flex; }
+.zoomed.rear .corner__profile { margin-right: 8px; }
+.corner__profile { height: 40px; padding: 0 14px; color: $text; font-size: 1rem; }
+
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  padding: 7px 18px;
+  border-radius: $radius;
+  background: #fff;
+  color: #000;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity .15s;
+  z-index: 5;
+  &.is-shown { opacity: 1; }
+}
+
