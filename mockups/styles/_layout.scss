@@ -18,16 +18,7 @@
   height: 100vh;
   overflow: hidden;
   background: #141414;
-  isolation: isolate;
-  // the patches of colour over the ground, under everything else (screen/glow.js)
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: var(--glow, none);
-  }
+  isolation: isolate; // the picture of the game (_backdrop.scss) lies under everything, over the ground
 }
 // until the first drawing is done the screen is not shown, and nothing moves: it appears where it is to be, it does not travel there (screen.js takes the class off)
 .is-starting { visibility: hidden; }

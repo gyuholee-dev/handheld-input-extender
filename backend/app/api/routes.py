@@ -203,11 +203,11 @@ def capture_stream(control: Controller = Depends(controller)) -> StreamingRespon
 
 
 @router.get("/control")
-def control_stream(control: Controller = Depends(controller)) -> StreamingResponse:
+def control_stream(on_screen: bool = False, control: Controller = Depends(controller)) -> StreamingResponse:
     """While this is read the buttons work the reader: the device's own app (not offered to web access)."""
     told: queue.Queue = queue.Queue()
     listener = told.put
-    control.start_control(listener)
+    control.start_control(listener, on_screen)
     return told_stream(told, lambda: control.end_control(listener))
 
 

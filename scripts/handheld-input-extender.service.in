@@ -16,6 +16,8 @@ RuntimeDirectoryMode=0755
 RuntimeDirectoryPreserve=restart
 StateDirectory=handheld-input-extender
 Restart=on-failure
+# a game the daemon stopped goes on even when the daemon could not see to it
+ExecStopPost=@ROOT@/venv/bin/python -m app.services.freezer
 RestartSec=2
 
 [Install]

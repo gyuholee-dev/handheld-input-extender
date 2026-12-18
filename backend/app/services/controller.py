@@ -8,6 +8,7 @@ import threading
 from typing import Any, Protocol
 
 from app.schemas import PASSTHROUGH_ID, Profile, ProfileBody, Settings, passthrough, capturing, controlling
+from app.services.freezer import Freezer
 from app.services.inputplumber import BackendError
 from app.services.store import Store, StoreError, write_json
 from app.services.switching import Locked, Switching
@@ -44,7 +45,10 @@ class Controller:
         self.capture = None                 # the screen that waits for a button: told each press; None ends it
         self.keyboard = False               # a real keyboard was used last, not the controller (services/keyboard.py)
         self.control = None                 # the device's own app, while it wants to be worked with the controller
+        self.control_on_screen = False      # it says itself that its window is the screen (Steam did not start it, so no plugin can)
         self.steam_ui_open = False          # Steam's menu, a dialog, its keyboard or its own screens are what is shown
+        self.freezer = Freezer()
+        self.freezer.thaw_all()             # left so by a daemon that did not end by itself
 
     def _restore(self) -> Switching:
         """The base profile survives a restart of the daemon, not a reboot (the runtime folder is emptied then)."""
@@ -62,9 +66,12 @@ class Controller:
         long as it asks (it does while its window has the focus), in game mode while it is on screen."""
         if self.capture:
             return capturing()
-        if self.control and not self.steam_ui_open and (not self.game_mode or self.own_app):
+        on_screen = self.own_app or bool(self.control and self.control_on_screen)
+        # the app's own layer is over Steam's screens too, so they do not keep the controller from it: it goes away for Steam's menus
+        over_all = bool(self.control and self.control_on_screen)
+        if over_all or (self.control and not self.steam_ui_open and (not self.game_mode or on_screen)):
             return controlling()
-        if not self.game_mode or self.own_app:
+        if not self.game_mode or on_screen:
             return passthrough()
         profile_id = self.switching.active(self.store.settings().game_profiles)
         try:
@@ -102,11 +109,12 @@ class Controller:
             waiting(None)
             self.refresh()
 
-    def start_control(self, listener) -> None:
+    def start_control(self, listener, on_screen: bool = False) -> None:
         """Until end_control the app is worked with the buttons: `listener` is told {"source": name, "pressed": bool}. A later
         call takes over (the app connects again)."""
         with self.lock:
             before, self.control = self.control, listener
+            self.control_on_screen = on_screen
             if before:
                 before(None)
             self.refresh()
@@ -145,6 +153,7 @@ class Controller:
     def refresh(self, force: bool = False) -> None:
         """Looks at the mode and the effects, and applies again when something changed."""
         with self.lock:
+            self._freeze()
             was, self.game_mode = self.game_mode, bool(self.is_game_mode())
             if was != self.game_mode:
                 log.info("game mode %s", "started" if self.game_mode else "ended")
@@ -173,9 +182,18 @@ class Controller:
         with self.lock:
             self.listener(self.state())
 
+    def _freeze(self) -> None:
+        """The game is stopped while the app's layer is over it, if the user asked for that."""
+        over = self.control and self.control_on_screen and self.switching.game
+        if over and self.store.settings().freeze_game:
+            self.freezer.freeze(self.switching.game)
+        else:
+            self.freezer.thaw()
+
     def stop(self) -> None:
-        """Leaves the device as it was before: nothing mapped, nothing grabbed."""
+        """Leaves the device as it was before: nothing mapped, nothing grabbed, no game stopped."""
         with self.lock:
+            self.freezer.thaw()
             for effect in self.effects:
                 try:
                     if hasattr(effect, "close"):      # letting go is enough: applying would take things up again
@@ -204,6 +222,7 @@ class Controller:
                 "locked": self.switching.locked(settings.game_profiles),
                 "game_mode": self.game_mode,
                 "app_on_screen": self.own_app,
+                "app_layer_shown": bool(self.control and self.control_on_screen),
                 "app_open": self.app_windows > 0,
                 "keyboard": self.keyboard,
                 "profiles": [{"id": profile.id, "name": profile.name} for profile in self.store.profiles()],

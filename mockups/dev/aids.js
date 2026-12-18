@@ -2,7 +2,6 @@
 // DEVELOPMENT ONLY, not part of the app: aids drawn over the device screen. They are made here, so the screen's own markup has none.
 import './aids.scss';
 import { app } from '../screen/dom.js';
-import { drawGlow } from '../screen/glow.js';
 
 // the 2x2 grid lines over main
 const lines = document.createElement('div');
@@ -21,11 +20,7 @@ addEventListener('message', ({ data }) => {
   if (typeof data?.grid === 'boolean') lines.classList.toggle('is-on', data.grid);
 });
 
-// the stand-in's colour picker and button: a solid colour in place of the background, or the gradient again (drawn anew)
+// the stand-in's colour picker: a solid colour in place of the background
 addEventListener('message', ({ data }) => {
-  if (typeof data?.background !== 'string') return;
-  const gradient = data.background === 'gradient';
-  app.style.backgroundColor = gradient ? '' : data.background;
-  if (gradient) drawGlow();
-  else app.style.removeProperty('--glow');
+  if (typeof data?.background === 'string') app.style.backgroundColor = data.background;
 });

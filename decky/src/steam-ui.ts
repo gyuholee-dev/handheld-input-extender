@@ -3,7 +3,7 @@
 // library) come over the screen and when all are gone: while one
 // is there the controller is Steam's, also with this app on screen or selected. Steam's own stores (game mode) and the windows
 // it opens (desktop mode's keyboard) say when; neither is a public interface: without them nothing is told.
-import { log, reportSteamUi } from "./api";
+import { log, menuOpened, reportSteamUi } from "./api";
 
 const STEAM = 769;                            // the appid of Steam's own screens
 const DESKTOP_KEYBOARD = "SP Keyboard";      // how the name of the desktop keyboard's window starts
@@ -61,7 +61,14 @@ export function watchSteamUi(): { attach: () => void; stop: () => void } {
     stopStores?.();
     watched = found.menu;
     inGameMode = () => !!found.menus.m_eOpenSideMenu || !!found.keyboard.Value || found.dialogs.m_rgModals?.length > 0 || found.focused.Value === STEAM;
-    const stopMenu = found.menu.observe_(tell);
+    let menuUp = !!found.menus.m_eOpenSideMenu;
+    const stopMenu = found.menu.observe_(() => {
+      const up = !!found.menus.m_eOpenSideMenu;
+      // the menu cannot be drawn over the app, which is told to make way
+      if (up && !menuUp) void menuOpened().catch(() => undefined);
+      menuUp = up;
+      tell();
+    });
     const keyboard = found.keyboard.Subscribe(tell);
     const dialogs = found.dialogs.m_OnModalCountChangedCallbacks.Register(tell);
     const focused = found.focused.Subscribe(tell);

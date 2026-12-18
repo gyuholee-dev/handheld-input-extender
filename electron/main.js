@@ -5,13 +5,17 @@
 //   HIX_API_URL      the daemon's address (default http://127.0.0.1:9475)
 //   HIX_TOKEN_FILE   where its token is (default /run/handheld-input-extender/token)
 //   HIX_SMOKE=1      a self check: the window is not shown, the page's text is printed after loading and the app quits
-//   --game-mode      started from game mode (the plugin's button): fills the screen, no tray, closing quits
+//   --game-mode      started by the plugin's button in game mode: a layer over the screen (overlay-window.js), no tray. Closing it, and
+//                    Steam opening one of its menus, hide the window; the app stays for the button to bring it back
 //   --panel          not the app: the page of the built-in panel drawn offscreen for the daemon (panel.js)
+import fs from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, ipcMain, Menu, nativeTheme, shell, Tray } from 'electron';
 import { controlWindow } from './control.js';
 import { createDaemonClient, followCapture, followDaemon } from './daemon-client.js';
 import { AUTOSTART, createDesktopOptions } from './desktop-options.js';
+import { updateBackdrop } from './backdrop.js';
+import { showAsOverlay } from './overlay-window.js';
 
 const DEV_URL = process.env.HIX_DEV_URL;
 const SMOKE = process.env.HIX_SMOKE === '1';
@@ -26,10 +30,10 @@ function createWindow({ hidden = false } = {}) {
     minWidth: 360,
     minHeight: 480,
     show: false,
-    fullscreen: GAME_MODE, // gamescope shows one window at a time: this one, over the whole screen
     title: 'Input Extender',
     icon,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c1c1c' : '#ebebeb',
+    transparent: GAME_MODE, // what is behind the layer shows through
+    backgroundColor: GAME_MODE ? '#00000000' : nativeTheme.shouldUseDarkColors ? '#1c1c1c' : '#ebebeb',
     frame: false, // the page's header is the title bar and has the window buttons
     webPreferences: { preload: path.join(import.meta.dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
@@ -71,13 +75,24 @@ if (process.argv.includes('--panel')) {
     contents.on('responsive', () => log('info', 'the window answers again'));
     contents.on('did-fail-load', (_failed, code, text) => log('error', `the page did not load: ${code} ${text}`));
   });
+  // a picture of the screen under the page, over Steam's screens as over a game, with the daemon's setting that stops games. It is put there after the
+  // window is shown, so that opening does not wait for it: it is of what is under the layer alone
+  const picture = async () => {
+    const { data: state } = await request('GET', '/api/state');
+    await updateBackdrop(win, !!state?.settings?.freeze_game);
+  };
   const showWindow = () => {
     if (!win || win.isDestroyed()) return;
+    const opening = GAME_MODE && !win.isVisible();
     win.show();
+    // over the whole screen. Asked for only now: asked for when the window is made, it is put on screen at once
+    if (GAME_MODE) win.setFullScreen(true);
     if (win.isMinimized()) win.restore();
     win.focus();
+    if (opening) picture().catch((error) => log('warn', `no picture of the screen: ${error.message}`));
   };
   app.on('second-instance', showWindow); // started again while it runs (it may be in the tray)
+  if (GAME_MODE) app.commandLine.appendSwitch('enable-transparent-visuals');
   app.whenReady().then(() => {
     const options = createDesktopOptions({
       entry: path.join(app.getPath('appData'), 'autostart', 'handheld-input-extender.desktop'),
@@ -129,7 +144,7 @@ if (process.argv.includes('--panel')) {
     });
     ipcMain.on('capture:stop', release);
     const typing = new Map(); // window's page -> told whether text is being typed in it
-    const control = (window) => typing.set(window.webContents, controlWindow(window));
+    const control = (window) => typing.set(window.webContents, controlWindow(window, followDaemon, GAME_MODE ? '/api/control?on_screen=true' : '/api/control', GAME_MODE ? () => window.isVisible() : undefined));
     ipcMain.on('typing', (event, on) => typing.get(event.sender)?.(on === true));
     ipcMain.on('daemon:subscribe', (event) => {
       if (last !== undefined) event.sender.send('daemon:state', last);
@@ -143,10 +158,19 @@ if (process.argv.includes('--panel')) {
         log('warn', `the autostart could not be set: ${error.message}`);
       }
     }
-    const inTray = !GAME_MODE && options.read().tray; // game mode has no tray: closing ends the app
+    const inTray = !GAME_MODE && options.read().tray; // game mode has no tray
     if (inTray && !SMOKE) placeTray(true);
     // started by the desktop session: it waits in the tray, if there is one
-    win = createWindow({ hidden: inTray && process.argv.includes(AUTOSTART) });
+    win = createWindow({ hidden: GAME_MODE || (inTray && process.argv.includes(AUTOSTART)) });
+    if (GAME_MODE) {
+      showAsOverlay(win);
+      // the picture of this time is not to be seen the next time
+      win.on('hide', () => void updateBackdrop(win, false).catch(() => {}));
+      win.once('ready-to-show', showWindow);
+      // the plugin writes this file when one of Steam's menus opens: the app makes way for it
+      const folder = process.env.XDG_RUNTIME_DIR;
+      if (folder) fs.watch(folder, (_event, name) => { if (name === 'hix-yield' && !win.isDestroyed()) win.hide(); });
+    }
     // while the window is up (not in the tray) a second stream says so to the daemon, which locks the web screens meanwhile
     let leave = null;
     const tellPresence = (window) => {
@@ -159,11 +183,12 @@ if (process.argv.includes('--panel')) {
     };
     tellPresence(win);
     control(win);
-    // closed (the header's button, Alt+F4, the task bar) it goes into the tray and keeps running; quitting really quits
+    // closed (the header's button, Alt+F4, the task bar) it goes into the tray, in game mode out of sight, and keeps running;
+    // quitting really quits
     let quitting = false;
     app.on('before-quit', () => { quitting = true; });
     win.on('close', (event) => {
-      if (!tray || quitting) return;
+      if (!(tray || GAME_MODE) || quitting) return;
       event.preventDefault();
       win.hide();
     });

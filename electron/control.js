@@ -49,13 +49,14 @@ export function createPad(send) {
 }
 
 /** Follows the window: returns `typing(on)`, told by the page. */
-export function controlWindow(win, follow = followDaemon) {
+// `here` says when the window is the one being worked: a layer of gamescope gets no focus, so it says while it is shown
+export function controlWindow(win, follow = followDaemon, path = '/api/control', here = () => win.isFocused()) {
   const pad = createPad((event) => { if (!win.isDestroyed()) win.webContents.sendInputEvent(event); });
   let typing = false;
   let leave = null;
   const look = () => {
-    const wanted = !win.isDestroyed() && win.isFocused() && !typing;
-    if (wanted && !leave) leave = follow((event) => pad.heard(event), { path: '/api/control' });
+    const wanted = !win.isDestroyed() && here() && !typing;
+    if (wanted && !leave) leave = follow((event) => pad.heard(event), { path });
     else if (!wanted && leave) {
       leave();
       leave = null;

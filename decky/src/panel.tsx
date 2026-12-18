@@ -3,7 +3,7 @@
 // Profiles are edited in the desktop app only.
 import { ButtonItem, DropdownItem, Field, PanelSection, PanelSectionRow, ToggleField } from "@decky/ui";
 
-import { activate, log, setGameSwitch, updateSettings } from "./api";
+import { activate, log, setGameSwitch, quitApp, updateSettings } from "./api";
 import { KeepAll } from "./keep-all";
 import { openApp } from "./open-app";
 import { strings } from "./locales";
@@ -32,6 +32,11 @@ export function Panel() {
         <PanelSectionRow>
           <ButtonItem layout="below" description={<KeepAll>{strings.openAppNote}</KeepAll>} onClick={() => void openApp().catch((error) => log("error", `open the app: ${error}`))}>
             {strings.openApp}
+          </ButtonItem>
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <ButtonItem layout="below" onClick={() => void quitApp().catch((error) => log("error", `quit the app: ${error}`))}>
+            {strings.quitApp}
           </ButtonItem>
         </PanelSectionRow>
       </PanelSection>
@@ -77,6 +82,15 @@ export function Panel() {
             rgOptions={profiles}
             selectedOption={settings.default_profile || PASSTHROUGH}
             onChange={(option) => send(updateSettings({ default_profile: option.data as string }))}
+          />
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <ToggleField
+            label={strings.freezeGame}
+            description={<KeepAll>{strings.freezeGameNote}</KeepAll>}
+            disabled={pending}
+            checked={settings.freeze_game}
+            onChange={(freeze_game) => send(updateSettings({ freeze_game }))}
           />
         </PanelSectionRow>
       </PanelSection>

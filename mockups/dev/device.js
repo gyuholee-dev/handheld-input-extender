@@ -27,7 +27,8 @@ if (new URLSearchParams(location.search).has('device')) {
   icon.className = 'icon';
   close.append(icon);
   setIcon(icon, 'close');
-  close.addEventListener('click', () => window.close());
+  // asked of the shell, as the app's own button does: a close the page makes itself cannot be held back
+  close.addEventListener('click', () => (window.hix ? window.hix.win.close() : window.close()));
   fitScreen(scaleButton);
   scaleButton.addEventListener('click', () => {
     scale = SCALES[(SCALES.indexOf(scale) + 1) % SCALES.length];

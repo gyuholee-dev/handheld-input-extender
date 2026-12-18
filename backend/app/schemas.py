@@ -369,4 +369,5 @@ class Settings(Strict):
     haptics: HapticsSettings = Field(default_factory=HapticsSettings)
     touch_panel: TouchPanelSettings = Field(default_factory=TouchPanelSettings)
     app_control: AppControlSettings = Field(default_factory=AppControlSettings)
+    freeze_game: bool = False  # the running game is stopped while the app is over it (game mode)
     game_profiles: dict[str, str] = Field(default_factory=dict)  # Steam app id -> profile id

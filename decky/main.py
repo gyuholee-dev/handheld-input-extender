@@ -12,6 +12,10 @@ sys.path.insert(0, os.path.join(decky.DECKY_PLUGIN_DIR, "py_modules"))
 
 from hix.client import Client  # noqa: E402
 
+# the scale is given as Xwayland on gamescope reports none: the screen is 1920x1200 and the app is drawn for 960x600
+APP = ["/opt/handheld-input-extender/desktop/handheld-input-extender", "--no-sandbox", "--ozone-platform=x11",
+       "--force-device-scale-factor=2", "--game-mode"]
+
 
 class Plugin:
     client = Client()
@@ -42,6 +46,26 @@ class Plugin:
 
     async def report_steam_ui(self, open_: bool):
         return await self._call(self.client.report_steam_ui, open_)
+
+    async def open_app(self):
+        # started in the user's session, not by Steam. A second start while the app runs (it may be in the background) brings
+        # that one to the screen and ends (the app sees to it)
+        folder = f"/run/user/{os.getuid()}"
+        env = {"PATH": "/usr/bin", "XDG_RUNTIME_DIR": folder, "DBUS_SESSION_BUS_ADDRESS": f"unix:path={folder}/bus"}
+        process = await asyncio.create_subprocess_exec("systemd-run", "--user", "--quiet", "--collect", "--setenv=DISPLAY=:0",
+                                                       *APP, env=env)
+        if await process.wait():
+            raise RuntimeError("the app could not be started")
+
+    async def quit_app(self):
+        # for the time being: ends the app that stays in the background after its window is closed
+        process = await asyncio.create_subprocess_exec("pkill", "-f", f"^{APP[0]} .*--game-mode", env={"PATH": "/usr/bin"})
+        await process.wait()      # 1: there was none
+
+    async def menu_opened(self):
+        # the app, if it runs, watches this file and makes way for Steam's menu
+        with open(f"/run/user/{os.getuid()}/hix-yield", "w") as file:
+            file.write("1")
 
     async def log(self, level: str, message: str):
         await asyncio.get_running_loop().run_in_executor(None, self.client.log, level, message)

@@ -3,6 +3,7 @@ export interface Strings {
   loading: string;
   disconnected: string;
   openApp: string;
+  quitApp: string;
   openAppNote: string;
   profileSection: string;
   currentGame: string;
@@ -20,6 +21,8 @@ export interface Strings {
   overlayMode: string;
   overlayAlways: string;
   overlayTouch: string;
+  freezeGame: string;
+  freezeGameNote: string;
   overlayPerf: string;
   hapticsSection: string;
   hapticsEnabled: string;
