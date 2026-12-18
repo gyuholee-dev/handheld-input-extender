@@ -189,10 +189,12 @@ function layColumns(items, face) {
 function layTop(items) {
   const row = items.filter((item) => item.face === 'top');
   for (const item of row) {
+    item.pinned = true;
+    // a volume key's block is right above its key
+    if (item.name.startsWith('Volume')) { item.want = item.from.x; continue; }
     const side = item.name.startsWith('Left') ? 'Left' : 'Right';
     const bumper = row.find((other) => other.name === `${side}Bumper`)?.from.x ?? shapeCentre(`${side}Bumper`).x;
     item.want = item.name.includes('Bumper') ? bumper : bumper + (side === 'Left' ? -1 : 1) * (TAG_BESIDE + item.width / 2);
-    item.pinned = true;
   }
   fit(row, 'top', TOP_RING);
   for (const item of row) item.at = onShape(item, 'top', TOP_RING);

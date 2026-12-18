@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The camera: how much of the drawing is shown, and where.
 import { $, app } from './dom.js';
-import { CENTRE_X } from './geometry.js';
-import { isStick, shape } from './inputs.js';
+import { CENTRE_X, mirror } from './geometry.js';
+import { isDPad, isRear, isStick, shape } from './inputs.js';
 import { state } from './state.js';
 
 const WHOLE = { x: CENTRE_X, y: 270, width: 940, height: 390 };   // the device with room round it
 const DISPLAY = { x: CENTRE_X, y: 266, width: 440, height: 290 };  // the drawn display, when the touch view is shown
-const SELECTED_SCALE = { stick: 3.4, top: 2.4, button: 3.2 };
+const SELECTED_SCALE = { stick: 3.4, dpad: 3.2, top: 2.4, button: 3.2 };
 const PANEL_MARGIN = 32;                 // between the zoomed input's half of the screen and the side menu
 
 /** the sizes on screen the camera works with, all in the content's own coordinates */
@@ -31,13 +31,16 @@ export function camera() {
     if (view !== 'touch') return to(WHOLE.x, WHOLE.y, Math.min(size.width / WHOLE.width, size.height / WHOLE.height), size.width / 2, size.height / 2);
     return to(DISPLAY.x, DISPLAY.y, Math.min(size.width / DISPLAY.width, app.clientHeight / DISPLAY.height), size.width / 2, size.middleY);
   }
-  const name = isStick(selected) ? `${selected[0]}Stick` : selected;
+  let name = isStick(selected) ? `${selected[0]}Stick` : selected;
+  if (isDPad(selected)) name = 'DPad';
   const box = shape(name).getBBox();
-  const x = box.x + box.width / 2;
+  // a side button touched on the back view is at the mirrored place there
+  const x = state.fromBack && !isRear(selected) ? mirror(box.x + box.width / 2) : box.x + box.width / 2;
   const y = box.y + box.height / 2;
   let scale = SELECTED_SCALE.button;
   if (isStick(selected)) scale = SELECTED_SCALE.stick;
-  else if (/Trigger|Bumper/.test(selected)) scale = SELECTED_SCALE.top;
+  else if (isDPad(selected)) scale = SELECTED_SCALE.dpad;
+  else if (/Trigger|Bumper|Volume/.test(selected)) scale = SELECTED_SCALE.top;
   const onLeft = x < CENTRE_X;           // the input stays on its own side, the side menu takes the other
   const free = size.width - $('.panel').offsetWidth - PANEL_MARGIN;
   const atX = onLeft ? free / 2 : size.width - free / 2;

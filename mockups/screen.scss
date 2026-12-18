@@ -7,3 +7,5 @@
 @use 'styles/pages';
 @use 'styles/panel';
 @use 'styles/slots';
+@use 'styles/mode';
+@use 'styles/interaction';   // last: the states of what can be clicked are over the rest

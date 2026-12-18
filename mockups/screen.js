@@ -3,8 +3,10 @@
 // state (what is shown), render (state to screen), actions (what is done), events (what the user does), tags and camera (the drawing).
 import { $$, app, setIcon } from './screen/dom.js';
 import { bind } from './screen/events.js';
+import { drawGlow } from './screen/glow.js';
 import { render } from './screen/render.js';
 
+drawGlow();
 bind();
 $$('[data-icon]').forEach((element) => setIcon(element, element.dataset.icon));
 render();                                  // the first drawing, with no motion

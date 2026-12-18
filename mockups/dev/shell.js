@@ -7,7 +7,8 @@ const box = $('.stage__frame');
 const frame = $('iframe');
 
 // the screen's pixels and its scale are chosen apart; the screen is laid out at pixels / scale
-const display = { screen: '1920x1200', scale: '1.5', fit: 'fit', percent: 100 };   // percent: for the slider (fit 'custom')
+// background: of the screen, a solid colour ('#rrggbb') or 'gradient'
+const display = { screen: '1920x1200', scale: '1.5', fit: 'fit', percent: 100, background: 'gradient' };   // percent: for the slider (fit 'custom')
 // the choices of the size are kept between visits (resolution, scale, the way it is shown, the slider)
 const SAVED = 'mockup.display';
 try { Object.assign(display, JSON.parse(localStorage.getItem(SAVED) ?? '{}')); } catch { /* nothing saved, or not readable: the defaults stay */ }
@@ -65,6 +66,21 @@ $$('.controls [data-key]').forEach((button) => button.addEventListener('click', 
   frame.contentWindow.postMessage({ key: button.dataset.key }, '*');
 }));
 $$('.controls [data-face]').forEach((button) => button.addEventListener('click', () => frame.contentWindow.postMessage({ face: button.dataset.face }, '*')));
+
+// the background of the screen (made by the screen's dev/aids.js): a solid colour from the picker, or the gradient from its button
+const sendBackground = () => frame.contentWindow.postMessage({ background: display.background }, '*');
+function chooseBackground(background) {
+  display.background = background;
+  $('.controls [data-background]').classList.toggle('is-current', background === 'gradient');
+  save();
+  sendBackground();
+}
+if (display.background !== 'gradient') $('.controls__color').value = display.background;
+$('.controls__color').addEventListener('input', (event) => chooseBackground(event.target.value));
+$('.controls [data-background]').addEventListener('click', () => chooseBackground('gradient'));
+// the screen may be there already, or come (again) later
+sendBackground();
+frame.addEventListener('load', sendBackground);
 
 // the list of the icons (icons-preview.html) takes the place of the device screen while its button is on
 $('.controls__icons').addEventListener('click', (event) => {

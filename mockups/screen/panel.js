@@ -1,17 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // What the zoomed input shows: the four directions round a stick, and the side menu with what the input sends.
 import { $, $$, setIcon } from './dom.js';
-import { isStick, look } from './inputs.js';
+import { isDPad, isStick, look } from './inputs.js';
 import { DIRECTIONS, INPUTS, ORIGINAL } from './names.js';
 import { state } from './state.js';
 
+/** what a slot stands for: a direction of the zoomed stick, or a button of the d-pad */
+export const slotId = (direction) => (isDPad(state.selected) ? `DPad${direction[0].toUpperCase()}${direction.slice(1)}` : `${state.selected[0]}:${direction}`);
+
 export function drawSlots() {
-  const [stick, direction] = state.selected.split(':');
+  const dpad = isDPad(state.selected);
   for (const slot of $$('.slot')) {
-    const key = `${stick}:${slot.dataset.dir}`;
-    const target = look(state.directions[key] ?? key);
-    slot.classList.toggle('is-on', slot.dataset.dir === direction);
-    slot.classList.toggle('is-changed', key in state.directions);
+    const id = slotId(slot.dataset.dir);
+    const changes = dpad ? state.mapped : state.directions;
+    const target = look(changes[id] ?? (dpad ? ORIGINAL[id] : id));
+    slot.classList.toggle('is-on', id === state.selected);
+    slot.classList.toggle('is-changed', id in changes);
     setIcon($('.icon', slot), target.icon);
     $('.slot__target > span', slot).textContent = target.label;
   }

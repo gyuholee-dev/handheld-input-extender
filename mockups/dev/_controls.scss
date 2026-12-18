@@ -30,9 +30,10 @@ body { display: flex; align-items: stretch; align-content: flex-start; flex-dire
 .controls__row output { color: $text; }
 .controls__keys { display: flex; flex-direction: row; align-items: stretch; align-content: flex-start; flex-wrap: wrap; }
 .controls__zoom { width: 160px; margin: 0 12px 0 0; accent-color: $accent; }
+.controls__color { width: 48px; height: 28px; margin: 0 8px 0 0; padding: 0 2px; border: 0; border-radius: 7px; background: $button; cursor: pointer; }
 
 // the colours of the mockup, one box each, in two rows of the controls: the accent colours and the colours of the text
-$swatches-accent: $accent, $accent-line, $changed;
+$swatches-accent: $accent, $accent-line, $mapped;
 $swatches-text: $text, $sub, $text-strong, $accent-text;
 .swatches {
   display: flex; flex-direction: row; align-items: center; align-content: center; margin-bottom: 2px; color: $sub; font-size: 12px;

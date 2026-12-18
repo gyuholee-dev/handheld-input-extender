@@ -5,7 +5,8 @@ export const $ = (selector, root = document) => root.querySelector(selector);
 export const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
 export const app = $('.app');
-export const part = (name) => $(`[data-part="${name}"]`);
+// (an arm of the d-pad is a shape of its own, inside the one input the d-pad is)
+export const part = (name) => $(`[data-part="${name}"], [data-arm="${name}"]`);
 
 const ICONS = import.meta.glob('../../frontend/src/assets/icons/*.svg', { query: '?raw', import: 'default', eager: true });
 

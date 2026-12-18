@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// What can be clicked shows three states. Hover (with a mouse) and active (pressed): a light shade over the thing, whatever its
+// colour. Focus (the attribute `data-active`, see screen/navigate.js): filled white with dark text; in the drawing a white outline.
+// (An input with a larger area to touch is told the two by classes: screen/hits.js.)
+// Used after every other rule, so that the focus is over hover and choice.
+@use 'vars' as *;
+
+// the inputs of the drawing that have lines of their own inside their areas (data-of in screen.html)
+$lined: Screen, LeftStick, RightStick, DPad, LeftPaddle1, LeftPaddle2, RightPaddle1, RightPaddle2;
+
+:where(button, input, [tabindex]) { outline: none; -webkit-tap-highlight-color: transparent; }
+
+.app button {
+  @media (hover: hover) {
+    &:hover {
+      color: $text-strong;
+      box-shadow: inset 0 0 0 999px $hover-shade;
+      // what has a colour of its own inside turns white too
+      * { color: inherit; }
+    }
+  }
+  &:active { box-shadow: inset 0 0 0 999px $press-shade; }
+}
+.app button[data-active][data-active] {
+  background: $focus;
+  color: $focus-text;
+  // what has a colour of its own inside takes the focus colour too
+  * { color: inherit; }
+}
+.app input[type=range] {
+  @media (hover: hover) { &:hover { filter: brightness(1.3); } }
+  &:active { filter: brightness(1.4); }
+  &[data-active] { outline: 2px solid $focus; outline-offset: 2px; border-radius: $radius; }
+}
+
+// the drawing: the inputs and the display
+.app .board {
+  :is([data-part], [data-top]) {
+    cursor: pointer;
+    @media (hover: hover) {
+      &:is(:hover, .is-hover):not(.is-on, .is-mapped) { fill: #404040; }
+      &:is(:hover, .is-hover).is-mapped:not(.is-on) { fill: color-mix(in srgb, #{$mapped}, #fff 20%); }
+      &:is(:hover, .is-hover).is-on { fill: color-mix(in srgb, #{$accent}, #fff 20%); }
+      &:is(:hover, .is-hover) + .name { fill: $text-strong; }   // the letter on the key
+    }
+    &:is(:active, .is-pressed):not(.is-on, .is-mapped) { fill: #484848; }
+    &:is(:active, .is-pressed).is-mapped:not(.is-on) { fill: color-mix(in srgb, #{$mapped}, #fff 28%); }
+    &:is(:active, .is-pressed).is-on { fill: color-mix(in srgb, #{$accent}, #fff 28%); }
+    &[data-active] { stroke: $focus; stroke-width: 2.5px; stroke-opacity: 1; stroke-dasharray: none; vector-effect: non-scaling-stroke; }
+  }
+  // the head of a stick has its dish on top of it: that takes the same colours (it takes no pointer, so what is over it is over the head)
+  @media (hover: hover) {
+    .part.cap:is(:hover, .is-hover):not(.is-on, .is-mapped) + .line.dish { fill: #404040; }
+    .part.cap:is(:hover, .is-hover).is-mapped:not(.is-on) + .line.dish { fill: color-mix(in srgb, #{$mapped}, #fff 20%); }
+    .part.cap:is(:hover, .is-hover).is-on + .line.dish { fill: color-mix(in srgb, #{$accent}, #fff 20%); }
+  }
+  .part.cap:is(:active, .is-pressed):not(.is-on, .is-mapped) + .line.dish { fill: #484848; }
+  .part.cap:is(:active, .is-pressed).is-mapped:not(.is-on) + .line.dish { fill: color-mix(in srgb, #{$mapped}, #fff 28%); }
+  .part.cap:is(:active, .is-pressed).is-on + .line.dish { fill: color-mix(in srgb, #{$accent}, #fff 28%); }
+  .display {
+    @media (hover: hover) { &:is(:hover, .is-hover):not(.is-on) { fill: #171717; } }
+    &:is(:active, .is-pressed):not(.is-on) { fill: #1c1c1c; }
+  }
+}
+
+// hover and focus: every line of the area, the input's own outline and what is drawn inside it, in full white
+.app .board {
+  @media (hover: hover) {
+    :is([data-part], [data-top]):is(:hover, .is-hover),
+    :is([data-part], [data-top]):is(:hover, .is-hover) + .dish { stroke: $focus; stroke-opacity: 1; }
+  }
+  :is([data-part], [data-top])[data-active],
+  [data-active] + .dish { stroke: $focus; stroke-opacity: 1; }
+  @each $name in $lined {
+    @media (hover: hover) {
+      .face:has([data-part='#{$name}']:is(:hover, .is-hover)) [data-of='#{$name}'] { stroke: $focus; stroke-opacity: 1; }
+    }
+    .face:has([data-part='#{$name}'][data-active]) [data-of='#{$name}'] { stroke: $focus; stroke-opacity: 1; }
+  }
+}
+// the outer contour of a mapped bumper or side button is one of its lines
+.app .board {
+  @media (hover: hover) { :is(.is-mapped, .is-on):is(:hover, .is-hover) + .accent-edge { stroke: $focus; } }
+  :is(.is-mapped, .is-on)[data-active] + .accent-edge { stroke: $focus; }
+}
+// the d-pad is clear over its face and arms: a light shade over them all, not a colour of its own
+.app .board [data-part='DPad'][data-part] {
+  @media (hover: hover) { &:is(:hover, .is-hover) { fill: $hover-shade; } }
+  &:is(:active, .is-pressed) { fill: $press-shade; }
+}
+// so is the hole of a stick over its face and directions
+.app .board .hole[data-part] {
+  @media (hover: hover) { &:is(:hover, .is-hover) { fill: rgb(255 255 255 / .22); } }
+  &:is(:active, .is-pressed) { fill: rgb(255 255 255 / .28); }
+}

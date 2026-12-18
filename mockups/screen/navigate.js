@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Everything can be reached with the arrow keys, Enter and Escape (the d-pad, A and B of the controller): an arrow moves the focus
+// to the nearest thing that way on the screen. What has the focus carries `data-active` (not :focus-visible: the controller's presses
+// arrive while the document may not have the browser's focus). A click or a touch lets go of it.
+import { select, stay } from './actions.js';
+import { $, $$, app } from './dom.js';
+import { isDPad, isStick } from './inputs.js';
+import { render } from './render.js';
+import { state } from './state.js';
+
+const FOCUSABLE = 'button, input, [data-part], [data-top]';
+const WAYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+const MARK = 'data-active';
+
+let opener = null;                       // what opened the side menu of an input, to go back to
+
+const marked = () => $(`[${MARK}]`);
+// what is hidden by a state of the screen takes no pointer either (that is set at once, while the fading takes a moment)
+// (the drawing answers on the whole device only: not while an input is zoomed into, nor under another view)
+const reachable = (element) => Boolean(element) && element.checkVisibility() && getComputedStyle(element).pointerEvents !== 'none'
+  && !(element.closest('.board') && (state.selected || state.view !== 'buttons'));
+
+function mark(element) {
+  marked()?.removeAttribute(MARK);
+  element?.setAttribute(MARK, '');
+}
+
+function go(element) {
+  if (!element) return;
+  mark(element);
+  element.focus({ preventScroll: true });
+  element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+/** where an element stands for the arrows. The ring of a stick and its head have one middle: the ring stands at its top, above the head */
+function boxOf(element) {
+  const box = element.getBoundingClientRect();
+  if (!/^[LR]Stick$/.test(element.dataset.part)) return box;
+  return { left: box.left, right: box.right, top: box.top, bottom: box.top + box.height / 4 };
+}
+
+/** the nearest box that way from `from`: what is in line with it first; off the line only when nothing is in line */
+function nearest(from, elements, way) {
+  const vertical = way === 'ArrowUp' || way === 'ArrowDown';
+  const sign = way === 'ArrowDown' || way === 'ArrowRight' ? 1 : -1;
+  const along = (b) => (vertical ? [b.top, b.bottom] : [b.left, b.right]);
+  const across = (b) => (vertical ? [b.left, b.right] : [b.top, b.bottom]);
+  const middle = ([a, b]) => (a + b) / 2;
+  let best = null;
+  let score = Infinity;
+  for (const element of elements) {
+    const box = boxOf(element);
+    const ahead = (middle(along(box)) - middle(along(from))) * sign;
+    if (ahead <= 1) continue;
+    const [a1, a2] = along(from);
+    const [b1, b2] = along(box);
+    const gap = Math.max(0, sign > 0 ? b1 - a2 : a1 - b2);
+    const [c1, c2] = across(from);
+    const [d1, d2] = across(box);
+    const aside = Math.max(0, d1 - c2, c1 - d2);
+    const offLine = vertical ? aside > ahead * 2 : aside > 0;
+    const value = (offLine ? 100000 : 0) + gap + aside * 4 + ahead * 0.1 + Math.abs(middle(across(box)) - middle(across(from))) * 0.2;
+    if (value < score) { score = value; best = element; }
+  }
+  return best;
+}
+
+/** where the focus starts, and where it goes when what had it left the screen */
+function home() {
+  let wanted = [opener, $('.rail [data-view].is-current')];
+  if (state.menu) wanted = [$('.rail__side .is-current')];
+  else if (state.selected && state.listing) wanted = $$('.choices button');
+  else if (state.selected) wanted = [isStick(state.selected) || isDPad(state.selected) ? $('.slot.is-on') : null, $('.panel__default'), $('.panel .sheet__close')];
+  return wanted.find(reachable);
+}
+
+function activate(element) {
+  if (!state.selected && element.matches('[data-part], [data-top]')) opener = element;
+  element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  // the screen changed under it: the list and the side menu start anew, else it stays where it can
+  if (!reachable(element) || element === opener) go(home() ?? element);
+}
+
+function back() {
+  if (state.listing) { state.listing = false; render(); }
+  else if (state.selected) select(null);
+  else if (state.menu) {
+    state.menu = false;
+    render();
+    opener = $('.rail__profile');
+  } else return;
+  if (marked()) go(home());
+}
+
+/** a key of the keyboard, or what the controller stands for; true when it was used */
+export function navigate(key) {
+  const active = marked();
+  if (key === 'Escape') { stay(); back(); return true; }
+  if (key === 'Enter') {
+    if (!reachable(active) || active.matches('input')) return false;
+    stay();
+    activate(active);
+    return true;
+  }
+  if (!WAYS.includes(key)) return false;
+  // left and right stay with a slider
+  if (active?.matches('input[type=range]') && (key === 'ArrowLeft' || key === 'ArrowRight')) return false;
+  stay();
+  if (!reachable(active)) { go(home()); return true; }
+  go(nearest(boxOf(active), $$(FOCUSABLE).filter((element) => element !== active && reachable(element)), key));
+  return true;
+}
+
+export function bindNavigation() {
+  $$('[data-part], [data-top]').forEach((element) => element.setAttribute('tabindex', '0'));
+  addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (navigate(event.key)) event.preventDefault();
+  });
+  app.addEventListener('focusin', (event) => { if (event.target.matches(':focus-visible')) mark(event.target); });
+  // a click with the mouse or a touch (not Enter, which has no position) lets go of the mark
+  app.addEventListener('click', (event) => { if (event.detail) { mark(null); opener = null; } }, true);
+}

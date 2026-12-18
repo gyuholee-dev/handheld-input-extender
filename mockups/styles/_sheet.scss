@@ -24,9 +24,10 @@
   flex: none;
   height: 48px;
   padding: 0 18px;   // the text stands where the title's does
+  justify-content: flex-start;
+  border-radius: 0;
+  background: transparent;
   color: $sub;
   font-size: 1rem;
-  cursor: pointer;
-  &:hover { background: #2a2a2a; }
   &.is-current { background: $accent; color: #fff; }
 }

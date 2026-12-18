@@ -6,7 +6,7 @@ import { DIRECTIONS, ORIGINAL, OUTPUTS } from './names.js';
 const FACE_INPUTS = {
   front: ['South', 'East', 'North', 'West', 'DPadUp', 'DPadDown', 'DPadLeft', 'DPadRight', 'LeftStick', 'RightStick', 'Select', 'Start', 'Guide', 'QuickAccess', 'QuickAccess2', 'Keyboard'],
   back: ['LeftPaddle1', 'LeftPaddle2', 'RightPaddle1', 'RightPaddle2', 'LeftStickTouch', 'RightStickTouch'],
-  top: ['LeftBumper', 'RightBumper', 'LeftTrigger', 'RightTrigger'],
+  top: ['LeftBumper', 'RightBumper', 'LeftTrigger', 'RightTrigger', 'VolumeDown', 'VolumeUp'],
 };
 const STICK_DIRECTIONS = ['L', 'R'].flatMap((stick) => Object.keys(DIRECTIONS).map((direction) => `${stick}:${direction}`));
 
@@ -28,7 +28,9 @@ function sampleProfile(name, faces) {
 export const state = {
   view: 'buttons',
   selected: null,                        // an input, or 'L:up' for a stick direction
+  fromBack: false,                       // the selected input was touched on the back view, though it is on the front too (a side button)
   listing: false,                        // the side menu shows the list of outputs
+  pressing: false,                       // the controller's buttons are the input to map, not moving about
   menu: false,                           // the rail is open as the list of profiles
   profile: 0,                            // the selected one is in use and shown
   profiles: [

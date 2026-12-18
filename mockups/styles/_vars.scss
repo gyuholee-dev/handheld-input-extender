@@ -5,10 +5,15 @@ $accent: #4a55c8;
 $accent-line: #6c79ff;
 $accent-text: #dfe5ff;
 $changed: #2b3150;
+$mapped: #363e7a;        // the fill of what is mapped in the drawing
 $text: #e6e6e6;       // the text: 90% grey
 $sub: #a1a1a1;         // the text that is not the point
 $text-strong: #fff;    // the text that is the point: for what has to be emphasised only
 $button: #2d2d2d;
+$hover-shade: rgb(255 255 255 / .13);   // over what the mouse is on
+$press-shade: rgb(255 255 255 / .18);   // over what is pressed
+$focus: #fff;           // the fill of what has the focus
+$focus-text: #000;
 $move: .22s cubic-bezier(.2, .7, .2, 1);
 $fade: .18s;
 // the rail: icons only, square buttons

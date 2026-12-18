@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // What is done: selecting an input, assigning an output, the controller's presses.
 import { $, part } from './dom.js';
-import { isStick } from './inputs.js';
+import { isStick, isTop } from './inputs.js';
 import { ORIGINAL } from './names.js';
 import { render } from './render.js';
 import { state } from './state.js';
@@ -27,8 +27,9 @@ export function stay() {
   clearTimeout(backTimer);
 }
 
-export function select(id) {
+export function select(id, fromBack = false) {
   stay();
+  state.fromBack = fromBack;
   if (id) { state.view = 'buttons'; state.menu = false; }
   state.selected = id;
   state.listing = false;
@@ -64,10 +65,11 @@ export function press(id) {
   backTimer = setTimeout(() => select(null), ANSWER_TIME);
 }
 
-/** an input or the display was touched in the drawing */
-export function touchPart(name) {
+/** an input or the display was touched in the drawing; `way` chooses the direction of a stick or of the d-pad */
+export function touchPart(name, onBack = false, way = 'up') {
   if (state.selected || state.view !== 'buttons') return;
   if (name === 'Screen') { state.view = 'touch'; state.menu = false; render(); }
-  else if (name === 'LStick' || name === 'RStick') select(`${name[0]}:up`);
-  else select(name);
+  else if (name === 'LStick' || name === 'RStick') select(`${name[0]}:${way}`);
+  else if (name === 'DPad') select(`DPad${way[0].toUpperCase()}${way.slice(1)}`);
+  else select(name, onBack && !isTop(name));
 }

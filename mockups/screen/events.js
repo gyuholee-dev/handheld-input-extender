@@ -2,18 +2,25 @@
 // What the user does on the screen, and the messages of the controller stand-in.
 import { assign, defaultOf, press, select, stay, toast, touchPart } from './actions.js';
 import { $, $$, app } from './dom.js';
+import { bindHits } from './hits.js';
 import { isStick } from './inputs.js';
 import { INPUTS } from './names.js';
-import { drawPanel } from './panel.js';
+import { bindNavigation, navigate } from './navigate.js';
+import { drawPanel, slotId } from './panel.js';
 import { render } from './render.js';
 import { state } from './state.js';
 
-/** a row of the side menu's list */
+// what the controller's buttons are for moving about, while they are not taken as the input to map
+const NAVIGATION = { DPadUp: 'ArrowUp', DPadDown: 'ArrowDown', DPadLeft: 'ArrowLeft', DPadRight: 'ArrowRight', South: 'Enter', East: 'Escape' };
+
+/** a row of the side menu's list: the item of the list, and in it the button that is the row */
 function listItem(text) {
-  const row = document.createElement('li');
+  const item = document.createElement('li');
+  const row = document.createElement('button');
   row.className = 'sheet__item';
   row.textContent = text;
-  return row;
+  item.append(row);
+  return item;
 }
 
 /** the list of the profiles in the side menu, and a row to add one */
@@ -22,19 +29,32 @@ function fillProfiles() {
   add.addEventListener('click', () => toast('프로필 추가 (시안에는 없음)'));
   const rows = state.profiles.map((profile, index) => {
     const row = listItem(profile.name);
-    row.dataset.profile = index;
+    row.firstChild.dataset.profile = index;
     row.addEventListener('click', () => { state.profile = index; render(); });
     return row;
   });
   $('.rail__side .sheet__list').replaceChildren(...rows, add);
 }
 
+/** which way from the middle of an input the click or touch was; none when a key made the click (it has no place) */
+function wayFrom(event, input) {
+  if (!event.detail) return undefined;
+  const box = input.getBoundingClientRect();
+  const x = event.clientX - (box.left + box.width / 2);
+  const y = event.clientY - (box.top + box.height / 2);
+  if (Math.abs(x) > Math.abs(y)) return x < 0 ? 'left' : 'right';
+  return y < 0 ? 'up' : 'down';
+}
+
 /** the board: an input or the display is touched */
 function bindBoard() {
   $('.board').addEventListener('click', (event) => {
-    const target = event.target.closest('[data-part], [data-top]');
-    const name = target?.dataset.part ?? target?.dataset.top;
-    if (name) touchPart(name);
+    const target = event.target.closest('[data-part], [data-top], [data-hit]');
+    const name = target?.dataset.part ?? target?.dataset.top ?? target?.dataset.hit;
+    if (!name) return;
+    const face = target.closest('.face');
+    // a stick's directions and the d-pad take the way too: from the middle of the input, not of the area touched
+    touchPart(name, face?.classList.contains('face--back'), wayFrom(event, face && $(`[data-part="${name}"]`, face) || target));
   });
 }
 
@@ -50,7 +70,7 @@ function bindRail() {
 }
 
 function bindPopup() {
-  $$('.slot').forEach((slot) => slot.addEventListener('click', () => select(`${state.selected[0]}:${slot.dataset.dir}`)));
+  $$('.slot').forEach((slot) => slot.addEventListener('click', () => select(slotId(slot.dataset.dir))));
   $('.panel .sheet__close').addEventListener('click', () => select(null));
   $('.panel__default').addEventListener('click', () => assign(defaultOf(state.selected)));
   $('.panel__delete').addEventListener('click', () => assign('NONE'));
@@ -72,15 +92,25 @@ function bindMessages() {
       app.classList.remove('rear', 'from-top');
       if (shown) app.classList.add(shown);
     }
-    if (typeof data?.key === 'string' && (data.key in INPUTS || isStick(data.key))) press(data.key);
+    if (typeof data?.key !== 'string' || !(data.key in INPUTS || isStick(data.key))) return;
+    if (state.pressing && state.view === 'buttons') press(data.key);
+    else if (data.key in NAVIGATION) navigate(NAVIGATION[data.key]);
   });
+}
+
+/** the switch between moving about and pressing what is to be mapped */
+function bindMode() {
+  $('.mode').addEventListener('click', () => { state.pressing = !state.pressing; render(); });
 }
 
 export function bind() {
   fillProfiles();
   app.addEventListener('pointerdown', stay, true);   // whatever is touched meanwhile, the side menu stays
   bindBoard();
+  bindHits();
   bindRail();
   bindPopup();
+  bindMode();
   bindMessages();
+  bindNavigation();
 }

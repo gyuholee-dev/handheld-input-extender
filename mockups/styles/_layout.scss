@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The frame of the screen: the rail, and beside it header, content and footer. The drawing and what goes with its camera (slots, pages) are in the
 // content; what is laid over the whole screen (the side menu of an input, the corner) is beside the rail and the main, in .app.
-// The classes on .app say what is shown: zoomed (an input), stick-zoomed, rear, listing, menu-left.
+// The classes on .app say what is shown: zoomed (an input), with-slots, rear, listing, menu-left.
 @use 'vars' as *;
 
 .app {
@@ -18,6 +18,16 @@
   height: 100vh;
   overflow: hidden;
   background: #141414;
+  isolation: isolate;
+  // the patches of colour over the ground, under everything else (screen/glow.js)
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--glow, none);
+  }
 }
 // until the first drawing is done the screen is not shown, and nothing moves: it appears where it is to be, it does not travel there (screen.js takes the class off)
 .is-starting { visibility: hidden; }

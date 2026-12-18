@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The four directions around the zoomed stick. .slots is put at the stick's middle, --radius is its size there (main.js).
+// The four directions around the zoomed stick or d-pad. .slots is put at its middle, --radius is its size there (screen/render.js).
 @use 'vars' as *;
 
 .slots { position: absolute; z-index: 2; }
@@ -7,7 +7,7 @@
 .slot {
   position: absolute;
   justify-content: space-between;
-  width: 128px;
+  min-width: 128px;   // wider when what it says is longer: it grows away from the middle
   height: 56px;
   padding: 0 12px;
   border: 1px solid #444;
@@ -15,14 +15,16 @@
   pointer-events: none;
   transition: opacity $fade .06s;
 
-  &[data-dir='up'] { top: calc(-1 * var(--radius) - 88px); left: -64px; }
-  &[data-dir='down'] { top: calc(var(--radius) + 32px); left: -64px; }
-  &[data-dir='left'] { top: -28px; left: calc(-1 * var(--radius) - 138px); }
+  > span:first-child { margin-right: 8px; }
+
+  &[data-dir='up'] { top: calc(-1 * var(--radius) - 88px); left: 0; transform: translateX(-50%); }
+  &[data-dir='down'] { top: calc(var(--radius) + 32px); left: 0; transform: translateX(-50%); }
+  &[data-dir='left'] { top: -28px; right: calc(var(--radius) + 10px); }
   &[data-dir='right'] { top: -28px; left: calc(var(--radius) + 10px); }
   &.is-changed { background: $changed; }
   &.is-on { background: $accent; border-color: $accent-line; }
 }
-.zoomed.stick-zoomed .slot { opacity: 1; pointer-events: auto; }
+.zoomed.with-slots .slot { opacity: 1; pointer-events: auto; }
 .slot__target {
   display: flex;
   flex-direction: row;
