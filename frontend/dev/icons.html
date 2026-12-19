@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- Development only: the list of the icons (shown by the development page) -->
+<meta charset="utf-8">
+<title>아이콘 확인</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; }
+  body { background: #000; color: #8a8a8a; font: 12px system-ui, sans-serif; }
+  main { display: flex; flex-direction: column; align-items: stretch; align-content: flex-start; padding: 24px; }
+  .heading { margin-bottom: 14px; color: #dfe5ff; font-size: 14px; font-weight: 600; }
+  section { margin-bottom: 28px; display: flex; flex-direction: row; flex-wrap: wrap; align-items: stretch; align-content: flex-start; }
+  figure { display: flex; flex-direction: column; align-items: center; align-content: flex-start; margin: 0 14px 18px 0; width: 150px; }
+  .pair { display: flex; flex-direction: row; justify-content: center; align-items: center; align-content: center; height: 72px; }
+  /* 이름표와 같은 24px 크기로 그린 뒤 2배로 키운다 */
+  svg.icon { width: 24px; height: 24px; transform: scale(2); overflow: visible; }
+  svg.icon--original { margin-right: 44px; color: #fff; }
+  svg.icon--tag { color: #6c79ff; --icon-dim: #4a55c8; --icon-body: currentColor; --icon-mark: #fff; }
+</style>
+<main></main>
+<script type="module" src="../src/dev/icons.ts"></script>

@@ -41,7 +41,8 @@ export function createHttpApi(bridge: Bridge): Api {
     deleteProfile: (id) => call<void>('DELETE', `/api/profiles/${id}`),
     settings: () => call<Settings>('GET', '/api/settings'),
     updateSettings: (patch) => call<Settings>('PATCH', '/api/settings', patch),
-    activate: async (id) => { await call('POST', '/api/state/activate', { profile_id: id }); },
+    // what the screen shows is what is in use: in a game with its own profile, the choice becomes that profile
+    activate: async (id) => { await call('POST', '/api/state/activate', { profile_id: id, reassign: true }); },
     exportLog: async () => (await call<{ path: string }>('POST', '/api/log/export', {})).path,
     capture: (told) => bridge.capture((event) => told(event as CaptureEvent | null)),
     subscribe: (changed, logged) => {

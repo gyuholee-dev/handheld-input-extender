@@ -232,13 +232,18 @@ class Controller:
                 "error": self.error,
             }
 
-    def activate(self, profile_id: str) -> None:
+    def activate(self, profile_id: str, reassign: bool = False) -> None:
         with self.lock:
             self.store.profile(profile_id)
+            settings = self.store.settings()
+            assigned = dict(settings.game_profiles)
             try:
-                self.switching.choose(profile_id, self.store.settings().game_profiles)
+                self.switching.choose(profile_id, settings.game_profiles, reassign)
             except Locked as error:
                 raise StoreError(str(error), 409) from error
+            if settings.game_profiles != assigned:
+                self.store.save_settings(settings)
+                log.info("this game's own profile is now %s", profile_id)
             log.info("profile chosen: %s", profile_id)
             self._changed()
 

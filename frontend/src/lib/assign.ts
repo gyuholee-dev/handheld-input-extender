@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // What an input of a profile (or of one of its layers) sends, and changing it. Pure: the screens ask the questions.
 import type { Output, Profile } from '@/api/types';
-import type { InputRef } from '@/stores/dialogStore';
 import { FRONT, ORIGINAL, REQUIRED, type Required } from './inputs';
 import { scopeOf } from './profiles';
 
 const TRIGGERS = ['LeftTrigger', 'RightTrigger'] as const;
+
+/** What a mapping is of. */
+export type InputRef =
+  | { kind: 'button'; source: string }
+  | { kind: 'wheel'; input: 'up' | 'down' | 'click' }
+  | { kind: 'direction'; analog: 'LeftStick' | 'RightStick' | 'LeftTrigger' | 'RightTrigger'; direction: 'up' | 'down' | 'left' | 'right' | 'pull' }
+  | { kind: 'region'; id: string };
 
 /** A trigger as a button is the trigger used as buttons. */
 export const refOfButton = (source: string): InputRef =>

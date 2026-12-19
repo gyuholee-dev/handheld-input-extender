@@ -3,7 +3,8 @@
 is changed back:
 
   - after a boot the default profile is the base profile; a choice made with no game on screen becomes the base profile
-  - a game with an assigned profile (the switch "use this profile in this game") uses that one, and no other can be chosen
+  - a game with an assigned profile (the switch "use this profile in this game") uses that one, and no other can be chosen,
+    except on the app's screen, where what is shown is what is in use: the choice becomes the game's assigned profile
   - turning the switch off removes the assignment and keeps the profile until another is chosen
   - when a game ends, the profile it was using stays (it becomes the base profile) ...
   - ... except when the game's assigned profile was selected by itself at its start, replacing another one, the switch is
@@ -41,9 +42,13 @@ class Switching:
     def locked(self, assignments: dict[str, str]) -> bool:
         return self.game is not None and self.game in assignments
 
-    def choose(self, profile_id: str, assignments: dict[str, str]) -> None:
+    def choose(self, profile_id: str, assignments: dict[str, str], reassign: bool = False) -> None:
+        """With `reassign` the choice made in a game with an assigned profile becomes its assigned one (changes
+        `assignments` in place)."""
         if self.locked(assignments):
-            raise Locked("the game uses its assigned profile")
+            if not reassign:
+                raise Locked("the game uses its assigned profile")
+            assignments[self.game] = profile_id
         if self.game is None:
             self.base = profile_id
         else:

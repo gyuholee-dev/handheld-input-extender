@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Development on the device from this machine, over ssh. The sources go straight into the installed app (scripts/install.sh
 # has to have been run there once): there is one copy, and it is the newest.
+# The web screen then has the development page too: http://<device>:9476/dev/ (not in a released install).
 #
 #   sh scripts/dev.sh sync       copy the sources to the device and build what is built there
 #   sh scripts/dev.sh restart    sync and restart the service
@@ -36,7 +37,7 @@ desktop_app() {      # the app.asar of the installed desktop app: what package.j
 
 sync_sources() {
     on_device "test -d '$target/desktop'" || { echo "Not installed on $host: run scripts/install.sh there once." >&2; exit 1; }
-    (cd "$root" && yarn -s build:frontend >/dev/null)      # the screens the daemon serves for web access
+    (cd "$root" && HIX_DEV_TOOLS=1 yarn -s build:frontend >/dev/null)      # the screens the daemon serves, with /dev/
     copy --exclude .venv --exclude __pycache__ --exclude .pytest_cache "$root/backend" "$root/devices" "$root/scripts" "$host:$target/"
     copy --exclude hix-panel --exclude '*.so' "$root/native" "$host:$target/"       # what was built there stays
     copy "$root/frontend/dist/" "$host:$target/web/"
@@ -59,6 +60,8 @@ case "${1:-}" in
     status) on_device "systemctl --no-pager status $unit | head -20" ;;
     logs) on_device "sudo journalctl -u $unit --no-pager -n ${2:-60} -o cat" ;;
     stop) on_device "sudo systemctl stop $unit" ;;
-    release) on_device "sudo rm -rf /etc/systemd/system/$unit.d && sudo systemctl daemon-reload && sudo systemctl restart $unit" ;;
+    release) (cd "$root" && yarn -s build:frontend >/dev/null)      # without the development pages
+        copy "$root/frontend/dist/" "$host:$target/web/"
+        on_device "sudo rm -rf /etc/systemd/system/$unit.d && sudo systemctl daemon-reload && sudo systemctl restart $unit" ;;
     *) sed -n '3,15p' "$0"; exit 2 ;;
 esac

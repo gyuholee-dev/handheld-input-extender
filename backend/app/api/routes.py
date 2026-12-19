@@ -29,6 +29,7 @@ class Strict(BaseModel):
 
 class Activate(Strict):
     profile_id: str
+    reassign: bool = False      # in a game with an assigned profile, the choice becomes it (not refused)
 
 
 class GameSwitch(Strict):
@@ -58,7 +59,7 @@ class Records(Strict):
 
 
 def authorised(request: Request) -> None:
-    if request.scope.get("hix_web"):     # came in through the web port, which allows only a few things (web.py)
+    if request.scope.get("hix_web"):     # came in through the web port, which has its own rules (web.py)
         return
     given = request.headers.get("authorization", "")
     if not hmac.compare_digest(given.encode(), f"Bearer {request.app.state.token}".encode()):
@@ -86,7 +87,7 @@ def state(control: Controller = Depends(controller)) -> dict[str, Any]:
 
 @router.post("/state/activate")
 def activate(body: Activate, control: Controller = Depends(controller)) -> dict[str, Any]:
-    control.activate(body.profile_id)
+    control.activate(body.profile_id, body.reassign)
     return control.state()
 
 

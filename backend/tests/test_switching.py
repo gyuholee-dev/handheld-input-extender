@@ -106,3 +106,13 @@ def test_next_and_previous_profile_skip_the_built_in_one(tmp_path):
     for step, expected in ((1, one), (1, two), (1, one), (-1, two)):
         controller.cycle(step)
         assert controller.state()["active_profile"] == expected
+
+
+def test_a_choice_on_the_screen_becomes_the_games_own_profile():
+    switching = Switching(base="a")
+    assignments = {"1": "b"}
+    switching.set_game("1", ["1"], assignments)
+    switching.choose("c", assignments, reassign=True)
+    assert assignments == {"1": "c"} and switching.active(assignments) == "c"
+    switching.set_game(None, [], assignments)          # what was chosen stays when the game ends
+    assert switching.active(assignments) == "c"

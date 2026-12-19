@@ -14,7 +14,7 @@ from hix.client import Client  # noqa: E402
 
 # the scale is given as Xwayland on gamescope reports none: the screen is 1920x1200 and the app is drawn for 960x600
 APP = ["/opt/handheld-input-extender/desktop/handheld-input-extender", "--no-sandbox", "--ozone-platform=x11",
-       "--force-device-scale-factor=2", "--game-mode"]
+       "--force-device-scale-factor=1.5", "--game-mode"]
 
 
 class Plugin:

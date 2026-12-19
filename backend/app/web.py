@@ -2,16 +2,16 @@
 """Web access: the app's screens in a browser of another computer on the network.
 
 The daemon listens on a second port, for the network. Requests that arrive there pass this front door: no token and no
-password (not yet), but only what the app's screens need — their files, the profiles, the settings and the notice of
-changes. Everything else, switching included, stays with the local port. Two things keep a web page of another site, open
-in a browser of the same network, from using it: a request that changes something must come from this page itself, and the
-address asked for must be this machine's own name or an address (not a foreign name pointed here).
+password (not yet), and they may do what the app's screens do, the same as on the device. What a screen has no part in
+stays with the local port: what the plugin reports of Steam, and the stream the app's window takes the controller with.
+Two things keep a web page of another site, open in a browser of the same network, from using it: a request that changes
+something must come from this page itself, and the address asked for must be this machine's own name or an address (not
+a foreign name pointed here).
 """
 from __future__ import annotations
 
 import ipaddress
 import logging
-import re
 import socket
 from pathlib import Path
 from typing import Any
@@ -22,15 +22,8 @@ from starlette.staticfiles import StaticFiles
 
 log = logging.getLogger(__name__)
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; "
-       "connect-src 'self'; frame-src http://127.0.0.1:*; object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
-PROFILE = r"[a-z0-9-]{1,40}"
-ALLOWED = (
-    ("GET", re.compile(r"/api/(info|profiles|settings|events|capture|overlay/stream|panel/picture)")),
-    ("POST", re.compile(r"/api/(profiles|log|log/export)")),
-    ("PUT", re.compile(rf"/api/profiles/{PROFILE}")),
-    ("DELETE", re.compile(rf"/api/profiles/{PROFILE}")),
-    ("PATCH", re.compile(r"/api/settings")),
-)
+       "connect-src 'self'; frame-src 'self' http://127.0.0.1:*; object-src 'none'; base-uri 'self'; frame-ancestors 'self'")
+INTERNAL = {("PUT", "/api/state/game"), ("PUT", "/api/state/steam-ui"), ("GET", "/api/control")}     # not the screens'
 STREAMS = ("/api/events", "/api/capture", "/api/overlay/stream")
 MAX_STREAMS = 8          # open pages that follow changes; each one holds a thread
 MAX_BODY = 256 * 1024
@@ -99,7 +92,7 @@ class WebGate:
             await send(message)
 
         if path.startswith("/api"):
-            if not any(method == allowed and pattern.fullmatch(path) for allowed, pattern in ALLOWED):
+            if (method, path) in INTERNAL:
                 return await refuse(403, "not available through web access")
             flagged = {**scope, "hix_web": True}
             if path not in STREAMS:

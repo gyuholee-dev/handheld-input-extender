@@ -25,7 +25,7 @@ def web(paths, monkeypatch, tmp_path):
 def test_screens_and_profiles_without_a_token(web):
     client, _ = web
     page = client.get("/")
-    assert "<title>app</title>" in page.text and "frame-ancestors 'none'" in page.headers["content-security-policy"]
+    assert "<title>app</title>" in page.text and "frame-ancestors 'self'" in page.headers["content-security-policy"]
     assert client.get("/api/info").json()["web_address"].endswith(":9476")
     created = client.post("/api/profiles", json={"name": "w"})
     assert created.status_code == 201
@@ -41,12 +41,17 @@ def test_the_screens_are_asked_for_anew_each_time(web):
     assert client.get("/").headers["cache-control"] == "no-cache"
 
 
-def test_only_what_the_screens_need(web):
+def test_the_screens_do_what_the_app_does(web):
     client, _ = web
-    assert client.get("/api/state").status_code == 403
-    assert client.post("/api/state/activate", json={"profile_id": "passthrough"}).status_code == 403
-    assert client.get("/api/overlay").status_code == 403
-    assert client.get("/api/profiles/../state").status_code in (403, 404)
+    assert client.get("/api/state").status_code == 200
+    assert client.post("/api/state/activate", json={"profile_id": "passthrough"}).status_code == 200
+
+
+def test_what_is_not_the_screens_stays_on_the_device(web):
+    client, _ = web
+    assert client.put("/api/state/game", json={}).status_code == 403
+    assert client.put("/api/state/steam-ui", json={}).status_code == 403
+    assert client.get("/api/control").status_code == 403
 
 
 def test_the_page_of_the_panel_gets_the_picture_of_the_game(web, tmp_path, monkeypatch):

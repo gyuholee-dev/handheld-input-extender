@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Development only: aids drawn over the device screen (see aids.ts).
+@use '../screen/styles/vars' as *;
+
+// the screen is black while the design is worked on (the app's own background is in screen/styles/_layout.scss)
+.app { background: #000; }
+
+// 2x2 lines over main, as wide as its content (so not under the rail)
+.grid-lines {
+  display: none;   // shown when the development page's button switches them on (.is-on)
+  position: absolute;
+  inset: 0 0 0 var(--rail);
+  transition: left $move;
+  background:
+    linear-gradient(rgba(255, 80, 80, .55), rgba(255, 80, 80, .55)) center / 100% 1px no-repeat,
+    linear-gradient(rgba(255, 80, 80, .55), rgba(255, 80, 80, .55)) center / 1px 100% no-repeat;
+  pointer-events: none;
+  z-index: 3;
+}
+.grid-lines.is-on { display: flex; }
+.zoomed .grid-lines { left: 0; }
+
+// The samples of the font sizes in rem, in the middle of the touch page.
+.type-sample {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-content: flex-start;
+  flex-direction: column;
+  align-items: flex-start;
+  list-style: none;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  li { margin-bottom: 8px; color: #fff; line-height: 1.3; }
+  // the sizes of the six lines
+  @each $n, $size in (1: .8rem, 2: 1rem, 3: 1.2rem, 4: 1.4rem, 5: 2rem) {
+    li:nth-child(#{$n}) { font-size: $size; }
+  }
+}

@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The page around the screen (dev/index.html): the stage with the device screen in a frame, and below it the controls.
+// The controls stand in for the controller and set the display. Not part of the design.
+@use 'sass:list';
+@use '../screen/styles/vars' as *;
+
+body { display: flex; align-items: stretch; align-content: flex-start; flex-direction: column; height: 100vh; overflow: hidden; }
+
+// the device screen; scrolls only when it is shown at 100%
+// a styled scrollbar is always shown and takes its own room; the system's overlay one hides itself and is hard to grab
+.stage, .controls {
+  &::-webkit-scrollbar { width: 14px; height: 14px; }
+  &::-webkit-scrollbar-track { background: #1a1a1a; }
+  &::-webkit-scrollbar-thumb { border: 3px solid #1a1a1a; border-radius: 7px; background: #666; }
+  &::-webkit-scrollbar-thumb:hover { background: #888; }
+  &::-webkit-scrollbar-corner { background: #1a1a1a; }
+}
+// the frame in the middle; when it is larger than the stage, it starts at the edge and the stage scrolls
+.stage { flex: 1; min-height: 0; display: flex; flex-direction: row; align-items: safe center; align-content: center; justify-content: safe center; overflow: auto; }
+.stage__frame { flex: none; position: relative; background: #141414; box-shadow: 0 0 0 1px #333; }
+.stage__icons { flex: 1; align-self: stretch; border: 0; }
+.stage__frame iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; }
+
+.controls { flex: none; max-height: 40vh; overflow: auto; padding: 6px 12px 8px; border-top: 1px dashed #555; }
+.controls button { height: 28px; margin: 0 4px 4px 0; padding: 0 10px; border-radius: 7px; font-size: 12px; }
+.controls button.is-current { background: $accent; }
+.controls__row { display: flex; flex-direction: row; align-content: flex-start; flex-wrap: wrap; align-items: center; margin-bottom: 4px; color: $sub; font-size: 12px; }
+// the last button before a label has more room on its right
+.controls__row > span { margin-right: 4px; }
+.controls__row button:has(+ span) { margin-right: 16px; }
+.controls__row output { color: $text; }
+.controls__keys { display: flex; flex-direction: row; align-items: stretch; align-content: flex-start; flex-wrap: wrap; }
+.controls__zoom { width: 160px; margin: 0 12px 0 0; accent-color: $accent; }
+.controls__color { width: 48px; height: 28px; margin: 0 8px 0 0; padding: 0 2px; border: 0; border-radius: 7px; background: $button; cursor: pointer; }
+
+// the colours of the design, one box each, in two rows of the controls: the accent colours and the colours of the text
+$swatches-accent: $accent, $accent-line, $mapped;
+$swatches-text: $text, $sub, $text-strong, $accent-text;
+.swatches {
+  display: flex; flex-direction: row; align-items: center; align-content: center; margin-bottom: 2px; color: $sub; font-size: 12px;
+}
+.swatches__label { margin-right: 8px; }
+// the colour code is text (shell.ts, from the background), so it can be selected and copied
+.swatch {
+  display: flex; flex-direction: column; align-items: center; align-content: center; justify-content: center;
+  width: 96px; height: 40px; margin: 0 4px 4px 0; box-shadow: 0 0 0 1px #0006; color: #fff; text-shadow: 0 0 3px #000;
+  font: 11px/1.45 monospace;
+}
+.swatch__name { padding-top: 3px; font: 11px/1.45 sans-serif; }
+// an exception to the rule of no selected text: the code is to be copied (the rule is on every element, so it is given to this one itself)
+.swatch__code { -webkit-user-select: text; user-select: text; cursor: text; }
+// the colour codes on the boxes of the text colours are dark: the boxes are light
+.swatches--text .swatch { color: #141414; text-shadow: none; }
+@each $row, $colours in (accent: $swatches-accent, text: $swatches-text) {
+  @for $n from 1 through list.length($colours) {
+    .swatches--#{$row} .swatch:nth-child(#{$n + 1}) { background: list.nth($colours, $n); }   // the label is the first child
+  }
+}

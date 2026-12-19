@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// What the user does on the screen.
+import { useAppStore } from '@/stores/appStore';
+import { assign, select, stay, toast, touchPart } from './actions';
+import { $, $$, app } from './dom';
+import { bindHits } from './hits';
+import { bindNavigation } from './navigate';
+import { drawPanel, slotId } from './panel';
+import { render } from './render';
+import { setStickSensitivity, state, useProfile, type View } from './state';
+
+/** a row of the side menu's list: the item of the list, and in it the button that is the row */
+function listItem(text: string): [HTMLLIElement, HTMLButtonElement] {
+  const item = document.createElement('li');
+  const row = document.createElement('button');
+  row.className = 'sheet__item';
+  row.textContent = text;
+  item.append(row);
+  return [item, row];
+}
+
+/** the list of the profiles in the side menu, and a row to add one; made anew only when the names changed */
+let listed = '';
+export function fillProfiles(): void {
+  const names = JSON.stringify(state.profiles.map(({ id, name }) => [id, name]));
+  if (names === listed) return;
+  listed = names;
+  const [add] = listItem('+ 새 프로필');
+  add.addEventListener('click', () => void useAppStore.getState().create());
+  const rows = state.profiles.map((profile, index) => {
+    const [item, row] = listItem(profile.name);
+    row.dataset.profile = String(index);
+    row.addEventListener('click', () => { useProfile(profile.id); render(); });
+    return item;
+  });
+  $('.rail__side .sheet__list').replaceChildren(...rows, add);
+}
+
+/** which way from the middle of an input the click or touch was; none when a key made the click (it has no place) */
+function wayFrom(event: MouseEvent, input: Element): string | undefined {
+  if (!event.detail) return undefined;
+  const box = input.getBoundingClientRect();
+  const x = event.clientX - (box.left + box.width / 2);
+  const y = event.clientY - (box.top + box.height / 2);
+  if (Math.abs(x) > Math.abs(y)) return x < 0 ? 'left' : 'right';
+  return y < 0 ? 'up' : 'down';
+}
+
+/** the board: an input or the display is touched */
+function bindBoard(): void {
+  $('.board').addEventListener('click', (event) => {
+    const target = (event.target as Element).closest<SVGElement>('[data-part], [data-top], [data-hit]');
+    const name = target?.dataset.part ?? target?.dataset.top ?? target?.dataset.hit;
+    if (!target || !name) return;
+    const face = target.closest('.face');
+    // a stick's directions and the d-pad take the way too: from the middle of the input, not of the area touched
+    const input = face?.querySelector(`[data-part="${name}"]`) ?? target;
+    touchPart(name, face?.classList.contains('face--back'), wayFrom(event, input));
+  });
+}
+
+function bindRail(): void {
+  $$('.rail [data-view]').forEach((button) => button.addEventListener('click', () => { state.view = button.dataset.view as View; select(null); }));
+  // the profile button of the nav opens the side menu, its head (with the close mark) closes it
+  $$('.rail__profile, .rail__side .sheet__head').forEach((toggle) => toggle.addEventListener('click', () => {
+    state.menu = !state.menu;
+    state.view = 'buttons';
+    select(null);
+  }));
+  $('.rail__settings').addEventListener('click', () => toast('설정 화면은 아직 없습니다'));
+}
+
+function bindPopup(): void {
+  $$('.slot').forEach((slot) => slot.addEventListener('click', () => select(slotId(slot.dataset.dir!))));
+  $('.panel .sheet__close').addEventListener('click', () => select(null));
+  $('.panel__default').addEventListener('click', () => assign('default'));
+  $('.panel__delete').addEventListener('click', () => assign('NONE'));
+  $('.panel__more').addEventListener('click', () => { state.listing = true; render(); });
+  $('.panel__back').addEventListener('click', () => { state.listing = false; render(); });
+  $$('.choices button').forEach((button) => button.addEventListener('click', () => assign(button.dataset.out!)));
+  bindSensitivity();
+}
+
+const ADJUST_KEYS = ['ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'];
+const AGAIN_MS = 200;    // after a save nothing moves it for this long, so that pressing again and again does not save each time
+
+/** the sensitivity is saved when the key or the pointer that moves it is let go, not with every step on the way */
+function bindSensitivity(): void {
+  const slider = $<HTMLInputElement>('.sensitivity input');
+  let held = false;
+  let savedAt = -AGAIN_MS;
+  const save = () => {
+    held = false;
+    const moved = state.sliding;
+    if (!moved) return;
+    state.sliding = null;
+    savedAt = performance.now();
+    setStickSensitivity(moved.stick, moved.value);
+    if (state.selected) drawPanel();
+  };
+  slider.addEventListener('input', () => {
+    if (state.sliding || performance.now() - savedAt >= AGAIN_MS) state.sliding = { stick: state.selected!, value: Number(slider.value) };
+    drawPanel();                   // a move that came too soon is put back
+  });
+  slider.addEventListener('keydown', (event) => { if (ADJUST_KEYS.includes(event.key)) held = true; });
+  slider.addEventListener('keyup', (event) => { if (ADJUST_KEYS.includes(event.key)) save(); });
+  slider.addEventListener('pointerdown', () => { held = true; });
+  // on the window: a drag may be let go anywhere
+  addEventListener('pointerup', () => { if (held) save(); });
+  addEventListener('pointercancel', () => { if (held) save(); });
+  slider.addEventListener('change', () => { if (!held) save(); });   // set by neither (an assistive tool)
+  slider.addEventListener('blur', save);
+}
+
+/** the switch between moving about and pressing what is to be mapped */
+function bindMode(): void {
+  $('.mode').addEventListener('click', () => { state.pressing = !state.pressing; render(); });
+}
+
+export function bind(): void {
+  app.addEventListener('pointerdown', stay, true);   // whatever is touched meanwhile, the side menu stays
+  bindBoard();
+  bindHits();
+  bindRail();
+  bindPopup();
+  bindMode();
+  bindNavigation();
+}

@@ -54,7 +54,8 @@ function createWindow({ hidden = false } = {}) {
     return { action: 'deny' };
   });
   if (DEV_URL) void win.loadURL(DEV_URL);
-  else void win.loadFile(path.join(root, 'frontend', 'dist', 'index.html'));
+  // over the game the page is see-through (electron/overlay-window.js)
+  else void win.loadFile(path.join(root, 'frontend', 'dist', 'index.html'), GAME_MODE ? { search: 'overlay' } : undefined);
   return win;
 }
 

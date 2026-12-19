@@ -7,9 +7,6 @@ import { PASSTHROUGH_ID, type DaemonState, type Info, type Profile, type Profile
 import { emptyBody } from '@/lib/profiles';
 import { t } from '@/locales';
 
-export type Tab = 'buttons' | 'sticks' | 'triggers' | 'touch' | 'gyro' | 'overlay' | 'extensions';
-export type DrawerName = 'profiles' | 'settings' | 'layers';
-
 export interface Notice { id: number; key?: string; text: string; error: boolean; sticky: boolean }
 
 interface AppState {
@@ -21,22 +18,15 @@ interface AppState {
   /** null until the daemon has answered or failed to */
   connected: boolean | null;
   line: LogLine | null;
-  /** the profile on screen (editing it does not put it into use) */
+  /** the profile on screen: the screen puts it into use as it shows it */
   editing: string;
-  /** the layer on screen; null: the profile's own mappings */
-  layer: string | null;
-  tab: Tab;
-  drawer: DrawerName | null;
-  /** what the user has to know (components/Notices.tsx): the last one is shown */
+  /** what the user has to know, waiting in line: the first one is shown (screen/notice.ts) */
   notices: Notice[];
 
   start: (api: Api) => Promise<void>;
   received: (state: DaemonState | null) => void;
   show: (id: string) => void;
-  setTab: (tab: Tab) => void;
-  setLayer: (layer: string | null) => void;
-  setDrawer: (drawer: DrawerName | null) => void;
-  /** an error stays until it is closed, the rest goes by itself; one with a `key` takes the place of an earlier one with it */
+  /** an error stays until it is confirmed, the rest goes by itself; one with a `key` takes the place of an earlier one with it */
   notify: (text: string, how?: { error?: boolean; key?: string }) => void;
   dismiss: (idOrKey: number | string) => void;
   edit: (change: (profile: Profile) => void) => void;
@@ -101,7 +91,7 @@ export const useAppStore = create<AppState>((set, get) => {
 
   return {
     api: null, info: null, profiles: [], settings: null, daemon: null, connected: null, line: null,
-    editing: '', layer: null, tab: 'buttons', drawer: null, notices: [],
+    editing: '', notices: [],
 
     start: async (api) => {
       set({ api });
@@ -128,14 +118,10 @@ export const useAppStore = create<AppState>((set, get) => {
       set({ daemon, connected: true, editing: get().editing || daemon.active_profile });
       void load(again).catch(failed);
     },
-    show: (editing) => set({ editing, layer: null }),
-    setTab: (tab) => set({ tab }),
-    setLayer: (layer) => set({ layer }),
-    setDrawer: (drawer) => set({ drawer }),
-    // what would go by itself is dropped when something newer comes
-    notify: (text, { error = false, key } = {}) => set((s) => ({
-      notices: [...s.notices.filter((n) => n.sticky && (!key || n.key !== key)), { id: ++noticeId, key, text, error, sticky: error }],
-    })),
+    show: (editing) => set({ editing }),
+    // they are shown one at a time, in the order they came; the same words do not wait twice
+    notify: (text, { error = false, key } = {}) => set((s) => (s.notices.some((n) => n.text === text && n.error === error && n.key === key) ? s
+      : { notices: [...s.notices.filter((n) => !key || n.key !== key), { id: ++noticeId, key, text, error, sticky: error }] })),
     dismiss: (which) => set((s) => (s.notices.some((n) => n.id === which || n.key === which)
       ? { notices: s.notices.filter((n) => n.id !== which && n.key !== which) } : s)),
     edit: (change) => {
@@ -156,7 +142,8 @@ export const useAppStore = create<AppState>((set, get) => {
       try {
         const base = body ?? emptyBody(t.profiles.untitled);
         const created = await api.createProfile({ ...base, name: uniqueName(base.name, get().profiles) });
-        set({ profiles: [...get().profiles.filter((p) => p.id !== created.id), created], editing: created.id, layer: null });
+        set({ profiles: [...get().profiles.filter((p) => p.id !== created.id), created], editing: created.id });
+        await get().activate(created.id);
       } catch (error) {
         failed(error);
       }
@@ -168,7 +155,7 @@ export const useAppStore = create<AppState>((set, get) => {
         waiting.delete(id);
         await api.deleteProfile(id);
         await load();
-        if (get().editing === id) set({ editing: get().settings?.default_profile ?? PASSTHROUGH_ID, layer: null });
+        if (get().editing === id) set({ editing: get().settings?.default_profile ?? PASSTHROUGH_ID });
       } catch (error) {
         failed(error);
       }
@@ -188,6 +175,7 @@ export const useAppStore = create<AppState>((set, get) => {
         await api?.activate(id);
       } catch (error) {
         failed(error);
+        set({ editing: get().daemon?.active_profile || get().editing });   // what was not taken into use is not shown
       }
     },
   };

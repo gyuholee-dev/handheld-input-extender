@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The picture of the screen, under the patches of colour. It comes blurred (electron/backdrop.js): blurred here, its edges
+// would turn see-through.
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background: center / cover no-repeat;
+  filter: brightness(.4);
+  opacity: 0;
+}
+.backdrop.is-shown { opacity: 1; transition: opacity .3s ease-out; }
+
+// as a layer over the game itself there is no picture: the game shows through, darkened as much as the picture is
+.app.is-overlay { background: rgb(0 0 0 / .6) }
+html:has(.app.is-overlay), html:has(.app.is-overlay) body { background: transparent; overflow: hidden; }
