@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The tags of what was changed: a block of the icons of what an input sends, with a leader to the input.
-import { isRear, isTop, look, shape } from './catalog';
+import { isDPad, isRear, isTop, look, shape } from './catalog';
+import { point, showOn } from './hits';
 import { addOutline } from './icon-outline';
 import { $, iconSource, part } from './dom';
 import { CENTRE_X, edgeToward, frontMiddle, middle, mirror, shapeCentre, type Point } from './geometry';
@@ -31,6 +32,7 @@ const TAG_LETTER = 12;                   // the width of a letter of a word in a
 const LEADER_BEND = { x: 18, y: 14 };    // how far a leader runs slanted before it goes straight into the block
 const LEADER_ROUND = 10;                 // how far before a bend a leader starts to curve
 const AROUND: Record<'up' | 'down' | 'left' | 'right', [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };   // a stick direction, as the way it points on the drawing
+const DPAD_ARROW = 18.7;                // from the middle of the d-pad to the middle of the triangle of a direction (screen.html)
 const STICK_HOLE = 20;                   // from the middle of a stick to the part of its hole for a direction
 const FRONT_MIDDLE_Y = 261;              // the buttons above it have their tags above the device, those below it below
 
@@ -55,6 +57,15 @@ function tagIcon(name: string): Element {
   element.setAttribute('width', String((TAG_ICON * width) / height));
   addOutline(element, TAG_OUTLINE);
   return element;
+}
+
+const isStickClick = (name?: string) => name === 'LeftStick' || name === 'RightStick';
+
+/** what a tag holds for what is sent: its icons (the mark of "unassigned" for nothing), or else its name in words */
+function contents(target: Parameters<typeof look>[0]): { icons: string[]; text: string } {
+  const sent = look(target);
+  if (sent.icons.length) return { icons: sent.icons, text: '' };
+  return sent.label === look('NONE').label ? { icons: ['unassigned'], text: '' } : { icons: [], text: sent.label };
 }
 
 /** a block of what was mapped: the icons of the outputs (the block only exists for what is mapped), after a word if given */
@@ -97,6 +108,14 @@ function leader({ from, at, width, edge, name, edgeStart, element, elbow }: Item
   return { start, path: rounded([start, bendAt, end, at]) };
 }
 
+/** the part of the drawing the focus is on when it is this tag's turn: the d-pad is one part, and so are the directions of a stick */
+const focusOf = ({ name, key }: Wanted) => (key ? `${key.split(':')[0]}Stick` : isDPad(name) ? 'DPad' : name!);
+
+/** the drawn input a tag belongs to, on the tag's own face */
+const inputOf = (tag: SVGElement) => $<SVGElement>(`[data-part="${tag.dataset.input}"], [data-top="${tag.dataset.input}"]`, tag.closest('.face')!);
+/** which of the four a tag of the d-pad or of a stick stands for */
+const wayOf = ({ name, key }: Wanted) => (key ? key.split(':')[1] : isDPad(name) ? name!.slice(4).toLowerCase() : '');
+
 /** a block of the front, the back or the top: made, or (when its input already has one) moved and changed where it is; its leader goes with it */
 function addTag(face: Face, item: Item): void {
   const { at, text, shapes, words, width, name, key } = item;
@@ -109,9 +128,12 @@ function addTag(face: Face, item: Item): void {
     made.addEventListener('animationend', () => made.classList.remove('is-new'), { once: true });
     tag = made;
     $(`.face--${face} .tags`).append(tag);
+    showOn(made, () => inputOf(made), () => made.dataset.way);
     tags.set(id, tag);
   }
   tag.classList.remove('is-leaving');
+  tag.dataset.input = focusOf(item);
+  tag.dataset.way = wayOf(item);
   const [line, block, dot] = tag.children as unknown as [SVGPathElement, SVGGElement, SVGCircleElement];
   const [box, label] = block.children as unknown as [SVGRectElement, SVGTextElement];
   const { path, start } = leader(item);
@@ -142,8 +164,7 @@ function wanted(): Item[] {
   const add = (item: Wanted) => items.push({ ...item, ...measure(item), want: 0, pos: 0, at: { x: 0, y: 0 } });
   const sideOf = (from: Point): Edge => (from.x < CENTRE_X ? 'left' : 'right');
   for (const [input, output] of Object.entries(state.mapped)) {
-    const sent = look(output);
-    const shown = { icons: sent.icons, text: sent.icons.length ? '' : sent.label };
+    const shown = contents(output);
     if (isRear(input)) {
       // the paddles are on the back view
       const from = middle(input);
@@ -156,10 +177,17 @@ function wanted(): Item[] {
     } else if (isTop(input)) {
       // the triggers and bumpers are on the top view
       add({ face: 'top', from: shapeCentre(input), edge: 'top', ...shown, name: input, edgeStart: true, element: shape(input) });
+    } else if (isDPad(input)) {
+      // the leader of a direction of the d-pad points at the triangle drawn on it
+      const centre = middle('DPad');
+      const [x, y] = AROUND[input.slice(4).toLowerCase() as keyof typeof AROUND];
+      const from = { x: centre.x + x * DPAD_ARROW, y: centre.y + y * DPAD_ARROW };
+      add({ face: 'front', from, edge: sideOf(centre), ...shown, name: input });
     } else {
       const from = frontMiddle(input);
       const edge = ON_TOP_OR_BOTTOM.includes(input) ? (from.y < FRONT_MIDDLE_Y ? 'top' : 'bottom') : sideOf(from);
-      add({ face: 'front', from, edge, ...shown, name: input, edgeStart: true });
+      // the leader of a stick's click points at the middle of the stick, the others at the edge of their input
+      add({ face: 'front', from, edge, ...shown, name: input, edgeStart: !isStickClick(input) });
     }
   }
   for (const [key, target] of Object.entries(state.directions)) {
@@ -167,8 +195,7 @@ function wanted(): Item[] {
     const centre = middle(`${stick}Stick`);
     const [x, y] = AROUND[direction as keyof typeof AROUND];
     const from = { x: centre.x + x * STICK_HOLE, y: centre.y + y * STICK_HOLE };   // the part of the hole for that direction
-    const sent = look(target);
-    add({ face: 'front', from, edge: sideOf(centre), icons: sent.icons, text: sent.icons.length ? '' : sent.label, key });
+    add({ face: 'front', from, edge: sideOf(centre), ...contents(target), key });
   }
   return items;
 }
@@ -196,7 +223,8 @@ function layRows(front: Item[]): void {
 function layColumns(items: Item[], face: Face): void {
   for (const edge of ['left', 'right'] as const) {
     const column = items.filter((item) => item.face === face && item.edge === edge);
-    column.forEach((item) => { item.want = item.from.y; });
+    // a stick's click comes after its four directions, though it starts at the middle of the stick
+    column.forEach((item) => { item.want = item.from.y + (isStickClick(item.name) ? STICK_HOLE + 1 : 0); });
     fit(column, edge);
     for (const item of column) item.at = onShape(item, edge);
   }
@@ -229,6 +257,8 @@ export function drawTags(): void {
   for (const [id, tag] of tags) {
     if (kept.has(id)) continue;
     tags.delete(id);
+    inputOf(tag).classList.remove('is-hover', 'is-pressed');      // no pointer leaves what is gone
+    point(inputOf(tag));
     tag.classList.add('is-leaving');
     tag.addEventListener('animationend', () => tag.remove(), { once: true });
   }

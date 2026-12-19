@@ -6,7 +6,7 @@ import type { Bridge } from '@/api/http';
 import { t } from '@/locales';
 import { useAppStore } from '@/stores/appStore';
 import { select, press } from './actions';
-import { bindBackdrop } from './backdrop';
+import { bindBackdrop, loadStoredBackdrop } from './backdrop';
 import { $, $$, app, setIcon } from './dom';
 import { bind, fillProfiles } from './events';
 import { bindNotice, notice } from './notice';
@@ -48,6 +48,7 @@ export function start(api: Api): void {
   const shell = (window as { hix?: Bridge }).hix;
   bind();
   bindBackdrop();
+  if (!shell) loadStoredBackdrop();
   bindNotice();
   $('.locked').textContent = t.app.locked;
   app.classList.toggle('is-overlay', new URLSearchParams(location.search).has('overlay')); // over the game (electron/overlay-window.js)
@@ -78,6 +79,7 @@ export function start(api: Api): void {
     // itself that its window is up (app_open), in game mode too; app_on_screen is for an app that Steam started
     const { daemon } = now;
     const locked = !shell && !!daemon && (daemon.app_open || daemon.app_on_screen);
+    if (app.inert && !locked) loadStoredBackdrop();      // the app was in use: it has taken a newer picture
     app.inert = locked;
     $('.locked').hidden = !locked;
     if (locked) state.pressing = false;

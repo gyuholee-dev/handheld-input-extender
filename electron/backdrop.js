@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The picture of what is behind the app in game mode, taken just before its window is shown: what gamescope draws then is the
 // screen the app is opened over (over a game Steam's menus are a layer of their own, which the picture leaves out; on a screen
-// of Steam's own the menu the app was opened from has closed by then).
+// of Steam's own the menu the app was opened from has closed by then). The daemon keeps the last one for the web screens.
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,8 +10,8 @@ import { nativeImage, screen } from 'electron';
 // as raw NV12: gamescope writes it at once, where packing a PNG of the screen takes it 0.6s
 const NAME = 'hix-backdrop.nv12.bin';
 const GIVE_UP_MS = 2000; // the picture is left out rather than waited for longer
-const SMALLER = 8;       // it is only ever seen heavily blurred
-const RADIUS = 16;       // of the blur, in dots of the small picture: 64px of the page (a dot of it is 4px)
+const SMALLER = 4;       // it is only ever seen heavily blurred
+const RADIUS = 16;       // of the blur, in dots of the small picture: 32px of the page (a dot of it is 2px)
 
 /** One pass of a box blur over every line of `dots`: `count` lines of `length` dots, `step` bytes apart, the lines `next`
  *  bytes apart. Past an end the dot at the end is taken again, so nothing from outside comes in. */
@@ -69,8 +69,9 @@ function shrink(raw, width, height, stride) {
   return nativeImage.createFromBitmap(dots, { width: w, height: h });
 }
 
-/** Has gamescope write the screen and resolves with a small picture of it, or with null. */
-function takePicture(folder) {
+/** Has gamescope write the screen and resolves with a small picture of it (a data URL), or with null. */
+export function takePicture(folder = process.env.XDG_RUNTIME_DIR) {
+  if (!folder) return Promise.resolve(null);
   const file = path.join(folder, NAME);
   fs.rmSync(file, { force: true });
   const display = screen.getPrimaryDisplay();
@@ -96,7 +97,7 @@ function takePicture(folder) {
         return;
       }
       taken = true;
-      done(shrink(raw, width, height, stride));
+      done(shrink(raw, width, height, stride).toDataURL());
     });
     const timer = setTimeout(() => done(null), GIVE_UP_MS);
     execFile('gamescopectl', ['screenshot', file, '1'], // 1: the base layer alone, without this app's
@@ -105,12 +106,10 @@ function takePicture(folder) {
   });
 }
 
-/** Puts the picture of the screen as it is now behind the page of the window; takes away the one there when none is
- *  `wanted`. Resolves with whether there is a picture now. */
-export async function updateBackdrop(win, wanted, folder = process.env.XDG_RUNTIME_DIR) {
-  const picture = wanted && folder ? await takePicture(folder) : null;
-  if (win.isDestroyed()) return false;
-  const data = JSON.stringify(picture ? picture.toDataURL() : '');
+/** Puts `picture` behind the page of the window, or with null takes away the one there. */
+export async function setBackdrop(win, picture) {
+  if (win.isDestroyed()) return;
+  const data = JSON.stringify(picture ?? '');
   // answered once the picture is decoded, so that the window does not appear before it
   await win.webContents.executeJavaScript(`new Promise((ready) => {
     const image = new Image();
@@ -119,5 +118,4 @@ export async function updateBackdrop(win, wanted, folder = process.env.XDG_RUNTI
     if (image.getAttribute('src')) image.decode().finally(done);
     else done();
   })`);
-  return !!picture;
 }

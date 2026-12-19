@@ -82,17 +82,21 @@ $detail: #fff;
 .display-hint { fill: #8f8f8f; font-size: 14px; transition: opacity .15s; }
 .zoomed .display-hint, .app:not([data-view='buttons']) .display-hint { opacity: 0; }
 
+$icon-fade: .12s;
 .tag {
-  pointer-events: none;   // a tag and its leader lie over the inputs: the pointer goes through to them
+  pointer-events: none;   // a leader lies over the inputs: the pointer goes through to them (the block itself can be touched, below)
   transition: opacity .15s;
   > path { fill: none; stroke: $ink; stroke-opacity: .25; stroke-width: $thin; stroke-linejoin: round; transition: d .3s ease; }
   // a dot on the element the leader points at
   > .dot { r: 1.5px; fill: $ink; fill-opacity: .8; transition: cx .3s ease, cy .3s ease; }
   .block { transition: transform .3s ease; }
-  // no filled block: the outline round the icons is the block, and the icons are in the accent colour
-  // the block is the icon with a line round its outline (drawn by icon-outline.js); the box only gives the size the leader and the neighbours go by
-  .block > rect { display: none; }
-  svg { color: $accent-line; --icon-dim: #{$accent}; --icon-body: currentColor; --icon-mark: #fff; overflow: visible; }   // the line round the icon (icon-outline.js) reaches out of the icon's own box
+  // no filled block: the icons are the block, the box only gives the size the leader and the neighbours go by. They are plain white icons; while
+  // their part has the focus they take the accent colour and a line round their outline (_interaction.scss)
+  .block > rect { fill: transparent; stroke: none; }
+  svg { color: #fff; --icon-dim: rgb(255 255 255 / .4); overflow: visible; }   // the line round the icon (icon-outline.ts) reaches out of the icon's own box
+  // between the two looks: the colours change and the line comes and goes over a short time
+  svg, svg * { transition: color $icon-fade, fill $icon-fade, stroke $icon-fade; }
+  .outline { opacity: 0; transition: opacity $icon-fade; }
   .block > text { fill: $accent-text; font-size: 12px; text-anchor: middle; dominant-baseline: central; }
   &.is-new { animation: tag-in .3s ease; > path, > .dot, .block, rect { transition: none; } }   // a new block appears where it stands, it does not travel there
   &.is-leaving { animation: tag-out .2s ease forwards; pointer-events: none; }
@@ -100,11 +104,17 @@ $detail: #fff;
 @keyframes tag-in { from { opacity: 0; } }
 @keyframes tag-out { to { opacity: 0; } }
 .tag--source { display: none; }
+// only the tags of the face that is shown: `pointer-events: all` would answer on a face that is see-through as well, over the tags in sight
+.app[data-view='buttons']:not(.zoomed) {
+  &:not(.rear, .from-top) .face--front, &.rear .face--back, &.from-top .face--top {
+    .tag:not(.is-leaving) .block > rect { pointer-events: all; cursor: pointer; }
+  }
+}
 .zoomed .tag, .app:not([data-view='buttons']) .tag { opacity: 0; }
 
 
 // triggers, bumpers and paddles drawn as dotted outlines over the front
-.ghost { pointer-events: none; opacity: .35; path, rect { fill: none; stroke: $detail; stroke-width: $dotted; stroke-dasharray: 3 3; &.is-mapped { fill: $accent-line; fill-opacity: .4; stroke: $accent-line; } } }
+.ghost { pointer-events: none; opacity: .35; path, rect { fill: none; stroke: $detail; stroke-width: $dotted; stroke-dasharray: 3 3; &:not(.is-mapped) { stroke-opacity: .7; } &.is-mapped { fill: $accent-line; fill-opacity: .4; stroke: $accent-line; } } }
 // on the back the bumpers and the side buttons are only outlines of what is on the front: when mapped they are coloured like the parts
 // zoomed in on an input, the gaps of the dotted lines get longer (the long dashes of the parts' outlines, and the short dots of the rings in the sticks)
 .zoomed .ghost :is(path, rect):not(.is-mapped, .accent-edge) { stroke-dasharray: 6 4; }

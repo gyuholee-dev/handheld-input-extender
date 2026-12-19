@@ -37,6 +37,9 @@ $lined: Screen, LeftStick, RightStick, DPad, LeftPaddle1, LeftPaddle2, RightPadd
 .app .board {
   :is([data-part], [data-top]) {
     cursor: pointer;
+  }
+  // the hole of a stick and the d-pad are four directions each: they are not coloured as a whole, the direction pointed at is (below)
+  :is([data-part], [data-top]):not(.hole, [data-part='DPad']) {
     @media (hover: hover) {
       &:is(:hover, .is-hover):not(.is-on, .is-mapped) { fill: #404040; }
       &:is(:hover, .is-hover).is-mapped:not(.is-on) { fill: color-mix(in srgb, #{$mapped}, #fff 20%); }
@@ -46,8 +49,13 @@ $lined: Screen, LeftStick, RightStick, DPad, LeftPaddle1, LeftPaddle2, RightPadd
     &:is(:active, .is-pressed):not(.is-on, .is-mapped) { fill: #484848; }
     &:is(:active, .is-pressed).is-mapped:not(.is-on) { fill: color-mix(in srgb, #{$mapped}, #fff 28%); }
     &:is(:active, .is-pressed).is-on { fill: color-mix(in srgb, #{$accent}, #fff 28%); }
+  }
+  :is([data-part], [data-top]) {
     &[data-active] { stroke: $focus; stroke-width: 2.5px; stroke-opacity: 1; stroke-dasharray: none; vector-effect: non-scaling-stroke; }
   }
+  :is(.arm, .sector).is-pointed:not(.is-mapped, .is-on) { fill: $hover-shade; }
+  :is(.arm, .sector).is-pointed.is-mapped:not(.is-on) { fill: color-mix(in srgb, #{$mapped}, #fff 20%); }
+  :is(.arm, .sector).is-pointed.is-on { fill: color-mix(in srgb, #{$accent}, #fff 20%); }
   // the head of a stick has its dish on top of it: that takes the same colours (it takes no pointer, so what is over it is over the head)
   @media (hover: hover) {
     .part.cap:is(:hover, .is-hover):not(.is-on, .is-mapped) + .line.dish { fill: #404040; }
@@ -78,18 +86,25 @@ $lined: Screen, LeftStick, RightStick, DPad, LeftPaddle1, LeftPaddle2, RightPadd
     .face:has([data-part='#{$name}'][data-active]) [data-of='#{$name}'] { stroke: $focus; stroke-opacity: 1; }
   }
 }
+// the tags of the part that has the focus: the icons with the line round them, in the accent colour
+$tagged: North, South, East, West, DPad, LStick, RStick, LeftStick, RightStick, LeftStickTouch, RightStickTouch, Guide, QuickAccess, QuickAccess2,
+  Keyboard, Select, Start, LeftBumper, RightBumper, LeftTrigger, RightTrigger, VolumeUp, VolumeDown, LeftPaddle1, LeftPaddle2, RightPaddle1, RightPaddle2;
+@mixin focused-tag {
+  svg { color: $accent-line; --icon-dim: #{$accent}; --icon-body: currentColor; --icon-mark: #fff; }
+  .outline { opacity: 1; }
+}
+@each $name in $tagged {
+  // the focus is on the whole of a stick or of the d-pad, the pointer on one direction of it (.is-pointed, screen/hits.ts)
+  @if not index((DPad, LStick, RStick), $name) {
+    @media (hover: hover) {
+      .app .board:has(:is([data-part='#{$name}'], [data-top='#{$name}']):is(:hover, .is-hover)) .tag[data-input='#{$name}'] { @include focused-tag; }
+    }
+  }
+  .app .board:has(:is([data-part='#{$name}'], [data-top='#{$name}'])[data-active]) .tag[data-input='#{$name}'] { @include focused-tag; }
+}
+.app .board .tag.is-pointed { @include focused-tag; }
 // the outer contour of a mapped bumper or side button is one of its lines
 .app .board {
   @media (hover: hover) { :is(.is-mapped, .is-on):is(:hover, .is-hover) + .accent-edge { stroke: $focus; } }
   :is(.is-mapped, .is-on)[data-active] + .accent-edge { stroke: $focus; }
-}
-// the d-pad is clear over its face and arms: a light shade over them all, not a colour of its own
-.app .board [data-part='DPad'][data-part] {
-  @media (hover: hover) { &:is(:hover, .is-hover) { fill: $hover-shade; } }
-  &:is(:active, .is-pressed) { fill: $press-shade; }
-}
-// so is the hole of a stick over its face and directions
-.app .board .hole[data-part] {
-  @media (hover: hover) { &:is(:hover, .is-hover) { fill: rgb(255 255 255 / .22); } }
-  &:is(:active, .is-pressed) { fill: rgb(255 255 255 / .28); }
 }

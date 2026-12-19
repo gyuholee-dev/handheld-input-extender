@@ -6,6 +6,7 @@ Whoever logs only puts the record into a queue; one thread writes it to the app'
 journal keeps when run as a service). Nothing that handles input waits for a disk.
 
 What the inputs did is not written as it happens: the last of it is kept in memory and written out when an error is logged.
+A development install writes it as it happens besides, to a record of its own that is kept for some days (setup_record).
 """
 from __future__ import annotations
 
@@ -18,7 +19,7 @@ import sys
 import threading
 import time
 from collections import deque
-from logging.handlers import QueueHandler, QueueListener, RotatingFileHandler
+from logging.handlers import QueueHandler, QueueListener, RotatingFileHandler, TimedRotatingFileHandler
 from pathlib import Path
 from typing import IO, Callable
 
@@ -27,6 +28,13 @@ FILE_NAME = "app.log"
 MAX_BYTES = 2 * 1024 * 1024
 BACKUPS = 4              # app.log and app.log.1 ... .4: 10 MB at most
 INPUTS_KEPT = 200
+RECORD_NAME = "record.log"
+RECORD_DAYS = 7          # one file a day, older ones are deleted
+
+# the record of a development install (services/recorder.py): off, and nothing of it reaches the app's log
+record = logging.getLogger("record")
+record.propagate = False
+record.setLevel(logging.CRITICAL + 1)
 
 CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 SECRET = re.compile(r"(Bearer\s+)[A-Za-z0-9_\-.=]+")
@@ -61,6 +69,8 @@ class Inputs:
 
     def note(self, down: bool, kind: str, key: str | None, value: float | None = None) -> None:
         self.last.append((time.time(), down, kind, key, value))
+        if record.isEnabledFor(logging.INFO):
+            record.info("daemon %s %s %s %s", "press" if down else "release", kind, key, "" if value is None else value)
 
     def take(self) -> list[str]:
         lines = []
@@ -161,6 +171,27 @@ def setup_logging(folder: Path | None = None) -> Callable[[], None]:
                     handler.close()
 
     atexit.register(stop)
+    return stop
+
+
+def setup_record(folder: Path) -> Callable[[], None]:
+    """Switches the record on. Written by a thread of its own, as the log is. Returns what ends it."""
+    folder.mkdir(parents=True, exist_ok=True)
+    file = TimedRotatingFileHandler(folder / RECORD_NAME, when="midnight", backupCount=RECORD_DAYS, encoding="utf-8")
+    file.setFormatter(Line())
+    records: queue.SimpleQueue = queue.SimpleQueue()
+    listener = QueueListener(records, file)
+    handler = QueueHandler(records)
+    record.addHandler(handler)
+    record.setLevel(logging.INFO)
+    listener.start()
+
+    def stop() -> None:
+        record.setLevel(logging.CRITICAL + 1)
+        record.removeHandler(handler)
+        listener.stop()
+        file.close()
+
     return stop
 
 

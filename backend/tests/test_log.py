@@ -106,10 +106,10 @@ def test_export_takes_only_the_users_own_files(tmp_path):
     (steam / "console_log.txt").write_text("steam\n")
     (steam / "console-linux.txt").symlink_to(logs / "app.log")      # a link is not followed
     uid = os.getuid()
-    data = logexport.collect(logs, home, uid, run=lambda arguments, since: arguments[-1])
+    data = logexport.collect(logs, home, uid, run=lambda arguments, since: arguments[-1], state=lambda: "{}")
     archive = zipfile.ZipFile(io.BytesIO(data))
-    assert sorted(archive.namelist()) == ["app/app.log", "steam/console_log.txt", "system/daemon-journal.txt",
-                                          "system/gamescope.txt", "system/inputplumber.txt"]
+    assert sorted(archive.namelist()) == ["app/app.log", "state/inputplumber.json", "steam/console_log.txt",
+                                          "system/daemon-journal.txt", "system/gamescope.txt", "system/inputplumber.txt"]
     target = home / "Downloads"
     target.mkdir()
     (target / logexport.NAME).symlink_to(logs / "app.log")

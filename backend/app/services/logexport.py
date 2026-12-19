@@ -57,8 +57,20 @@ def read_own(path: Path, uid: int) -> bytes | None:
         return file.read(TAIL)
 
 
-def collect(logs: Path, home: Path, uid: int, run: Callable[[list[str], float], str] = journal) -> bytes:
-    files = sorted(logs.glob(f"{logsetup.FILE_NAME}*"))
+def inputplumber_state() -> str:
+    """All that InputPlumber says of itself at this moment: the profile, the intercept mode, the source devices."""
+    try:
+        done = subprocess.run(["busctl", "--system", "--json=pretty", "call", "org.shadowblip.InputPlumber",
+                               "/org/shadowblip/InputPlumber", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects"],
+                              capture_output=True, text=True, errors="replace", timeout=20)
+        return done.stdout or done.stderr
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return f"not available: {error}\n"
+
+
+def collect(logs: Path, home: Path, uid: int, run: Callable[[list[str], float], str] = journal,
+            mapping: Path | None = None, state: Callable[[], str] = inputplumber_state) -> bytes:
+    files = sorted(logs.glob(f"{logsetup.FILE_NAME}*")) + sorted(logs.glob(f"{logsetup.RECORD_NAME}*"))
     since = time.time() - HOURS * 3600
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -66,6 +78,9 @@ def collect(logs: Path, home: Path, uid: int, run: Callable[[list[str], float], 
             archive.writestr(f"app/{file.name}", file.read_bytes())
         for name, arguments in JOURNALS:
             archive.writestr(f"system/{name}", run(arguments, since))
+        archive.writestr("state/inputplumber.json", state())
+        if mapping and mapping.is_file():      # the last profile of ours that InputPlumber was given
+            archive.writestr("state/inputplumber-profile.yaml", mapping.read_bytes())
         for relative in STEAM_LOGS:
             data = read_own(home / relative, uid)
             if data is not None:

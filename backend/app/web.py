@@ -3,7 +3,8 @@
 
 The daemon listens on a second port, for the network. Requests that arrive there pass this front door: no token and no
 password (not yet), and they may do what the app's screens do, the same as on the device. What a screen has no part in
-stays with the local port: what the plugin reports of Steam, and the stream the app's window takes the controller with.
+stays with the local port: what the plugin reports of Steam, the stream the app's window takes the controller with, and
+the picture of the screen the app takes.
 Two things keep a web page of another site, open in a browser of the same network, from using it: a request that changes
 something must come from this page itself, and the address asked for must be this machine's own name or an address (not
 a foreign name pointed here).
@@ -23,7 +24,8 @@ from starlette.staticfiles import StaticFiles
 log = logging.getLogger(__name__)
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; "
        "connect-src 'self'; frame-src 'self' http://127.0.0.1:*; object-src 'none'; base-uri 'self'; frame-ancestors 'self'")
-INTERNAL = {("PUT", "/api/state/game"), ("PUT", "/api/state/steam-ui"), ("GET", "/api/control")}     # not the screens'
+INTERNAL = {("PUT", "/api/state/game"), ("PUT", "/api/state/steam-ui"), ("GET", "/api/control"),
+            ("PUT", "/api/backdrop")}     # not the screens'
 STREAMS = ("/api/events", "/api/capture", "/api/overlay/stream")
 MAX_STREAMS = 8          # open pages that follow changes; each one holds a thread
 MAX_BODY = 256 * 1024

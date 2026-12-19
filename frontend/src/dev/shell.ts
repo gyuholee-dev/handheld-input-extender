@@ -2,6 +2,7 @@
 // Development only: the page around the device screen (dev/index.html). Sizes the frame, and passes the controller
 // stand-in's buttons to the screen (aids.ts).
 import { $, $$ } from '../screen/dom';
+import { addSamples } from './samples';
 
 const stage = $('.stage');
 const box = $('.stage__frame');
@@ -93,6 +94,30 @@ $('.controls__icons').addEventListener('click', (event) => {
 
 // the grid lines over the device screen are switched by a message
 $('.controls__grid').addEventListener('click', (event) => send({ grid: (event.currentTarget as Element).classList.toggle('is-current') }));
+
+// sample profiles for the screen to show (samples.ts); the screen is loaded again to have them
+$('.controls__samples').addEventListener('click', (event) => {
+  const button = event.currentTarget as HTMLButtonElement;
+  button.disabled = true;
+  void addSamples()
+    .then((made) => { button.textContent = made ? `예시 프로필 ${made}개 추가됨` : '예시 프로필이 이미 있음'; frame.contentWindow!.location.reload(); })
+    .catch((error: unknown) => { button.textContent = '예시 프로필 추가 실패'; console.error(error); })
+    .finally(() => { button.disabled = false; });
+});
+
+// everything there is for looking into a fault, saved on the device (the daemon's log export: logs, the record of a
+// development install, InputPlumber's state)
+$('.controls__save').addEventListener('click', (event) => {
+  const button = event.currentTarget as HTMLButtonElement;
+  button.disabled = true;
+  void fetch('/api/log/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    .then(async (answer) => {
+      if (!answer.ok) throw new Error(await answer.text());
+      button.textContent = `저장됨: ${(await answer.json() as { path: string }).path}`;
+    })
+    .catch((error: unknown) => { button.textContent = '저장 실패'; console.error(error); })
+    .finally(() => { button.disabled = false; });
+});
 
 // the colour codes of the palette: text taken from each box's own colour, once the styles are in (the load of the page)
 addEventListener('load', () => {

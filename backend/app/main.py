@@ -23,6 +23,7 @@ from app.services.inputplumber import InputPlumber, handled_buttons, holders, ta
 from app.services.inputs import InputEffect
 from app.services.keyboard import KeyboardWatch
 from app.services.panel import PanelEffect
+from app.services.recorder import Recorder
 from app.services.overlay_feed import RETRY_SECONDS, Feed, OverlayEffect
 from app.services.runner import Runner
 from app.services.screens import NOTICE, Screens
@@ -241,7 +242,11 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
         unwatch = logsetup.watch(lambda line: states.change(log=line))      # for the footer of the screens
         runner = Runner(controller)
         app.state.runner = runner
-        watchers = None
+        watchers = recorder = end_record = None
+        if watching and os.environ.get("HIX_DEV") == "1":      # a development install (scripts/dev.conf)
+            end_record = logsetup.setup_record(paths.logs)
+            logsetup.record.info("daemon %s started", __version__)
+            recorder = Recorder(device)
         try:
             if watching:
                 watchers = await Watchers.start(runner, effects, screens, look_for_game_mode)
@@ -257,6 +262,9 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
         finally:
             if watchers:
                 watchers.close()
+            if recorder:
+                recorder.stop()
+                end_record()
             runner.close()
             unwatch()
             feed.close()
@@ -269,6 +277,8 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
     app = FastAPI(title="Input Extender", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.controller = controller
     app.state.logs = paths.logs
+    app.state.backdrop = paths.data / "backdrop.png"
+    app.state.mapping = paths.runtime / "inputplumber-profile.yaml"
     app.state.device = device
     app.state.feed = feed
     app.state.home = session.desktop_home

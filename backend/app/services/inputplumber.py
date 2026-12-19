@@ -13,6 +13,7 @@ import yaml
 
 from app import outputs
 from app.devicedef import Device
+from app.logsetup import record
 from app.schemas import CAPTURE_ID, CONTROL_ID, Profile
 
 log = logging.getLogger(__name__)
@@ -244,12 +245,16 @@ class InputPlumber:
         self.lost = False
         self.load(str(self.file))
         log.info("InputPlumber profile loaded: %s (%d buttons)", built["name"], len(profile.buttons))
+        record.info("profile loaded %s: %s", built["name"], ", ".join(
+            f"{entry['name'].removesuffix(' (hix)')}={entry['target_events']}" for entry in built["mapping"]
+            if entry.get("name", "").endswith("(hix)")))
 
     def reset(self) -> None:
         """Back to InputPlumber's own default profile."""
         self.expected = None
         self.lost = False
         self.load(str(self.original))
+        record.info("profile loaded: InputPlumber's default")
 
     def heard(self, kind: str, name: str | None) -> bool:
         """An event of InputPlumber. True when our profile has to be loaded again."""

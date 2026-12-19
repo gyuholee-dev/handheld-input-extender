@@ -10,11 +10,11 @@
 //   --panel          not the app: the page of the built-in panel drawn offscreen for the daemon (panel.js)
 import fs from 'node:fs';
 import path from 'node:path';
-import { app, BrowserWindow, ipcMain, Menu, nativeTheme, shell, Tray } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, nativeTheme, screen, shell, Tray } from 'electron';
 import { controlWindow } from './control.js';
 import { createDaemonClient, followCapture, followDaemon } from './daemon-client.js';
 import { AUTOSTART, createDesktopOptions } from './desktop-options.js';
-import { updateBackdrop } from './backdrop.js';
+import { setBackdrop, takePicture } from './backdrop.js';
 import { showAsOverlay } from './overlay-window.js';
 
 const DEV_URL = process.env.HIX_DEV_URL;
@@ -25,8 +25,9 @@ const icon = path.join(import.meta.dirname, 'assets', 'icon.png');
 
 function createWindow({ hidden = false } = {}) {
   const win = new BrowserWindow({
-    width: 1100,
-    height: 720,
+    // in game mode the screen's own place and size from the start: gamescope goes on placing the pointer and touches by where
+    // the window was first shown, so a window moved there afterwards takes them beside what is drawn
+    ...(GAME_MODE ? screen.getPrimaryDisplay().bounds : { width: 1100, height: 720 }),
     minWidth: 360,
     minHeight: 480,
     show: false,
@@ -76,11 +77,14 @@ if (process.argv.includes('--panel')) {
     contents.on('responsive', () => log('info', 'the window answers again'));
     contents.on('did-fail-load', (_failed, code, text) => log('error', `the page did not load: ${code} ${text}`));
   });
-  // a picture of the screen under the page, over Steam's screens as over a game, with the daemon's setting that stops games. It is put there after the
-  // window is shown, so that opening does not wait for it: it is of what is under the layer alone
+  // a picture of the screen, over Steam's screens as over a game, taken at every opening for the daemon to keep (the web screens lie over
+  // the last one). Under the app's own page it goes with the daemon's setting that stops games. It is taken after the window is shown, so
+  // that opening does not wait for it: it is of what is under the layer alone
   const picture = async () => {
     const { data: state } = await request('GET', '/api/state');
-    await updateBackdrop(win, !!state?.settings?.freeze_game);
+    const taken = await takePicture();
+    if (taken) void request('PUT', '/api/backdrop', { image: taken });
+    await setBackdrop(win, state?.settings?.freeze_game ? taken : null);
   };
   const showWindow = () => {
     if (!win || win.isDestroyed()) return;
@@ -166,7 +170,7 @@ if (process.argv.includes('--panel')) {
     if (GAME_MODE) {
       showAsOverlay(win);
       // the picture of this time is not to be seen the next time
-      win.on('hide', () => void updateBackdrop(win, false).catch(() => {}));
+      win.on('hide', () => void setBackdrop(win, null).catch(() => {}));
       win.once('ready-to-show', showWindow);
       // the plugin writes this file when one of Steam's menus opens: the app makes way for it
       const folder = process.env.XDG_RUNTIME_DIR;

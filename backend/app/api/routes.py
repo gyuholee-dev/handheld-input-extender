@@ -2,6 +2,7 @@
 """The REST API. Every call needs the token of this run (Authorization: Bearer ...)."""
 from __future__ import annotations
 
+import base64
 import hmac
 import json
 import logging
@@ -25,6 +26,10 @@ from app.web import lan_address
 
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+class Backdrop(Strict):
+    image: str = Field(max_length=200_000, pattern=r"^data:image/png;base64,[A-Za-z0-9+/]+=*$")
 
 
 class Activate(Strict):
@@ -241,6 +246,27 @@ def state_stream(request: Request, screen: Literal["desktop"] | None = None, con
     return HeldStream(stream.body_iterator, control.app_closed)
 
 
+@router.get("/backdrop")
+def backdrop(request: Request) -> FileResponse:
+    """The picture of the screen taken when the app was last opened on the device (blurred), for the web screens."""
+    if not request.app.state.backdrop.is_file():
+        raise HTTPException(404, "no picture yet")
+    return FileResponse(request.app.state.backdrop, media_type="image/png", headers={"Cache-Control": "no-cache"})
+
+
+@router.put("/backdrop", status_code=204)
+def keep_backdrop(body: Backdrop, request: Request) -> None:
+    file = request.app.state.backdrop
+    try:
+        data = base64.b64decode(body.image.partition(",")[2], validate=True)
+    except ValueError as error:
+        raise HTTPException(422, "not base64") from error
+    file.parent.mkdir(parents=True, exist_ok=True)
+    new = file.with_suffix(".new")
+    new.write_bytes(data)
+    new.replace(file)      # a reader never gets half of it
+
+
 @router.get("/panel/picture")
 def panel_picture(request: Request) -> FileResponse:
     """The picture of the game that is on the screen, for the page of the built-in panel."""
@@ -267,7 +293,7 @@ def add_log(body: Records) -> None:
 def export_log(request: Request) -> dict[str, str]:
     home, uid = request.app.state.home(), session.desktop_uid()
     try:
-        path = logexport.save(logexport.collect(request.app.state.logs, home, uid), home, uid)
+        path = logexport.save(logexport.collect(request.app.state.logs, home, uid, mapping=request.app.state.mapping), home, uid)
     except logexport.ExportError as error:
         logging.getLogger("app.export").error("log export failed: %s", error)
         raise HTTPException(500, str(error)) from error

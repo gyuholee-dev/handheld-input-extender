@@ -3,7 +3,7 @@
 import { useAppStore } from '@/stores/appStore';
 import { assign, select, stay, toast, touchPart } from './actions';
 import { $, $$, app } from './dom';
-import { bindHits } from './hits';
+import { bindHits, wayAt } from './hits';
 import { bindNavigation } from './navigate';
 import { drawPanel, slotId } from './panel';
 import { render } from './render';
@@ -38,17 +38,14 @@ export function fillProfiles(): void {
 
 /** which way from the middle of an input the click or touch was; none when a key made the click (it has no place) */
 function wayFrom(event: MouseEvent, input: Element): string | undefined {
-  if (!event.detail) return undefined;
-  const box = input.getBoundingClientRect();
-  const x = event.clientX - (box.left + box.width / 2);
-  const y = event.clientY - (box.top + box.height / 2);
-  if (Math.abs(x) > Math.abs(y)) return x < 0 ? 'left' : 'right';
-  return y < 0 ? 'up' : 'down';
+  return event.detail ? wayAt(event.clientX, event.clientY, input) : undefined;      // a press of the keyboard has no place
 }
 
 /** the board: an input or the display is touched */
 function bindBoard(): void {
   $('.board').addEventListener('click', (event) => {
+    const tag = (event.target as Element).closest<SVGElement>('.tag');      // a tag stands for its input
+    if (tag) return touchPart(tag.dataset.input!, !!tag.closest('.face--back'), tag.dataset.way || undefined);
     const target = (event.target as Element).closest<SVGElement>('[data-part], [data-top], [data-hit]');
     const name = target?.dataset.part ?? target?.dataset.top ?? target?.dataset.hit;
     if (!target || !name) return;

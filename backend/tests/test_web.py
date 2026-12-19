@@ -86,3 +86,15 @@ def test_the_local_port_still_wants_the_token(web):
 def test_own_names():
     assert own_host("192.168.50.210:9476") and own_host("localhost:9476") and own_host("[::1]:9476")
     assert not own_host("attacker.example") and not own_host("")
+
+
+def test_the_picture_the_app_took_lies_under_the_web_screens(web):
+    client, app = web
+    assert client.get("/api/backdrop").status_code == 404
+    body = {"image": "data:image/png;base64,iVBORw0KGgo="}
+    assert client.put("/api/backdrop", json=body).status_code == 403      # only the device's app takes it
+    local = {"Authorization": f"Bearer {app.state.token}"}
+    device = TestClient(app, base_url=LOCAL)
+    assert device.put("/api/backdrop", json=body, headers=local).status_code == 204
+    assert client.get("/api/backdrop").content == b"\x89PNG\r\n\x1a\n"
+    assert device.put("/api/backdrop", json={"image": "data:text/html;base64,aGk="}, headers=local).status_code == 422

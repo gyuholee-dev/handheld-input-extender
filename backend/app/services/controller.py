@@ -7,6 +7,7 @@ import logging
 import threading
 from typing import Any, Protocol
 
+from app.logsetup import record
 from app.schemas import PASSTHROUGH_ID, Profile, ProfileBody, Settings, passthrough, capturing, controlling
 from app.services.freezer import Freezer
 from app.services.inputplumber import BackendError
@@ -263,11 +264,13 @@ class Controller:
     def app_opened(self) -> None:
         with self.lock:
             self.app_windows += 1
+            record.info("app opened (%d)", self.app_windows)
             self.publish()
 
     def app_closed(self) -> None:
         with self.lock:
             self.app_windows -= 1
+            record.info("app closed (%d)", self.app_windows)
             self.publish()
 
     def report_game(self, app_id: str | None, name: str, running: list[str], own: bool = False) -> None:
