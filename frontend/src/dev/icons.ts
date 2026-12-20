@@ -12,7 +12,8 @@ const make = (source: string): Element => {
 };
 const nameOf = (path: string) => path.split('/').pop()!.replace('.svg', '');
 // three groups, in this order: the app title, the icons every screen uses, and the inputs and outputs (the rest)
-const COMMON = new Set(['close', 'plus', 'minus', 'check', 'more', 'settings', 'window-close', 'window-maximize', 'window-minimize']);
+const COMMON = new Set(['close', 'plus', 'minus', 'check', 'more', 'settings', 'window-close', 'window-maximize', 'window-minimize',
+  'web-on', 'web-off', 'input-keyboard', 'input-touch', 'input-dpad', 'input-buttons']);
 const groupOf = (name: string) => (name.startsWith('app-title') ? 0 : COMMON.has(name) || name.startsWith('chevron-') || name.startsWith('arrow-') ? 1 : 2);
 const GROUPS = ['앱 타이틀', '공용 아이콘', '입출력 아이콘'];
 const sections = GROUPS.map((title) => {
