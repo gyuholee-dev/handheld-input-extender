@@ -5,8 +5,10 @@
 
 .mock { display: none; position: absolute; inset: 0; grid-template-columns: 100%; grid-template-rows: $header calc(var(--guide-top, #{$header + 88px}) - #{$header}) 1fr calc(100% - var(--guide-bottom, calc(100% - #{$footer + 88px})) - #{$footer}) $footer; pointer-events: none; z-index: 3; }
 // as the hint of the footer (_layout.scss). Centred as the drawing is: in what the rail leaves
-.mock__message { grid-row: 2; display: flex; flex-direction: row; align-items: center; align-content: center; justify-content: center; padding: 0 16px 0 calc(var(--rail) + 16px); color: $sub; font-size: 0.8rem; word-break: keep-all; }
-.mock__message--bottom.mock__message { grid-row: 4; }
+// two lines, the middle of the first on the lower line of the guide shape (the top of this row)
+.mock__message .hint { flex-direction: column; align-items: center; align-content: flex-start; margin-top: -0.725em; line-height: 1.45; text-align: center; }
+.mock__message .hint__main { margin-right: 0; }
+.mock__message { grid-row: 4; display: flex; flex-direction: row; align-items: flex-start; align-content: flex-start; justify-content: center; padding: 0 16px 0 calc(var(--rail) + 16px); color: $sub; font-size: 0.8rem; word-break: keep-all; }
 .mock__top { grid-row: 1; display: flex; flex-direction: row; align-items: center; align-content: center; justify-content: flex-end; padding: 0 8px 0 calc(var(--rail) + 8px); }
 // as the profile box of the corner (_layout.scss)
 .mock__profile { display: flex; flex-direction: row; align-items: center; align-content: center; height: 40px; margin-right: auto; padding: 0 14px; border-radius: $radius; background: #202020; color: $sub; font-size: 0.8rem; }
