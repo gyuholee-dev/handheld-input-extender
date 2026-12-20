@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // State to screen: the classes on .app say what is shown, the camera moves, the tags and the side menu are drawn.
+import { useAppStore } from '@/stores/appStore';
 import { isDPad, isRear, isStick, isTop } from './catalog';
 import { camera, place } from './camera';
 import { $, $$, app, part } from './dom';
@@ -44,6 +45,7 @@ export function render(): void {
   drawTags();
   $('.corner__name').textContent = state.name;
   $('.mock__name').textContent = state.name;      // temporary (styles/_mockup.scss)
+  $('.mock__device').textContent = useAppStore.getState().info?.device.name ?? '';
 
   const shot = camera();
   $('.camera').style.transform = `translate(${shot.x}px, ${shot.y}px) scale(${shot.scale})`;

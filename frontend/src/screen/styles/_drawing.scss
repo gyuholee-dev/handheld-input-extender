@@ -52,11 +52,13 @@ $detail: #fff;
 .hole-face { fill: #070707; pointer-events: none; }
 .part.hole { fill: transparent; }
 .line, .well, .deco-fill { fill: none; stroke: $detail; stroke-width: $thin; pointer-events: none; }
+.pinhole { fill: $detail; fill-opacity: $thin-opacity; pointer-events: none; }
 // the detail lines: the rings round the inputs (.well), the line along the screen and the corners of the device (.line) are one kind, with one width and one opacity
 .line, .well, .deco-fill { stroke-opacity: $thin-opacity; }
 .line, .well, .deco-fill { transition: stroke-width $fade; }
 .zoomed :is(.line, .well, .deco-fill) { stroke-width: $thin-zoomed; }
 .deco-fill { stroke-linejoin: round; }
+.line.lens-rim { stroke-width: $medium; }
 .well { fill: none; stroke-width: $thin; pointer-events: none; }
 .part { cursor: pointer; transition: fill .12s, stroke-width $fade; &.is-mapped { fill: $mapped; stroke: $accent-line; stroke-opacity: 1; } &.is-on { fill: $accent; stroke: $accent-line; stroke-opacity: 1; } }
 // a mapped bumper or side button (M1, M2): the contour towards the body is the body's (front) or the trigger's (back), so it keeps its own line; only the outer contour (.accent-edge, a sibling after the bumper) takes the accent colour

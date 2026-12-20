@@ -11,7 +11,7 @@ const frame = $<HTMLIFrameElement>('iframe');
 // the screen's pixels and its scale are chosen apart; the screen is laid out at pixels / scale
 // background: of the screen, a solid colour ('#rrggbb'); picture: the blurred picture lies over it (off once a colour is picked)
 // percent: for the slider (fit 'custom')
-const display = { screen: '1920x1200', scale: '1.5', fit: 'fit', percent: 100, background: '#000000', picture: true };
+const display = { screen: '1920x1200', scale: '1.5', fit: 'fit', percent: 100, background: '#000000', picture: true, brightness: 80 };
 // the choices are kept between visits
 const SAVED = 'dev.display';
 try { Object.assign(display, JSON.parse(localStorage.getItem(SAVED) ?? '{}')); } catch { /* nothing saved, or not readable: the defaults stay */ }
@@ -73,12 +73,23 @@ $$('.controls [data-face]').forEach((button) => button.addEventListener('click',
 // the background of the screen: the picture, or a solid colour from the picker
 const picker = $<HTMLInputElement>('.controls__color');
 const pictureButton = $('.controls__picture');
+const brightness = $<HTMLInputElement>('.controls__brightness');
+const brightnessValue = $<HTMLOutputElement>('.controls__brightness-value');
 const sendBackground = () => {
   pictureButton.classList.toggle('is-current', display.picture);
-  send({ background: display.background, picture: display.picture });
+  brightnessValue.value = `${display.brightness}%`;
+  send({ background: display.background, picture: display.picture, brightness: display.brightness });
 };
 if (!display.background.startsWith('#')) display.background = '#000000';   // a choice kept from before that is no colour
 picker.value = display.background;
+brightness.value = String(display.brightness);
+brightnessValue.value = `${display.brightness}%`;
+brightness.addEventListener('input', () => {      // how bright the picture is shown, of its own
+  display.brightness = Number(brightness.value);
+  display.picture = true;
+  save();
+  sendBackground();
+});
 picker.addEventListener('input', () => {
   display.background = picker.value;
   display.picture = false;

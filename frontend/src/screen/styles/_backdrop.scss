@@ -8,11 +8,23 @@
   z-index: -2;
   pointer-events: none;
   background: center / cover no-repeat;
-  filter: brightness(.4);
+  filter: brightness(var(--picture-brightness, 80%));
   opacity: 0;
 }
 .backdrop.is-shown { opacity: 1; transition: opacity .3s ease-out; }
 
+// black from the top and the bottom edge, fading out: over the picture (or the game), under everything on the screen
+.app::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, #000, transparent) top / 100% 240px no-repeat,
+    linear-gradient(to top, #000, transparent) bottom / 100% 240px no-repeat;
+}
+
 // as a layer over the game itself there is no picture: the game shows through, darkened as much as the picture is
-.app.is-overlay { background: rgb(0 0 0 / .6) }
+.app.is-overlay { background: rgb(0 0 0 / .2) }
 html:has(.app.is-overlay), html:has(.app.is-overlay) body { background: transparent; overflow: hidden; }
