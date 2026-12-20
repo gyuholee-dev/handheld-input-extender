@@ -6,7 +6,8 @@
 .app { background: #000; }
 .app.no-picture .backdrop { display: none; }
 
-// 2x2 lines over main, as wide as its content (so not under the rail), and the lines below the top area, the inner edges of the areas at the two sides and above the bottom area
+// 2x2 lines over main, as wide as its content (so not under the rail), and the lines below the top area, the inner edges of the areas at the two sides, above the bottom area
+// and those of a second band inside the top and the bottom one, as high as they are
 .grid-lines {
   display: none;   // shown when the development page's button switches them on (.is-on)
   position: absolute;
@@ -17,6 +18,8 @@
     linear-gradient(rgba(255, 80, 80, .55), rgba(255, 80, 80, .55)) center / 1px 100% no-repeat,
     linear-gradient(rgba(255, 80, 80, .55), rgba(255, 80, 80, .55)) left 0 top #{$header} / 100% 1px no-repeat,
     linear-gradient(rgba(255, 80, 80, .55), rgba(255, 80, 80, .55)) left 0 bottom #{$footer} / 100% 1px no-repeat,
+    linear-gradient(rgba(255, 80, 80, .55), rgba(255, 80, 80, .55)) left 0 top #{2 * $header} / 100% 1px no-repeat,
+    linear-gradient(rgba(255, 80, 80, .55), rgba(255, 80, 80, .55)) left 0 bottom #{2 * $footer} / 100% 1px no-repeat,
     linear-gradient(rgba(255, 80, 80, .55), rgba(255, 80, 80, .55)) left #{$header} top 0 / 1px 100% no-repeat,
     linear-gradient(rgba(255, 80, 80, .55), rgba(255, 80, 80, .55)) right #{$header} top 0 / 1px 100% no-repeat;
   pointer-events: none;

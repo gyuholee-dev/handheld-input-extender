@@ -14,6 +14,7 @@ const nameOf = (path: string) => path.split('/').pop()!.replace('.svg', '');
 // three groups, in this order: the app title, the icons every screen uses, and the inputs and outputs (the rest)
 const COMMON = new Set(['close', 'plus', 'minus', 'check', 'more', 'settings', 'window-close', 'window-maximize', 'window-minimize',
   'web-on', 'web-off', 'input-keyboard', 'input-touch', 'input-dpad', 'input-buttons', 'monitor', 'press-input', 'profile-list',
+  'notice', 'help', 'warning',
   'nav-profile', 'nav-buttons', 'nav-touch', 'nav-gyro', 'nav-extension']);
 // a line version ('-line') belongs to the group of its filled one and comes right after it
 const filledOf = (name: string) => name.replace(/-line$/, '');
