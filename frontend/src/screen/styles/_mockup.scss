@@ -11,22 +11,24 @@
 // as the profile box of the corner (_layout.scss)
 .mock__name { display: flex; flex-direction: row; align-items: center; align-content: center; height: 40px; margin-right: auto; padding: 0 14px; border-radius: $radius; background: #202020; color: $text; font-size: 1rem; }
 .mock button.mock__close { width: 40px; padding: 0; background: transparent; }
+// a state shown: without a background until the pointer is on it
+.mock button.mock__state { min-width: 40px; margin-right: 8px; padding: 0 8px; background: transparent; span { margin-left: 6px; } }
 .mock__bottom { grid-row: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; align-content: center; padding: 0 8px 0 calc(var(--rail) + 8px); }
 .mock__notice { grid-column: 2; display: flex; flex-direction: row; align-items: center; align-content: center; height: 40px; padding-left: 18px; border-radius: 40px; background: $accent; color: #fff; font-size: 0.8rem; word-break: keep-all; pointer-events: auto; &[hidden] { display: none; } }
-.mock__mode { margin-right: 8px; }
+.mock__mode { grid-column: 1; justify-self: start; }
 .mock .mock__mode.is-current { background: $accent; color: #fff; }
 // inside the box: it takes the box's colour and roundness, not those of the other buttons
 .mock button.mock__dismiss { width: 40px; margin-left: 14px; padding: 0; border-radius: 40px; background: transparent; color: #fff; }
 
 // one style for every button on this layer
 .mock button { flex: none; height: 40px; padding: 0 14px; border-radius: $radius; background: #202020; color: $sub; font-size: 0.8rem; pointer-events: auto; }
-.mock__keys .icon { margin-right: 6px; }
+.mock__keys .icon, .mock__mode .icon { margin-right: 6px; }
 .mock__keys { grid-column: 3; justify-self: end; display: flex; flex-direction: row; align-items: center; align-content: center; .mock__button + .mock__button { margin-left: 8px; } }
 
 // in the middle of the area at each side (as wide as the top area is high; on the left it begins at the rail)
 .mock button.mock__side { position: absolute; top: 50%; width: 40px; padding: 0; background: transparent; transform: translate(-50%, -50%); }
 // the background shows only under the pointer (the focus has its own: _interaction.scss)
-@media (hover: hover) { .mock button.mock__side:hover, .mock button.mock__close:hover { background: #202020; } }
+@media (hover: hover) { .mock button.mock__side:hover, .mock button.mock__close:hover, .mock button.mock__state:hover { background: #202020; } }
 .mock__side--left { left: calc(var(--rail) + #{$header} / 2); }
 .mock__side--right { left: calc(100% - #{$header} / 2); }
 

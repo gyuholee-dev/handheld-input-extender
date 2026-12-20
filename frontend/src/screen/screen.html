@@ -76,6 +76,8 @@
               <rect data-ghost="LeftPaddle1" x="392" y="232" width="44" height="48" rx="6"/>
               <rect data-ghost="LeftPaddle2" x="392" y="296" width="44" height="48" rx="6"/>
             </g>
+            <!-- the display is pointed at inside the bezel line only -->
+            <rect class="hit" data-hit="Screen" x="440" y="143" width="400" height="246" rx="4"/>
             <rect data-of="Screen" class="line" x="440" y="143" width="400" height="246" rx="4"/>
             <text class="display-hint" x="640" y="266">터치 화면 매핑 · 터치해서 편집</text>
 
@@ -383,7 +385,10 @@
     <div class="mock">
       <div class="mock__top">
         <span class="mock__name"></span>
-        <button class="mock__mode">눌러서 입력</button>
+        <!-- states shown; the values are stand-ins -->
+        <button class="mock__state" aria-label="입력 모드: 방향키"><i class="icon" data-icon="input-dpad"></i></button>
+        <button class="mock__state" aria-label="웹 접속: 켜짐"><i class="icon" data-icon="web-on"></i></button>
+        <button class="mock__state"><i class="icon" data-icon="monitor"></i><span>150%</span></button>
         <button class="mock__close" aria-label="닫기"><i class="icon" data-icon="close"></i></button>
       </div>
       <div class="mock__message">
@@ -395,6 +400,7 @@
       <button class="mock__side mock__side--left" aria-label="이전"><i class="icon" data-icon="chevron-left"></i></button>
       <button class="mock__side mock__side--right" aria-label="다음"><i class="icon" data-icon="chevron-right"></i></button>
       <div class="mock__bottom">
+        <button class="mock__mode"><i class="icon" data-icon="press-input"></i>눌러서 입력</button>
         <div class="mock__notice">
           <span>데몬에 연결할 수 없습니다.</span>
           <button class="mock__dismiss" aria-label="알림 닫기"><i class="icon" data-icon="close"></i></button>
@@ -402,6 +408,7 @@
         <div class="mock__keys">
           <button class="mock__button"><i class="icon" data-icon="a"></i>선택</button>
           <button class="mock__button"><i class="icon" data-icon="b"></i>뒤로</button>
+          <button class="mock__button"><i class="icon" data-icon="y"></i>기본값</button>
         </div>
       </div>
     </div>
