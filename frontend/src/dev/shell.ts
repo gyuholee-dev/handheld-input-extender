@@ -9,9 +9,9 @@ const box = $('.stage__frame');
 const frame = $<HTMLIFrameElement>('iframe');
 
 // the screen's pixels and its scale are chosen apart; the screen is laid out at pixels / scale
-// background: of the screen, a solid colour ('#rrggbb')
+// background: of the screen, a solid colour ('#rrggbb'); picture: the blurred picture lies over it (off once a colour is picked)
 // percent: for the slider (fit 'custom')
-const display = { screen: '1920x1200', scale: '1.5', fit: 'fit', percent: 100, background: '#000000' };
+const display = { screen: '1920x1200', scale: '1.5', fit: 'fit', percent: 100, background: '#000000', picture: true };
 // the choices are kept between visits
 const SAVED = 'dev.display';
 try { Object.assign(display, JSON.parse(localStorage.getItem(SAVED) ?? '{}')); } catch { /* nothing saved, or not readable: the defaults stay */ }
@@ -70,16 +70,27 @@ new ResizeObserver(layout).observe(stage);   // also the first sizing
 $$('.controls [data-key]').forEach((button) => button.addEventListener('click', () => send({ key: button.dataset.key })));
 $$('.controls [data-face]').forEach((button) => button.addEventListener('click', () => send({ face: button.dataset.face })));
 
-// the background of the screen: a solid colour from the picker, once one is picked
+// the background of the screen: the picture, or a solid colour from the picker
 const picker = $<HTMLInputElement>('.controls__color');
-const sendBackground = () => send({ background: display.background });
+const pictureButton = $('.controls__picture');
+const sendBackground = () => {
+  pictureButton.classList.toggle('is-current', display.picture);
+  send({ background: display.background, picture: display.picture });
+};
 if (!display.background.startsWith('#')) display.background = '#000000';   // a choice kept from before that is no colour
 picker.value = display.background;
 picker.addEventListener('input', () => {
   display.background = picker.value;
+  display.picture = false;
   save();
   sendBackground();
 });
+pictureButton.addEventListener('click', () => {
+  display.picture = !display.picture;
+  save();
+  sendBackground();
+});
+pictureButton.classList.toggle('is-current', display.picture);
 // the screen's aids come after its page: sent a moment after it has loaded
 // (temporary: the grid lines are on from the start - the button is is-current in dev/index.html)
 frame.addEventListener('load', () => setTimeout(() => {

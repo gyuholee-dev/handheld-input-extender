@@ -42,6 +42,7 @@ addEventListener('message', ({ data }) => {
     app.classList.toggle('has-grid', data.grid);
   }
   if (typeof data?.background === 'string') app.style.backgroundColor = data.background;
+  if (typeof data?.picture === 'boolean') app.classList.toggle('no-picture', !data.picture);
   if (data?.face && !state.selected) {          // chosen, not toggled: front, rear (back) or top
     app.classList.toggle('rear', data.face === 'rear');
     app.classList.toggle('from-top', data.face === 'top');

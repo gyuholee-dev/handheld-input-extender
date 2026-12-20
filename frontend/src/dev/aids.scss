@@ -4,6 +4,7 @@
 
 // the screen is black while the design is worked on (the app's own background is in screen/styles/_layout.scss)
 .app { background: #000; }
+.app.no-picture .backdrop { display: none; }
 
 // 2x2 lines over main, as wide as its content (so not under the rail), and the lines below the top area, through the middles of the two message areas and the inner edges of the areas at the two sides and above the bottom area
 .grid-lines {
