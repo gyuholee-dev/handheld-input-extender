@@ -6,8 +6,8 @@ import { $, $$, app } from './dom';
 import { bindHits, wayAt } from './hits';
 import { bindNavigation } from './navigate';
 import { drawPanel, slotId } from './panel';
-import { render } from './render';
-import { setStickSensitivity, state, useProfile, type View } from './state';
+import { drawStates, render } from './render';
+import { setStickSensitivity, state, TURNS, useProfile, type Side, type View } from './state';
 
 /** a row of the side menu's list: the item of the list, and in it the button that is the row */
 function listItem(text: string): [HTMLLIElement, HTMLButtonElement] {
@@ -109,10 +109,30 @@ function bindSensitivity(): void {
   slider.addEventListener('blur', save);
 }
 
+/** the arrows turn the device to another face */
+function bindFaces(): void {
+  $$('.frame__arrow').forEach((arrow) => arrow.addEventListener('click', () => {
+    const to = TURNS[state.face][arrow.dataset.side as Side];
+    if (!to) return;
+    state.face = to;
+    render();
+  }));
+}
+
+/** whether the screen was last worked by touch (shown at the top) */
+function bindInput(): void {
+  const worked = (touched: boolean) => {
+    if (state.touched === touched) return;
+    state.touched = touched;
+    drawStates();
+  };
+  app.addEventListener('pointerdown', (event) => worked(event.pointerType === 'touch'), true);
+  addEventListener('keydown', () => worked(false), true);
+}
+
 /** the switch between moving about and pressing what is to be mapped */
 function bindMode(): void {
-  $('.mode').addEventListener('click', () => { state.pressing = !state.pressing; render(); });
-  $('.mock__mode').addEventListener('click', () => { state.pressing = !state.pressing; render(); });      // temporary (styles/_mockup.scss)
+  $('.frame__mode').addEventListener('click', () => { state.pressing = !state.pressing; render(); });
 }
 
 export function bind(): void {
@@ -122,5 +142,7 @@ export function bind(): void {
   bindRail();
   bindPopup();
   bindMode();
+  bindInput();
+  bindFaces();
   bindNavigation();
 }

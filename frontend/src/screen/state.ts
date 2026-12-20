@@ -9,6 +9,15 @@ import { currentProfile, useAppStore } from '@/stores/appStore';
 import { ORIGINAL, sameOutputs } from './catalog';
 
 export type View = 'buttons' | 'touch' | 'gyro' | 'ext';
+export type Face = 'front' | 'back' | 'top';
+export type Side = 'up' | 'down' | 'left' | 'right';
+
+/** the face each arrow turns the device to; an arrow with none is not shown (the lower face has no drawing) */
+export const TURNS: Record<Face, Partial<Record<Side, Face>>> = {
+  front: { up: 'top', left: 'back', right: 'back' },
+  back: { up: 'top', left: 'front', right: 'front' },
+  top: { down: 'front' },
+};
 
 const STICKS: Record<string, StickName> = { L: 'LeftStick', R: 'RightStick' };
 const TRIGGERS: Record<string, DirectionTarget> = { LT: 'LeftTrigger', RT: 'RightTrigger' };
@@ -39,6 +48,8 @@ export const state = {
   listing: false,                        // the side menu shows the list of outputs
   pressing: false,                       // the controller's buttons are the input to map, not moving about
   menu: false,                           // the rail is open as the list of profiles
+  face: 'front' as Face,                  // the face shown while no input is zoomed into
+  touched: false,                        // the screen was last worked by touch
   sliding: null as { stick: string; value: number } | null,   // a sensitivity being moved, not saved yet
   get profiles() { return useAppStore.getState().profiles; },
   get profile() { return this.profiles.findIndex((profile) => profile === current()); },   // the one shown

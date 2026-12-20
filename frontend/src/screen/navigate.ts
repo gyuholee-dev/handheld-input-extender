@@ -12,7 +12,7 @@ import { state, type View } from './state';
 const FOCUSABLE = 'button, input, [data-part], [data-top]';
 const WAYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 const MARK = 'data-active';
-const CONFIRM = '.toast__confirm';
+const CONFIRM = '.frame__dismiss';
 
 let opener: HTMLElement | null = null;                       // what opened the side menu of an input, to go back to
 let interrupted: HTMLElement | null = null;                  // what had the focus when an error asked to be confirmed
@@ -23,7 +23,7 @@ type Target = HTMLElement;
 type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
 // what is hidden by a state of the screen takes no pointer either (that is set at once, while the fading takes a moment)
 // (the drawing answers on the whole device only: not while an input is zoomed into, nor under another view)
-const reachable = (element: Element | null | undefined): boolean => !!element && element.checkVisibility() && getComputedStyle(element).pointerEvents !== 'none'
+const reachable = (element: Element | null | undefined): boolean => !!element && element.checkVisibility({ visibilityProperty: true }) && getComputedStyle(element).pointerEvents !== 'none'
   && !(element.closest('.board') && (state.selected || state.view !== 'buttons'));
 
 function mark(element: Element | null): void {

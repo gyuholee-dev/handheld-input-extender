@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // What the user is told: one at a time, in the order it came (the store keeps the line). An error stays until it is
-// confirmed with its button; the rest goes by itself.
+// closed with its button; the rest goes by itself.
 import { useAppStore } from '@/stores/appStore';
 import { $ } from './dom';
 import { noticeFocus } from './navigate';
@@ -15,15 +15,14 @@ export function notice(): void {
   if ((next?.id ?? 0) === shown) return;
   shown = next?.id ?? 0;
   clearTimeout(timer);
-  const confirm = $('.toast__confirm');
-  confirm.hidden = !next?.sticky;
-  $('.toast').classList.toggle('is-shown', !!next);
-  $('.toast').classList.toggle('is-error', !!next?.sticky);
-  if (next) $('.toast__text').textContent = next.text;
-  noticeFocus(next?.sticky ? confirm : null);
+  const dismiss = $('.frame__dismiss');
+  dismiss.hidden = !next?.sticky;
+  $('.frame__notice').classList.toggle('is-shown', !!next);
+  if (next) $('.frame__notice-text').textContent = next.text;
+  noticeFocus(next?.sticky ? dismiss : null);
   if (next && !next.sticky) timer = window.setTimeout(() => useAppStore.getState().dismiss(next.id), SHOWN_MS);
 }
 
 export function bindNotice(): void {
-  $('.toast__confirm').addEventListener('click', () => useAppStore.getState().dismiss(shown));
+  $('.frame__dismiss').addEventListener('click', () => useAppStore.getState().dismiss(shown));
 }

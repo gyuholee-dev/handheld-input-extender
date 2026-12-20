@@ -53,11 +53,7 @@ export function start(api: Api): void {
   $('.locked').textContent = t.app.locked;
   app.classList.toggle('is-overlay', new URLSearchParams(location.search).has('overlay')); // over the game (electron/overlay-window.js)
   $$('[data-icon]').forEach((element) => setIcon(element, element.dataset.icon!));
-  const close = $('.header__close');
-  close.hidden = !shell?.win;
-  close.addEventListener('click', () => shell?.win?.close());
-  $('.mock__close').addEventListener('click', () => shell?.win?.close());      // temporary (styles/_mockup.scss)
-  $('.mock__dismiss').addEventListener('click', () => { $('.mock__notice').hidden = true; });
+  $('.frame__close').addEventListener('click', () => shell?.win?.close());
   capture = watchPressing(api);
   $('.app').addEventListener('click', () => capture());
   document.addEventListener('visibilitychange', () => {

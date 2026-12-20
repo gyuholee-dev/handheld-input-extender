@@ -37,10 +37,6 @@
   </nav>
 
   <main class="main">
-    <header class="header">
-      <button class="header__close" aria-label="닫기" hidden><i class="icon" data-icon="close"></i></button>
-    </header>
-
     <div class="content">
       <!-- 기기 그림: 크기는 창에 맞추고, 확대와 이동은 .camera가 한다 -->
       <svg class="board">
@@ -302,12 +298,8 @@
         <button class="slot" data-dir="down"><span>아래</span><span class="slot__target"><i class="icon"></i><span></span></span></button>
       </div>
 
-      <div class="toast"><span class="toast__text"></span><button class="toast__confirm" hidden>확인</button></div>
     </div>
 
-    <footer class="footer">
-      <div class="hint"><span class="hint__main">바꿀 버튼을 누르세요</span><span class="hint__rest">· 스틱은 원하는 방향으로 미세요 · Legion L·R은 그림에서 터치</span></div>
-    </footer>
   </main>
 
     <!-- 확대했을 때의 메뉴 -->
@@ -375,47 +367,40 @@
       </div>
     </aside>
 
-    <!-- the corner opposite to the side menu: the profile in use (while an input is zoomed), and the face shown -->
-    <div class="corner">
-      <div class="corner__profile"><span class="corner__name"></span></div>
-      <span class="rear-badge">뒷면</span>
-    </div>
-
-    <!-- the input mode -->
-    <button class="mode">눌러서 입력</button>
-
-    <!-- temporary: the places of the messages and buttons are tried out here (styles/_mockup.scss) -->
-    <div class="mock">
-      <div class="mock__top">
-        <span class="mock__device"></span>
-        <span class="mock__profile"><i class="icon" data-icon="profile-list"></i><span class="mock__name"></span></span>
-        <!-- states shown; the values are stand-ins -->
-        <button class="mock__state" aria-label="입력 모드: 방향키"><i class="icon" data-icon="input-dpad-line"></i></button>
-        <button class="mock__state" aria-label="웹 접속: 켜짐"><i class="icon" data-icon="web-on-line"></i></button>
-        <button class="mock__state"><i class="icon" data-icon="monitor-line"></i><span>150%</span></button>
-        <button class="mock__close" aria-label="닫기"><i class="icon" data-icon="close"></i></button>
-      </div>
-      <div class="mock__message mock__message--top">
-        <div class="hint"><span class="hint__main">바꿀 버튼을 누르세요</span><span class="hint__rest">스틱은 원하는 방향으로 미세요 · Legion L·R은 그림에서 터치</span></div>
-      </div>
-      <div class="mock__message">
-        <div class="hint"><span class="hint__main">바꿀 버튼을 누르세요</span><span class="hint__rest">스틱은 원하는 방향으로 미세요 · Legion L·R은 그림에서 터치</span></div>
-      </div>
-      <button class="mock__side mock__side--left" aria-label="이전"><i class="icon" data-icon="chevron-left"></i></button>
-      <button class="mock__side mock__side--right" aria-label="다음"><i class="icon" data-icon="chevron-right"></i></button>
-      <button class="mock__side mock__side--up" aria-label="위"><i class="icon" data-icon="chevron-up"></i></button>
-      <button class="mock__side mock__side--down" aria-label="아래"><i class="icon" data-icon="chevron-down"></i></button>
-      <div class="mock__bottom">
-        <button class="mock__mode"><i class="icon" data-icon="press-input"></i>눌러서 입력</button>
-        <div class="mock__notice">
-          <i class="icon" data-icon="notice"></i>
-          <span>데몬에 연결할 수 없습니다.</span>
-          <button class="mock__dismiss" aria-label="알림 닫기"><i class="icon" data-icon="close"></i></button>
+    <!-- the messages and buttons of the screen, each in an area of the frame (styles/_frame.scss) -->
+    <div class="frame">
+      <div class="frame__top">
+        <div class="frame__start">
+          <span class="frame__profile"><i class="icon" data-icon="profile-list"></i><span class="frame__name"></span></span>
+          <span class="frame__rear">뒷면</span>
         </div>
-        <div class="mock__keys">
-          <button class="mock__button"><i class="icon" data-icon="a"></i>선택</button>
-          <button class="mock__button"><i class="icon" data-icon="b"></i>뒤로</button>
-          <button class="mock__button"><i class="icon" data-icon="y"></i>기본값</button>
+        <span class="frame__device"></span>
+        <div class="frame__end">
+          <!-- states shown; the pop-ups they open are not made yet -->
+          <button class="frame__state" data-state="input"><i class="icon" data-icon="input-dpad-line"></i></button>
+          <button class="frame__state" data-state="web"><i class="icon" data-icon="web-off-line"></i></button>
+          <button class="frame__state" data-state="scale"><i class="icon" data-icon="monitor-line"></i><span></span></button>
+          <button class="frame__close" aria-label="닫기"><i class="icon" data-icon="close"></i></button>
+        </div>
+      </div>
+      <!-- to the face of the device that way (state.ts) -->
+      <button class="frame__arrow" data-side="up" aria-label="위쪽 면"><i class="icon" data-icon="chevron-up"></i></button>
+      <button class="frame__arrow" data-side="left" aria-label="왼쪽 면"><i class="icon" data-icon="chevron-left"></i></button>
+      <button class="frame__arrow" data-side="right" aria-label="오른쪽 면"><i class="icon" data-icon="chevron-right"></i></button>
+      <button class="frame__arrow" data-side="down" aria-label="아래쪽 면"><i class="icon" data-icon="chevron-down"></i></button>
+      <!-- one message; data-at puts it on the upper or the lower line -->
+      <div class="frame__message" data-at="bottom"><span class="frame__message-main">바꿀 버튼을 누르세요</span><span>스틱은 원하는 방향으로 미세요 · Legion L·R은 그림에서 터치</span></div>
+      <div class="frame__bottom">
+        <button class="frame__mode"><i class="icon" data-icon="press-input"></i>눌러서 입력</button>
+        <div class="frame__notice">
+          <i class="icon" data-icon="notice"></i>
+          <span class="frame__notice-text"></span>
+          <button class="frame__dismiss" aria-label="알림 닫기" hidden><i class="icon" data-icon="close"></i></button>
+        </div>
+        <div class="frame__keys">
+          <button><i class="icon" data-icon="a"></i>선택</button>
+          <button><i class="icon" data-icon="b"></i>뒤로</button>
+          <button><i class="icon" data-icon="y"></i>기본값</button>
         </div>
       </div>
     </div>

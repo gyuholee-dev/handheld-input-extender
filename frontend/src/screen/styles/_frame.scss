@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The frame of the screen: one grid over the whole of it, whose areas are the only places of the messages and buttons.
+//
+//        rail | side |          middle          | side
+//   top       |            profile · device · states, close
+//   up        |      |        up arrow          |
+//   (middle)  | left |  the drawing; a message  | right      (the message stands on the upper or the lower line of the tags' shape)
+//   down      |      |        down arrow        |
+//   bottom    |            mode · notice · keys
+//
+// What a screen does not use is hidden and what it moves stays in the frame: both are said here, by the classes of .app.
+@use 'vars' as *;
+
+.frame {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: $header 1fr $header;
+  grid-template-rows: $header $header 1fr $footer $footer;
+  padding-left: var(--rail);
+  pointer-events: none;
+  transition: padding-left $move;
+  z-index: 3;   // under the rail (4), so that the list of the profiles covers it
+}
+.zoomed .frame { padding-left: 0; }
+
+// every element of the frame fades; hidden, it takes neither the pointer nor the focus (screen/navigate.ts)
+.frame__start, .frame__device, .frame__end, .frame__arrow, .frame__message, .frame__mode, .frame__notice, .frame__keys {
+  transition: opacity $fade, visibility $fade;
+}
+.frame button { flex: none; height: 40px; padding: 0 14px; border-radius: $radius; background: #202020; color: $sub; font-size: 0.8rem; pointer-events: auto; }
+
+// the top and the bottom area: a part at the start, one in the middle, one at the end
+.frame__top, .frame__bottom { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; align-content: center; padding: 0 8px; }
+.frame__top { grid-row: 1; }
+.frame__bottom { grid-row: 5; }
+.frame__top > *, .frame__bottom > * { grid-row: 1; }   // one line, though a moved part shares a column with a hidden one
+.frame__start, .frame__end, .frame__keys { display: flex; flex-direction: row; align-items: center; align-content: center; }
+.frame__start { grid-column: 1; justify-self: start; }
+.frame__end, .frame__keys { grid-column: 3; justify-self: end; }
+
+.frame__profile, .frame__rear { display: flex; flex-direction: row; align-items: center; align-content: center; height: 40px; padding: 0 14px; border-radius: $radius; background: #202020; color: $sub; font-size: 0.8rem; }
+.frame__profile .icon { margin-right: 8px; }
+.frame__rear { display: none; margin-left: 8px; }
+.rear .frame__rear { display: flex; }
+.frame__device { grid-column: 2; color: $sub; font-size: 0.8rem; white-space: nowrap; }
+// a state shown, and the close button: without a background until the pointer is on it
+.frame button.frame__state { min-width: 40px; margin-right: 8px; padding: 0 8px; background: transparent; span { margin-left: 6px; } }
+.frame button.frame__close { width: 40px; padding: 0; background: transparent; }
+
+// the arrows to the faces of the device: the side ones in the middle of the screen's height, the others over and under the drawing
+.frame button.frame__arrow { align-self: center; justify-self: center; width: 40px; padding: 0; background: transparent; }
+.frame__arrow[data-side='left'] { grid-column: 1; grid-row: 1 / -1; }
+.frame__arrow[data-side='right'] { grid-column: 3; grid-row: 1 / -1; }
+.frame__arrow[data-side='up'] { grid-column: 2; grid-row: 2; }
+.frame__arrow[data-side='down'] { grid-column: 2; grid-row: 4; }
+@media (hover: hover) { .frame button.frame__arrow:hover, .frame button.frame__close:hover, .frame button.frame__state:hover { background: #202020; } }
+
+// the message: two lines, the middle of the whole on the lower line of the shape the tags stand on, or on the upper one
+.frame__message {
+  position: absolute;
+  top: var(--guide-bottom, calc(100% - #{$footer + 88px}));
+  left: calc(50% + var(--rail) / 2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-content: flex-start;
+  width: max-content;
+  line-height: 1.45;
+  color: $sub;
+  font-size: 0.8rem;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+.frame__message[data-at='top'] { top: var(--guide-top, #{$header + 88px}); }
+.frame__message-main { color: $text; font-weight: 600; }
+
+.frame__mode { grid-column: 1; justify-self: start; .icon { margin-right: 6px; } }
+.frame button.frame__mode.is-current { background: $accent; color: #fff; }
+.frame__keys { .icon { margin-right: 6px; } button + button { margin-left: 8px; } }
+
+.frame__notice { grid-column: 2; display: flex; flex-direction: row; align-items: center; align-content: center; max-width: 520px; min-height: 40px; padding: 0 18px; border-radius: 40px; background: $accent; color: #fff; font-size: 0.8rem; word-break: keep-all; pointer-events: auto; }
+.frame__notice .icon { margin-right: 6px; }
+.frame__notice:has(.frame__dismiss:not([hidden])) { padding-right: 0; }
+.frame__notice:not(.is-shown), .frame__arrow.is-off { opacity: 0; visibility: hidden; }
+// the button of the notice: it does not light up under the pointer, only its mark turns from faint to full
+.frame button.frame__dismiss { width: 40px; margin-left: 14px; padding: 0; border-radius: 40px; background: transparent; color: #fff; &[hidden] { display: none; } }
+.frame__dismiss .icon { margin-right: 0; opacity: .7; }
+@media (hover: hover) { .frame button.frame__dismiss:hover { box-shadow: none; .icon { opacity: 1; } } }
+
+// --- what each screen shows ---
+// the arrows, the message and the mode belong to the mapping screen
+.app:not([data-view='buttons']) :is(.frame__arrow, .frame__message, .frame__mode),
+// zoomed into an input: the profile, the mode and the notice stay
+.zoomed :is(.frame__device, .frame__end, .frame__arrow, .frame__message, .frame__keys),
+// the touch page is the display itself: nothing over the top of it
+.app[data-view='touch'] .frame__top { opacity: 0; visibility: hidden; }
+// zoomed: they stand opposite to the side menu
+.zoomed.menu-left .frame__start { grid-column: 3; justify-self: end; }
+.zoomed.menu-left .frame__mode { grid-column: 3; justify-self: end; }

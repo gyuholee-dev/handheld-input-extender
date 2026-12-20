@@ -7,6 +7,7 @@ import { INPUTS } from '@/lib/inputs';
 import { press } from '../screen/actions';
 import { isStick } from '../screen/catalog';
 import { $, app } from '../screen/dom';
+import { render } from '../screen/render';
 import { state } from '../screen/state';
 import { RING, TOP_RING } from '../screen/tag-layout';
 
@@ -45,8 +46,8 @@ addEventListener('message', ({ data }) => {
   if (typeof data?.brightness === 'number') app.style.setProperty('--picture-brightness', `${data.brightness}%`);
   if (typeof data?.picture === 'boolean') app.classList.toggle('no-picture', !data.picture);
   if (data?.face && !state.selected) {          // chosen, not toggled: front, rear (back) or top
-    app.classList.toggle('rear', data.face === 'rear');
-    app.classList.toggle('from-top', data.face === 'top');
+    state.face = data.face === 'rear' ? 'back' : data.face;
+    render();
   }
   const id: unknown = data?.key;
   if (typeof id !== 'string' || !(id in INPUTS || isStick(id))) return;
