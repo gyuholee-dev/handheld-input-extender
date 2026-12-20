@@ -5,7 +5,7 @@ import { $, app } from './dom';
 import { CENTRE_X, mirror } from './geometry';
 import { state } from './state';
 
-const WHOLE = { x: CENTRE_X, y: 270, width: 940, height: 390 };   // the device with room round it
+const WHOLE = { x: CENTRE_X, y: 266, width: 940, height: 390 };   // the device with room round it; y is the middle of the device and its display
 const DISPLAY = { x: CENTRE_X, y: 266, width: 440, height: 290 };  // the drawn display, when the touch view is shown
 const SELECTED_SCALE = { stick: 3.4, dpad: 3.2, top: 2.4, button: 3.2 };
 const PANEL_MARGIN = 32;                 // between the zoomed input's half of the screen and the side menu

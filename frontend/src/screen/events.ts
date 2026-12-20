@@ -112,6 +112,7 @@ function bindSensitivity(): void {
 /** the switch between moving about and pressing what is to be mapped */
 function bindMode(): void {
   $('.mode').addEventListener('click', () => { state.pressing = !state.pressing; render(); });
+  $('.mock__mode').addEventListener('click', () => { state.pressing = !state.pressing; render(); });      // temporary (styles/_mockup.scss)
 }
 
 export function bind(): void {

@@ -17,6 +17,8 @@ export function iconSource(name: string, prefix: string): string {
   return svg.slice(svg.indexOf('<svg')).replaceAll('id="', `id="${prefix}-`).replaceAll('url(#', `url(#${prefix}-`);
 }
 
+// (each copy has ids of its own: a mask named twice on the page is taken from the first, and is lost where that one is hidden)
+let copies = 0;
 export function setIcon(element: Element, name: string): void {
-  element.innerHTML = iconSource(name, name);
+  element.innerHTML = iconSource(name, `${name}-${++copies}`);
 }

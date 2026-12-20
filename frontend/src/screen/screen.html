@@ -58,6 +58,9 @@
         <g class="camera">
 
           <g class="face face--front">
+            <!-- the volume buttons come before the body: its outline is drawn over their feet -->
+            <path class="part edge" data-part="VolumeDown" d="M768 118V115.5Q768 114 769.5 114H786.5Q788 114 788 115.5V118"/>
+            <path class="part edge" data-part="VolumeUp" d="M796 118V115.5Q796 114 797.5 114H814.5Q816 114 816 115.5V118"/>
             <path d="M427.5 118L852.5 118Q854 118 855.29 118.77L857.71 120.23Q859 121 860.5 121L924 121A49 53 0 0 1 970.92 158.85Q971.3 160.3 972.62 161.02L977.88 163.88Q979.2 164.6 979.43 166.08A56 56 0 0 1 980 174L980 184.5Q980 186 978.94 187.06L977.06 188.94Q976 190 976 191.5L976 248.5Q976 250 977.06 251.06L978.94 252.94Q980 254 980 255.5L980 264.5Q980 266 978.94 267.06L977.06 268.94Q976 270 976 271.5L976 328.5Q976 330 977.06 331.06L978.94 332.94Q980 334 980 335.5L980 358Q980 414 924 414L356 414Q300 414 300 358L300 174A56 56 0 0 1 300.57 166.08Q300.8 164.6 302.12 163.88L307.38 161.02Q308.7 160.3 309.08 158.85A49 53 0 0 1 356 121L419.5 121Q421 121 422.29 120.23L424.71 118.77Q426 118 427.5 118Z" class="body"/>
             <path d="M356 128L419.5 128Q421 128 422.25 127.17L425.75 124.83Q427 124 428.5 124L851.5 124Q853 124 854.25 124.83L857.75 127.17Q859 128 860.5 128L924 128C925.8 128.3 931.3 128.7 934.6 129.9C938 131 941.3 132.9 944.1 135.1C947 137.3 949.5 140.1 951.7 143C953.8 145.9 955.6 149.2 957 152.6C958.3 155.9 959.3 159.5 960 163.1C960.7 166.7 960.8 172.2 961 174L961 322A87 86 0 0 1 874 408L406 408A87 86 0 0 1 319 322L319 174C319.2 172.2 319.3 166.7 320 163.1C320.7 159.5 321.7 155.9 323 152.6C324.4 149.2 326.2 145.9 328.3 143C330.5 140.1 333 137.3 335.9 135.1C338.7 132.9 342 131 345.4 129.9C348.7 128.7 354.2 128.3 356 128Z" class="line"/>
 
@@ -131,8 +134,6 @@
             <rect class="line" x="898" y="343" width="20" height="20" rx="2"/>
 
             <!-- 볼륨 버튼: 윗면 오른쪽에 살짝 튀어나온다. 누르면 윗면에서 지정한다 -->
-            <path class="part edge" data-part="VolumeDown" d="M768 118V115.5Q768 114 769.5 114H786.5Q788 114 788 115.5V118"/>
-            <path class="part edge" data-part="VolumeUp" d="M796 118V115.5Q796 114 797.5 114H814.5Q816 114 816 115.5V118"/>
 
             <!-- 범퍼는 모서리를 ㄱ자로 감싸고, 옆면 버튼은 오른쪽 옆면에 붙어 있다 -->
             <path class="part edge" data-part="LeftBumper" d="M420.19 119.74L417.31 115.26Q416.5 114 415 114L356 114A56 60 0 0 0 303.47 153.28Q303 154.7 303.54 156.1L305.26 160.5Q305.8 161.9 307.11 161.18L307.39 161.02Q308.7 160.3 309.08 158.85A49 53 0 0 1 356 121L419.5 121Q421 121 420.19 119.74Z"/><path class="accent-edge" d="M420.19 119.74L417.31 115.26Q416.5 114 415 114L356 114A56 60 0 0 0 303.47 153.28Q303 154.7 303.54 156.1L305.26 160.5"/>
@@ -166,7 +167,7 @@
           </g>
 
           <!-- 위에서 내려다본 모습: 아래쪽이 화면이 있는 앞면이다. 그림만 있고 선택은 앞면과 뒷면에서 한다 -->
-          <g class="face face--top">
+          <g class="face face--top" transform="translate(0 -1.5)">
             <!-- 스틱: 봉은 본체의 앞쪽 가장자리(y321)에서 시작해 밖으로 나온다 (왼쪽 x372, 오른쪽 x908) -->
             <rect class="flat edge" x="364" y="321" width="16" height="16"/><rect class="flat edge" x="347" y="337" width="50" height="13" rx="6.5"/><path class="line" d="M347.7 346.5H396.3" stroke-dasharray="1 2"/>
             <rect class="flat edge" x="900" y="321" width="16" height="16"/><rect class="flat edge" x="883" y="337" width="50" height="13" rx="6.5"/><path class="line" d="M883.7 346.5H932.3" stroke-dasharray="1 2"/><path class="body" d="M338 321C314 321 300 308 300 285V260C300 232 322 214 348 214C396 214 398 269 438 269H842C882 269 884 214 932 214C958 214 980 232 980 260V285C980 308 966 321 942 321Z"/>
@@ -195,6 +196,8 @@
 
           <g class="face face--back">
             <!-- 뒤에서 본 모습: 화면 왼쪽이 오른쪽 컨트롤러다. 윤곽은 앞면을 좌우로 뒤집어 쓴다 -->
+            <path class="part edge" data-part="VolumeDown" d="M512 118V115.5Q512 114 510.5 114H493.5Q492 114 492 115.5V118"/>
+            <path class="part edge" data-part="VolumeUp" d="M484 118V115.5Q484 114 482.5 114H465.5Q464 114 464 115.5V118"/>
             <path d="M427.5 118L852.5 118Q854 118 855.29 118.77L857.71 120.23Q859 121 860.5 121L924 121A49 53 0 0 1 970.92 158.85Q971.3 160.3 972.62 161.02L977.88 163.88Q979.2 164.6 979.43 166.08A56 56 0 0 1 980 174L980 184.5Q980 186 978.94 187.06L977.06 188.94Q976 190 976 191.5L976 248.5Q976 250 977.06 251.06L978.94 252.94Q980 254 980 255.5L980 264.5Q980 266 978.94 267.06L977.06 268.94Q976 270 976 271.5L976 328.5Q976 330 977.06 331.06L978.94 332.94Q980 334 980 335.5L980 358Q980 414 924 414L356 414Q300 414 300 358L300 174A56 56 0 0 1 300.57 166.08Q300.8 164.6 302.12 163.88L307.38 161.02Q308.7 160.3 309.08 158.85A49 53 0 0 1 356 121L419.5 121Q421 121 422.29 120.23L424.71 118.77Q426 118 427.5 118Z" class="body" transform="translate(1280 0) scale(-1 1)"/>
             <!-- 모서리는 트리거의 선이 대신한다 -->
             <path class="line" d="M319 173.5V322A87 86 0 0 0 406 408H874A87 86 0 0 0 961 322V173.5M430 124H850"/>
@@ -215,8 +218,6 @@
             <rect class="line vent" x="714" y="222" width="12" height="88" rx="6"/>
 
             <!-- 윗면의 볼륨 버튼 (뒤에서는 왼쪽) -->
-            <path class="part edge" data-part="VolumeDown" d="M512 118V115.5Q512 114 510.5 114H493.5Q492 114 492 115.5V118"/>
-            <path class="part edge" data-part="VolumeUp" d="M484 118V115.5Q484 114 482.5 114H465.5Q464 114 464 115.5V118"/>
 
             <!-- 범퍼와 옆면 버튼 (그림만, 선택은 앞면에서) -->
             <path class="flat edge" d="M420.19 119.74L417.31 115.26Q416.5 114 415 114L356 114A56 60 0 0 0 303.47 153.28Q303 154.7 303.54 156.1L305.26 160.5Q305.8 161.9 307.11 161.18L307.39 161.02Q308.7 160.3 309.08 158.85A49 53 0 0 1 356 121L419.5 121Q421 121 420.19 119.74Z"/>
@@ -377,6 +378,33 @@
 
     <!-- the input mode -->
     <button class="mode">눌러서 입력</button>
+
+    <!-- temporary: the places of the messages and buttons are tried out here (styles/_mockup.scss) -->
+    <div class="mock">
+      <div class="mock__top">
+        <span class="mock__name"></span>
+        <button class="mock__mode">눌러서 입력</button>
+        <button class="mock__close" aria-label="닫기"><i class="icon" data-icon="close"></i></button>
+      </div>
+      <div class="mock__message">
+        <div class="hint"><span class="hint__main">바꿀 버튼을 누르세요</span><span class="hint__rest">· 스틱은 원하는 방향으로 미세요 · Legion L·R은 그림에서 터치</span></div>
+      </div>
+      <div class="mock__message mock__message--bottom">
+        <span>임시 안내: 이 자리에 아래쪽 메시지가 표시됩니다</span>
+      </div>
+      <button class="mock__side mock__side--left" aria-label="이전"><i class="icon" data-icon="chevron-left"></i></button>
+      <button class="mock__side mock__side--right" aria-label="다음"><i class="icon" data-icon="chevron-right"></i></button>
+      <div class="mock__bottom">
+        <div class="mock__notice">
+          <span>데몬에 연결할 수 없습니다.</span>
+          <button class="mock__dismiss" aria-label="알림 닫기"><i class="icon" data-icon="close"></i></button>
+        </div>
+        <div class="mock__keys">
+          <button class="mock__button"><i class="icon" data-icon="a"></i>선택</button>
+          <button class="mock__button"><i class="icon" data-icon="b"></i>뒤로</button>
+        </div>
+      </div>
+    </div>
 
     <!-- web access while the device's own app is in use -->
     <div class="locked" hidden></div>

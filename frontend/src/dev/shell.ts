@@ -81,7 +81,11 @@ picker.addEventListener('input', () => {
   sendBackground();
 });
 // the screen's aids come after its page: sent a moment after it has loaded
-frame.addEventListener('load', () => setTimeout(sendBackground, 300));
+// (temporary: the grid lines are on from the start - the button is is-current in dev/index.html)
+frame.addEventListener('load', () => setTimeout(() => {
+  sendBackground();
+  send({ grid: $('.controls__grid').classList.contains('is-current') });
+}, 300));
 
 // the list of the icons (icons.html) takes the place of the device screen while its button is on
 $('.controls__icons').addEventListener('click', (event) => {

@@ -56,6 +56,8 @@ export function start(api: Api): void {
   const close = $('.header__close');
   close.hidden = !shell?.win;
   close.addEventListener('click', () => shell?.win?.close());
+  $('.mock__close').addEventListener('click', () => shell?.win?.close());      // temporary (styles/_mockup.scss)
+  $('.mock__dismiss').addEventListener('click', () => { $('.mock__notice').hidden = true; });
   capture = watchPressing(api);
   $('.app').addEventListener('click', () => capture());
   document.addEventListener('visibilitychange', () => {

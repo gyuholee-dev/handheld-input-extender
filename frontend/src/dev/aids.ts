@@ -8,6 +8,7 @@ import { press } from '../screen/actions';
 import { isStick } from '../screen/catalog';
 import { $, app } from '../screen/dom';
 import { state } from '../screen/state';
+import { RING, TOP_RING } from '../screen/tag-layout';
 
 // the buttons that move about while they are not taken as the input to map: the keys electron/control.js makes of them
 const KEYS: Record<string, KeyboardEventInit> = {
@@ -20,6 +21,14 @@ const lines = document.createElement('div');
 lines.className = 'grid-lines';
 $('.main').append(lines);
 
+// the shapes the tags stand on (screen/tag-layout.ts), on the drawing of each face; shown with the grid lines
+for (const [face, ring] of [['front', RING], ['back', RING], ['top', TOP_RING]] as const) {
+  const shape = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  Object.entries({ class: 'guide-ring', x: ring.left, y: ring.top, width: ring.right - ring.left, height: ring.bottom - ring.top, rx: ring.radius })
+    .forEach(([name, value]) => shape.setAttribute(name, String(value)));
+  $(`.face--${face}`).append(shape);
+}
+
 // the samples of the font sizes (base 20px = 1rem), in the middle of the touch page
 const SIZES = ['0.8rem · 16px', '1rem · 20px', '1.2rem · 24px', '1.4rem · 28px', '2rem · 40px'];
 const sample = document.createElement('ul');
@@ -28,7 +37,10 @@ sample.append(...SIZES.map((size) => Object.assign(document.createElement('li'),
 $('.touch__area').append(sample);
 
 addEventListener('message', ({ data }) => {
-  if (typeof data?.grid === 'boolean') lines.classList.toggle('is-on', data.grid);
+  if (typeof data?.grid === 'boolean') {
+    lines.classList.toggle('is-on', data.grid);
+    app.classList.toggle('has-grid', data.grid);
+  }
   if (typeof data?.background === 'string') app.style.backgroundColor = data.background;
   if (data?.face && !state.selected) {          // chosen, not toggled: front, rear (back) or top
     app.classList.toggle('rear', data.face === 'rear');

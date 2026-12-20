@@ -6,6 +6,7 @@ import { $, $$, app, part } from './dom';
 import { drawPanel, drawSlots } from './panel';
 import { state } from './state';
 import { drawTags } from './tags';
+import { RING } from './tag-layout';
 
 const SLOTS_RADIUS = { stick: 23, dpad: 32 };   // the radius on the drawing of a stick's hole and of the d-pad's, which the slots stand round
 
@@ -33,6 +34,8 @@ export function render(): void {
   app.classList.toggle('listing', listing);
   $('.mode').classList.toggle('is-current', state.pressing);
   $('.mode').setAttribute('aria-pressed', String(state.pressing));
+  $('.mock__mode').classList.toggle('is-current', state.pressing);      // temporary (styles/_mockup.scss)
+  $('.mock__mode').setAttribute('aria-pressed', String(state.pressing));
   $$('.rail [data-view]').forEach((button) => button.classList.toggle('is-current', button.dataset.view === view));
   const on = (attribute: string) => $$<SVGElement>(`[data-${attribute}]`)
     .forEach((element) => element.classList.toggle('is-on', element.dataset[attribute] === selected));
@@ -40,9 +43,16 @@ export function render(): void {
   markMapped();
   drawTags();
   $('.corner__name').textContent = state.name;
+  $('.mock__name').textContent = state.name;      // temporary (styles/_mockup.scss)
 
   const shot = camera();
   $('.camera').style.transform = `translate(${shot.x}px, ${shot.y}px) scale(${shot.scale})`;
+  // temporary (styles/_mockup.scss): where the shape of the tags begins and ends on screen - the message areas reach to there
+  if (view === 'buttons' && !selected) {
+    const onScreen = (y: number) => `${$('.content').offsetTop + shot.y + y * shot.scale}px`;
+    app.style.setProperty('--guide-top', onScreen(RING.top));
+    app.style.setProperty('--guide-bottom', onScreen(RING.bottom));
+  }
   if (view === 'touch' && !selected) place($('.touch__area'), part('Screen')!.getBBox(), shot);
   if (!selected) return;                 // the side menu and the slots leave as they are
   app.classList.toggle('menu-left', !!shot.menuLeft);

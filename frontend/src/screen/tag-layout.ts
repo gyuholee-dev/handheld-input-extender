@@ -16,7 +16,7 @@ export const TAG_HEIGHT = 30;            // of a block: its icon with the outlin
 const TAG_SPACE = 8;                     // between the edges of two blocks that are next to each other
 
 // the front and the back are the same shape; the top view is a lower shape: its blocks stand on a shape of their own, in the same way
-export const RING = { left: 256, right: 1024, top: 70, bottom: 458, radius: 50 };
+export const RING = { left: 256, right: 1024, top: 72, bottom: 460, radius: 50 };   // its middle is that of the device (266)
 export const TOP_RING = { left: 256, right: 1024, top: 170, bottom: 365, radius: 50 };
 export const SCREEN = { left: 420, right: 860 };   // the tags below stand outside these (a little outside the display)
 
