@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// While the app's layer is over the screen the game under it is held to 30 frames, and with it how often gamescope draws
+// While the app's layer is over the screen the game under it is held to 45 frames, and with it how often gamescope draws
 // the layers and works the blur out. It is Steam's own frame limit that is set, so Steam keeps it there itself.
 import { addEventListener, removeEventListener } from "@decky/api";
 
@@ -7,7 +7,7 @@ import { getState, log } from "./api";
 import type { State } from "./types";
 
 const WHILE_SHOWN = {
-  gamescope_app_target_framerate: 30,
+  gamescope_app_target_framerate: 45,
   gamescope_enable_app_target_framerate: true,
   gamescope_disable_framelimit: false,
 };

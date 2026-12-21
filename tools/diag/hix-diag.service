@@ -1,0 +1,12 @@
+[Unit]
+Description=Input Extender: keeps the evidence of Steam's UI stopping (tools/diag/watch.py)
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/hix-diag/watch.py /var/log/hix-diag
+Restart=always
+RestartSec=5
+Nice=10
+
+[Install]
+WantedBy=multi-user.target
