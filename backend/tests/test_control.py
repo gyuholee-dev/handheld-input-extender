@@ -47,6 +47,21 @@ def test_the_app_is_controlled_only_while_it_is_the_one_used(tmp_path):
     assert told == [{"source": "South", "pressed": True}, None] and controller.effective().id == passthrough().id
 
 
+def test_the_buttons_are_the_apps_from_the_moment_the_plugin_opens_it(tmp_path):
+    controller = Controller(Store(config.Paths(data=tmp_path, runtime=tmp_path, devices=tmp_path)), [], lambda: True)
+    controller.report_game("1", "Game", ["1"])
+    assert controller.effective().id != CONTROL_ID      # a game is on screen
+    controller.report_app_opening(True)
+    assert controller.effective().id == CONTROL_ID      # the button that opened the app is not the game's
+    controller.report_app_opening(False)                # it did not come up
+    assert controller.effective().id != CONTROL_ID
+    controller.report_app_opening(True)
+    controller.start_control(lambda event: None, on_screen=True)
+    assert controller.opening is False and controller.effective().id == CONTROL_ID      # it is there: it asks for them itself
+    controller.report_steam_ui(True)
+    assert controller.effective().id == CONTROL_ID      # over Steam's menu, as before
+
+
 def test_the_sticks_are_a_mouse_while_the_app_is_controlled():
     written, now = [], [0.0]
     mouse = SimpleNamespace(ensure=lambda needed: None, relative=lambda code, value, device: written.append((code, value)), sync=lambda device: None)

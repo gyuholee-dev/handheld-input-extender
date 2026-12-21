@@ -58,6 +58,9 @@ class Client:
         self.steam_ui_open = open_
         return self.request("PUT", "/state/steam-ui", {"open": open_})
 
+    def report_app_opening(self, opening: bool):
+        return self.request("PUT", "/state/app-opening", {"opening": opening})
+
     def log(self, level: str, message: str) -> None:
         """Into the daemon's log; lost when the daemon cannot be reached (the plugin's own log keeps it too)."""
         self.request("POST", "/log", {"source": "decky", "records": [{"level": level, "message": message[:4000]}]})

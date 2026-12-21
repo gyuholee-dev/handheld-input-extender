@@ -52,6 +52,10 @@ class SteamUiReport(Strict):
     open: bool
 
 
+class AppOpeningReport(Strict):
+    opening: bool
+
+
 class Record(Strict):
     level: Literal["debug", "info", "warn", "error"]
     message: str = Field(max_length=4000)
@@ -112,6 +116,12 @@ def game(body: GameReport, request: Request, control: Controller = Depends(contr
 @router.put("/state/steam-ui")
 def steam_ui(body: SteamUiReport, control: Controller = Depends(controller)) -> dict[str, Any]:
     control.report_steam_ui(body.open)
+    return control.state()
+
+
+@router.put("/state/app-opening")
+def app_opening(body: AppOpeningReport, control: Controller = Depends(controller)) -> dict[str, Any]:
+    control.report_app_opening(body.opening)
     return control.state()
 
 

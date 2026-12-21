@@ -64,6 +64,9 @@ class Plugin:
     async def report_steam_ui(self, open_: bool):
         return await self._call(self.client.report_steam_ui, open_)
 
+    async def report_app_opening(self, opening: bool):
+        return await self._call(self.client.report_app_opening, opening)
+
     async def open_app(self):
         # started in the user's session, not by Steam. A second start while the app runs (it may be in the background) brings
         # that one to the screen and ends (the app sees to it)
@@ -91,6 +94,8 @@ class Plugin:
         # the app, if it runs, watches this file and makes way for Steam's menu
         with open(f"/run/user/{os.getuid()}/hix-yield", "w") as file:
             file.write("1")
+        # an app that did not come up must not keep the buttons: the menu that opens is the way out of it
+        await self._call(self.client.report_app_opening, False)
 
     async def log(self, level: str, message: str):
         await asyncio.get_running_loop().run_in_executor(None, self.client.log, level, message)

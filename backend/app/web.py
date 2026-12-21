@@ -24,7 +24,7 @@ from starlette.staticfiles import StaticFiles
 log = logging.getLogger(__name__)
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; "
        "connect-src 'self'; frame-src 'self' http://127.0.0.1:*; object-src 'none'; base-uri 'self'; frame-ancestors 'self'")
-INTERNAL = {("PUT", "/api/state/game"), ("PUT", "/api/state/steam-ui"), ("GET", "/api/control"),
+INTERNAL = {("PUT", "/api/state/game"), ("PUT", "/api/state/steam-ui"), ("PUT", "/api/state/app-opening"), ("GET", "/api/control"),
             ("PUT", "/api/backdrop")}     # not the screens'
 STREAMS = ("/api/events", "/api/capture", "/api/overlay/stream")
 MAX_STREAMS = 8          # open pages that follow changes; each one holds a thread

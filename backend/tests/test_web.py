@@ -51,6 +51,7 @@ def test_what_is_not_the_screens_stays_on_the_device(web):
     client, _ = web
     assert client.put("/api/state/game", json={}).status_code == 403
     assert client.put("/api/state/steam-ui", json={}).status_code == 403
+    assert client.put("/api/state/app-opening", json={}).status_code == 403
     assert client.get("/api/control").status_code == 403
 
 

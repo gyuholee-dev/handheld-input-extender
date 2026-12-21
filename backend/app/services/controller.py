@@ -47,6 +47,7 @@ class Controller:
         self.keyboard = False               # a real keyboard was used last, not the controller (services/keyboard.py)
         self.control = None                 # the device's own app, while it wants to be worked with the controller
         self.control_on_screen = False      # it says itself that its window is the screen (Steam did not start it, so no plugin can)
+        self.opening = False                # the plugin is opening the app: it has the buttons before it is there to take them
         self.steam_ui_open = False          # Steam's menu, a dialog, its keyboard or its own screens are what is shown
         self.freezer = Freezer()
         self.freezer.thaw_all()             # left so by a daemon that did not end by itself
@@ -67,6 +68,8 @@ class Controller:
         long as it asks (it does while its window has the focus), in game mode while it is on screen."""
         if self.capture:
             return capturing()
+        if self.opening:
+            return controlling()      # the button that opens the app is still held: it must not reach the game while Steam's menu closes
         on_screen = self.own_app or bool(self.control and self.control_on_screen)
         # the app's own layer is over Steam's screens too, so they do not keep the controller from it: it goes away for Steam's menus
         over_all = bool(self.control and self.control_on_screen)
@@ -115,6 +118,7 @@ class Controller:
         call takes over (the app connects again)."""
         with self.lock:
             before, self.control = self.control, listener
+            self.opening = False      # it is there: it takes the buttons itself
             self.control_on_screen = on_screen
             if before:
                 before(None)
@@ -133,6 +137,13 @@ class Controller:
         listener = self.control      # not under the lock, as in captured
         if listener:
             listener({"source": source, "pressed": pressed})
+
+    def report_app_opening(self, opening: bool) -> None:
+        """The plugin starts the app (True), until it has connected (start_control) or the plugin says it did not come up (False)."""
+        with self.lock:
+            if opening != self.opening:
+                self.opening = opening
+                self.refresh()
 
     def report_steam_ui(self, open_: bool) -> None:
         with self.lock:
