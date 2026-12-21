@@ -16,6 +16,7 @@ const CONFIRM = '.frame__dismiss';
 
 let opener: HTMLElement | null = null;                       // what opened the side menu of an input, to go back to
 let interrupted: HTMLElement | null = null;                  // what had the focus when an error asked to be confirmed
+let cursor: { x: number; y: number } | null = null;          // where the mouse or the touch was last
 
 const marked = () => document.querySelector<HTMLElement>(`[${MARK}]`);
 /** an element the focus can go to: of the page or of the drawing */
@@ -66,6 +67,20 @@ function nearest(from: Box, elements: Target[], way: string): Target | null {
     const aside = Math.max(0, d1 - c2, c1 - d2);
     const offLine = vertical ? aside > ahead * 2 : aside > 0;
     const value = (offLine ? 100000 : 0) + gap + aside * 4 + ahead * 0.1 + Math.abs(middle(across(box)) - middle(across(from))) * 0.2;
+    if (value < score) { score = value; best = element; }
+  }
+  return best;
+}
+
+/** the thing nearest to the last place of the cursor (a mouse or a touch), where the focus comes back to after a click let go of it */
+function nearCursor(): Target | undefined {
+  if (!cursor) return undefined;
+  const { x, y } = cursor;
+  let best: Target | undefined;
+  let score = Infinity;
+  for (const element of $$(FOCUSABLE).filter(reachable)) {
+    const box = element.getBoundingClientRect();
+    const value = Math.hypot(Math.max(0, box.left - x, x - box.right), Math.max(0, box.top - y, y - box.bottom));
     if (value < score) { score = value; best = element; }
   }
   return best;
@@ -134,7 +149,12 @@ export function navigate(key: string): boolean {
   // left and right stay with a slider
   if (active?.matches('input[type=range]') && (key === 'ArrowLeft' || key === 'ArrowRight')) return false;
   stay();
-  if (!active || !reachable(active)) { go(home()); return true; }
+  if (!active || !reachable(active)) {
+    const from = !active ? nearCursor() : undefined;      // after a click: at the cursor; when what had it left the screen: at home
+    cursor = null;
+    go(from ?? home());
+    return true;
+  }
   go(nearest(boxOf(active), $$(FOCUSABLE).filter((element) => element !== active && reachable(element)), key));
   return true;
 }
@@ -149,6 +169,15 @@ export function bindNavigation(): void {
     } else if (navigate(event.key)) event.preventDefault();
   });
   app.addEventListener('focusin', (event) => { const target = event.target as Element; if (target.matches(':focus-visible')) mark(target); });
-  // a click with the mouse or a touch (not Enter, which has no position) lets go of the mark
-  app.addEventListener('click', (event) => { if (event.detail) { mark(null); opener = null; } }, true);
+  app.addEventListener('pointermove', (event) => { cursor = { x: event.clientX, y: event.clientY }; });
+  app.addEventListener('pointerdown', (event) => { cursor = { x: event.clientX, y: event.clientY }; });
+  // a click with the mouse or a touch (not Enter, which has no position) lets go of the mark, and of the focus of the button it
+  // pressed: else that button keeps the browser's focus and answers Enter of the controller (A) without a mark
+  app.addEventListener('click', (event) => {
+    if (!event.detail) return;
+    mark(null);
+    opener = null;
+    const focused = document.activeElement;
+    if (focused instanceof HTMLButtonElement && app.contains(focused)) focused.blur();
+  }, true);
 }

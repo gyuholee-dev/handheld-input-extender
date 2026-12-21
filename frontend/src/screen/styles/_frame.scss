@@ -15,8 +15,8 @@
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: $header 1fr $header;
-  grid-template-rows: $header $header 1fr $footer $footer;
+  grid-template-columns: $arrow-row 1fr $arrow-row;
+  grid-template-rows: $header $arrow-row 1fr $arrow-row $footer;
   padding-left: var(--rail);
   pointer-events: none;
   transition: padding-left $move;
@@ -28,10 +28,12 @@
 .frame__start, .frame__device, .frame__end, .frame__arrow, .frame__message, .frame__mode, .frame__notice, .frame__keys {
   transition: opacity $fade, visibility $fade;
 }
-.frame button { flex: none; height: 40px; padding: 0 14px; border-radius: $radius; background: #202020; color: $sub; font-size: 0.8rem; pointer-events: auto; }
+.frame button { flex: none; height: 31.833px; padding: 0 11.142px; border-radius: $radius; background: #202020; color: $sub; font-size: $text-3; pointer-events: auto; }
+// a button without a box of its own: it stands on the picture, in white
+.frame button.is-plain { background: transparent; color: $text-strong; }
 
 // the top and the bottom area: a part at the start, one in the middle, one at the end
-.frame__top, .frame__bottom { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; align-content: center; padding: 0 8px; }
+.frame__top, .frame__bottom { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; align-content: center; padding: 0 6.367px; }
 .frame__top { grid-row: 1; }
 .frame__bottom { grid-row: 5; }
 .frame__top > *, .frame__bottom > * { grid-row: 1; }   // one line, though a moved part shares a column with a hidden one
@@ -39,27 +41,26 @@
 .frame__start { grid-column: 1; justify-self: start; }
 .frame__end, .frame__keys { grid-column: 3; justify-self: end; }
 
-.frame__profile, .frame__rear { display: flex; flex-direction: row; align-items: center; align-content: center; height: 40px; padding: 0 14px; border-radius: $radius; background: #202020; color: $sub; font-size: 0.8rem; }
-.frame__profile .icon { margin-right: 8px; }
-.frame__rear { display: none; margin-left: 8px; }
+.frame__profile, .frame__rear { display: flex; flex-direction: row; align-items: center; align-content: center; height: 31.833px; padding: 0 11.142px; border-radius: $radius; background: #202020; color: $sub; font-size: $text-3; }
+.frame__profile .icon { margin-right: 6.367px; }
+.frame__rear { display: none; margin-left: 6.367px; }
 .rear .frame__rear { display: flex; }
-.frame__device { grid-column: 2; color: $sub; font-size: 0.8rem; white-space: nowrap; }
+.frame__device { grid-column: 2; color: $text-strong; font-size: $text-3; white-space: nowrap; }
 // a state shown, and the close button: without a background until the pointer is on it
-.frame button.frame__state { min-width: 40px; margin-right: 8px; padding: 0 8px; background: transparent; span { margin-left: 6px; } }
-.frame button.frame__close { width: 40px; padding: 0; background: transparent; }
+.frame button.frame__state { min-width: 31.833px; margin-right: 6.4px; padding: 0 6.367px; span { margin-left: 4.775px; } }
+.frame button.frame__close { width: 31.833px; padding: 0; }
 
 // the arrows to the faces of the device: the side ones in the middle of the screen's height, the others over and under the drawing
-.frame button.frame__arrow { align-self: center; justify-self: center; width: 40px; padding: 0; background: transparent; }
+.frame button.frame__arrow { align-self: center; justify-self: center; width: 31.833px; padding: 0; }
 .frame__arrow[data-side='left'] { grid-column: 1; grid-row: 1 / -1; }
 .frame__arrow[data-side='right'] { grid-column: 3; grid-row: 1 / -1; }
 .frame__arrow[data-side='up'] { grid-column: 2; grid-row: 2; }
 .frame__arrow[data-side='down'] { grid-column: 2; grid-row: 4; }
-@media (hover: hover) { .frame button.frame__arrow:hover, .frame button.frame__close:hover, .frame button.frame__state:hover { background: #202020; } }
 
 // the message: two lines, the middle of the whole on the lower line of the shape the tags stand on, or on the upper one
 .frame__message {
   position: absolute;
-  top: var(--guide-bottom, calc(100% - #{$footer + 88px}));
+  top: var(--guide-bottom, calc(100% - #{$footer + 70.032px}));
   left: calc(50% + var(--rail) / 2);
   display: flex;
   flex-direction: column;
@@ -68,23 +69,23 @@
   width: max-content;
   line-height: 1.45;
   color: $sub;
-  font-size: 0.8rem;
+  font-size: $text-3;
   text-align: center;
   transform: translate(-50%, -50%);
 }
-.frame__message[data-at='top'] { top: var(--guide-top, #{$header + 88px}); }
-.frame__message-main { color: $text; font-weight: 600; }
+.frame__message[data-at='top'] { top: var(--guide-top, #{$header + 70.032px}); }
+.frame__message-main { color: $text-strong; font-weight: 600; }
 
-.frame__mode { grid-column: 1; justify-self: start; .icon { margin-right: 6px; } }
+.frame__mode { grid-column: 1; justify-self: start; .icon { margin-right: 4.775px; } }
 .frame button.frame__mode.is-current { background: $accent; color: #fff; }
-.frame__keys { .icon { margin-right: 6px; } button + button { margin-left: 8px; } }
+.frame__keys { button { padding: 0 9.5px; } .icon { width: $bar-icon; height: $bar-icon; margin-right: 8.7px; } }   // Steam's: 19 from the end of a text to the next circle, 10 from a circle to its text, no space between the buttons
 
-.frame__notice { grid-column: 2; display: flex; flex-direction: row; align-items: center; align-content: center; max-width: 520px; min-height: 40px; padding: 0 18px; border-radius: 40px; background: $accent; color: #fff; font-size: 0.8rem; word-break: keep-all; pointer-events: auto; }
-.frame__notice .icon { margin-right: 6px; }
+.frame__notice { grid-column: 2; display: flex; flex-direction: row; align-items: center; align-content: center; max-width: 413.828px; min-height: 31.833px; padding: 0 14.325px; border-radius: 31.833px; background: $accent; color: #fff; font-size: $text-3; word-break: keep-all; pointer-events: auto; }
+.frame__notice .icon { margin-right: 4.775px; }
 .frame__notice:has(.frame__dismiss:not([hidden])) { padding-right: 0; }
-.frame__notice:not(.is-shown), .frame__arrow.is-off { opacity: 0; visibility: hidden; }
+.frame__notice:not(.is-shown) { opacity: 0; visibility: hidden; }
 // the button of the notice: it does not light up under the pointer, only its mark turns from faint to full
-.frame button.frame__dismiss { width: 40px; margin-left: 14px; padding: 0; border-radius: 40px; background: transparent; color: #fff; &[hidden] { display: none; } }
+.frame button.frame__dismiss { width: 31.833px; margin-left: 11.142px; padding: 0; border-radius: 31.833px; background: transparent; color: #fff; &[hidden] { display: none; } }
 .frame__dismiss .icon { margin-right: 0; opacity: .7; }
 @media (hover: hover) { .frame button.frame__dismiss:hover { box-shadow: none; .icon { opacity: 1; } } }
 

@@ -7,20 +7,20 @@
 .slot {
   position: absolute;
   justify-content: space-between;
-  min-width: 128px;   // wider when what it says is longer: it grows away from the middle
-  height: 56px;
-  padding: 0 12px;
-  border: 1px solid #444;
+  min-width: 101.865px;   // wider when what it says is longer: it grows away from the middle
+  height: 44.566px;
+  padding: 0 9.55px;
+  border: 0.796px solid #444;
   opacity: 0;
   pointer-events: none;
   transition: opacity $fade .06s;
 
-  > span:first-child { margin-right: 8px; }
+  > span:first-child { margin-right: 6.367px; }
 
-  &[data-dir='up'] { top: calc(-1 * var(--radius) - 88px); left: 0; transform: translateX(-50%); }
-  &[data-dir='down'] { top: calc(var(--radius) + 32px); left: 0; transform: translateX(-50%); }
-  &[data-dir='left'] { top: -28px; right: calc(var(--radius) + 10px); }
-  &[data-dir='right'] { top: -28px; left: calc(var(--radius) + 10px); }
+  &[data-dir='up'] { top: calc(-1 * var(--radius) - 70.032px); left: 0; transform: translateX(-50%); }
+  &[data-dir='down'] { top: calc(var(--radius) + 25.466px); left: 0; transform: translateX(-50%); }
+  &[data-dir='left'] { top: -22.283px; right: calc(var(--radius) + 7.958px); }
+  &[data-dir='right'] { top: -22.283px; left: calc(var(--radius) + 7.958px); }
   &.is-changed { background: $changed; }
   &.is-on { background: $accent; border-color: $accent-line; }
 }
@@ -30,6 +30,6 @@
   flex-direction: row;
   align-content: flex-start;
   align-items: center;
-  font-size: 0.8rem;
-  .icon { margin-right: 6px; }
+  font-size: $text-3;
+  .icon { margin-right: 4.775px; }
 }

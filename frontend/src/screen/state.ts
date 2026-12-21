@@ -12,11 +12,11 @@ export type View = 'buttons' | 'touch' | 'gyro' | 'ext';
 export type Face = 'front' | 'back' | 'top';
 export type Side = 'up' | 'down' | 'left' | 'right';
 
-/** the face each arrow turns the device to; an arrow with none is not shown (the lower face has no drawing) */
-export const TURNS: Record<Face, Partial<Record<Side, Face>>> = {
-  front: { up: 'top', left: 'back', right: 'back' },
-  back: { up: 'top', left: 'front', right: 'front' },
-  top: { down: 'front' },
+/** the face each arrow turns the device to; there is no lower face (no drawing), so the arrow that would go there turns the other way round */
+export const TURNS: Record<Face, Record<Side, Face>> = {
+  front: { up: 'top', down: 'top', left: 'back', right: 'back' },
+  back: { up: 'top', down: 'top', left: 'front', right: 'front' },
+  top: { up: 'back', down: 'front', left: 'back', right: 'back' },
 };
 
 const STICKS: Record<string, StickName> = { L: 'LeftStick', R: 'RightStick' };

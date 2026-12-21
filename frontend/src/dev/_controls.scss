@@ -32,7 +32,8 @@ body { display: flex; align-items: stretch; align-content: flex-start; flex-dire
 .controls__items { display: flex; flex: 1; flex-direction: row; align-items: center; align-content: flex-start; flex-wrap: wrap; }
 .controls__group { display: flex; flex-direction: row; align-items: center; align-content: center; margin: 0 20px 4px 0; }
 .controls__label { margin-right: 6px; white-space: nowrap; }
-.controls__zoom { width: 140px; margin: 0 8px; accent-color: $accent; }
+.controls__zoom, .controls__scale { width: 140px; margin: 0 8px; accent-color: $accent; }
+.controls__scale-value { min-width: 3.2em; color: $text; }
 .controls__result { white-space: nowrap; color: $text; }
 .controls__color { width: 40px; height: 26px; margin: 0 2px 0 0; padding: 0 2px; border: 0; border-radius: 6px; background: $button; cursor: pointer; }
 

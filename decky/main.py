@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import asyncio
 import os
+import re
 import sys
 import threading
 import traceback
@@ -12,9 +13,25 @@ sys.path.insert(0, os.path.join(decky.DECKY_PLUGIN_DIR, "py_modules"))
 
 from hix.client import Client  # noqa: E402
 
-# the scale is given as Xwayland on gamescope reports none: the screen is 1920x1200 and the app is drawn for 960x600
-APP = ["/opt/handheld-input-extender/desktop/handheld-input-extender", "--no-sandbox", "--ozone-platform=x11",
-       "--force-device-scale-factor=1.5", "--game-mode"]
+# the scale is given as Xwayland on gamescope reports none: it is Steam's own for this screen (the slider of the size of its text),
+# read from Steam's settings, and no larger than MAX_SCALE; its default one on this screen (1920x1200) when they cannot be read
+PROGRAM = "/opt/handheld-input-extender/desktop/handheld-input-extender"
+STEAM_CONFIG = os.path.join(decky.DECKY_USER_HOME, ".local/share/Steam/config/config.vdf")
+DEFAULT_SCALE = 1.8848
+MAX_SCALE = 2.5
+
+
+def steam_scale() -> float:
+    try:
+        with open(STEAM_CONFIG, encoding="utf-8", errors="replace") as file:
+            block = re.search(r'"Current"\s*\{([^}]*)\}', file.read())
+        return min(MAX_SCALE, round(float(re.search(r'"ScaleFactor"\s+"([0-9.]+)"', block.group(1)).group(1)), 4))
+    except (OSError, AttributeError, ValueError):
+        return DEFAULT_SCALE
+
+
+def app_command(scale: float) -> list:
+    return [PROGRAM, "--no-sandbox", "--ozone-platform=x11", f"--force-device-scale-factor={scale}", "--game-mode"]
 
 
 class Plugin:
@@ -50,16 +67,24 @@ class Plugin:
     async def open_app(self):
         # started in the user's session, not by Steam. A second start while the app runs (it may be in the background) brings
         # that one to the screen and ends (the app sees to it)
+        scale = steam_scale()
+        # an app that stays in the background keeps the scale it started with: it starts anew when Steam's has changed
+        running = await asyncio.create_subprocess_exec("pgrep", "-f", f"^{PROGRAM} .*--game-mode", env={"PATH": "/usr/bin"},
+                                                       stdout=asyncio.subprocess.DEVNULL)
+        current = await asyncio.create_subprocess_exec("pgrep", "-f", f"^{PROGRAM} .*--force-device-scale-factor={scale} ",
+                                                       env={"PATH": "/usr/bin"}, stdout=asyncio.subprocess.DEVNULL)
+        if await running.wait() == 0 and await current.wait() != 0:
+            await self.quit_app()
         folder = f"/run/user/{os.getuid()}"
         env = {"PATH": "/usr/bin", "XDG_RUNTIME_DIR": folder, "DBUS_SESSION_BUS_ADDRESS": f"unix:path={folder}/bus"}
         process = await asyncio.create_subprocess_exec("systemd-run", "--user", "--quiet", "--collect", "--setenv=DISPLAY=:0",
-                                                       *APP, env=env)
+                                                       *app_command(scale), env=env)
         if await process.wait():
             raise RuntimeError("the app could not be started")
 
     async def quit_app(self):
         # for the time being: ends the app that stays in the background after its window is closed
-        process = await asyncio.create_subprocess_exec("pkill", "-f", f"^{APP[0]} .*--game-mode", env={"PATH": "/usr/bin"})
+        process = await asyncio.create_subprocess_exec("pkill", "-f", f"^{PROGRAM} .*--game-mode", env={"PATH": "/usr/bin"})
         await process.wait()      # 1: there was none
 
     async def menu_opened(self):

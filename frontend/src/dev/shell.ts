@@ -10,12 +10,15 @@ const frame = $<HTMLIFrameElement>('iframe');
 
 // the screen's pixels and its scale are chosen apart; the screen is laid out at pixels / scale
 // background: of the screen, a solid colour ('#rrggbb'); picture: the blurred picture lies over it (off once a colour is picked)
+// image: which picture ('steam', 'game1', 'game2', 'game3')
+// blur: how the screen treats it: '' none (the picture as it is), 'normal' (the game not frozen), 'frozen' (the game frozen)
 // percent: for the slider (fit 'custom')
-const display = { screen: '1920x1200', scale: '1.5', fit: 'fit', percent: 100, background: '#000000', picture: true, brightness: 80 };
+const display = { screen: '1920x1200', scale: '1.8848', fit: 'fit', percent: 100, background: '#000000', picture: true, image: 'steam', blur: 'frozen', brightness: 40 };
 // the choices are kept between visits
 const SAVED = 'dev.display';
 try { Object.assign(display, JSON.parse(localStorage.getItem(SAVED) ?? '{}')); } catch { /* nothing saved, or not readable: the defaults stay */ }
-const save = () => localStorage.setItem(SAVED, JSON.stringify(display));
+// the opacity of the black layer is not kept: a new load starts from the values the app really has (real, once the screen is loaded)
+const save = () => localStorage.setItem(SAVED, JSON.stringify({ ...display, brightness: undefined }));
 const send = (message: object) => frame.contentWindow!.postMessage(message, '*');
 
 /** the buttons show what is chosen */
@@ -56,7 +59,26 @@ $$('.controls [data-screen], .controls [data-scale], .controls [data-fit]').forE
   markCurrent();
   save();
   layout();
+  showScale();
 }));
+// the scale: the slider of Steam's own (what it has for this screen, 1920x1200: its smallest and its default; one step is a tenth of
+// the way from the smallest to the default), up to what the app takes (MAX_SCALE of decky/main.py)
+const STEAM_SCALE = { min: 0.75, auto: 1.8848426342010498, max: 2.5 };
+const scaleSlider = $<HTMLInputElement>('.controls__scale');
+const scaleValue = $<HTMLOutputElement>('.controls__scale-value');
+Object.assign(scaleSlider, { min: String(STEAM_SCALE.min), max: String(STEAM_SCALE.max), step: String((STEAM_SCALE.auto - STEAM_SCALE.min) / 10) });
+function showScale(): void {      // the slider and its value follow the scale, whichever of them set it
+  scaleSlider.value = display.scale;
+  scaleValue.value = Number(display.scale).toFixed(3);
+}
+showScale();
+scaleSlider.addEventListener('input', () => {
+  display.scale = String(Math.round(Number(scaleSlider.value) * 10000) / 10000);
+  scaleValue.value = Number(display.scale).toFixed(3);
+  markCurrent();
+  save();
+  layout();
+});
 $<HTMLInputElement>('.controls__zoom').addEventListener('input', (event) => {
   Object.assign(display, { fit: 'custom', percent: Number((event.target as HTMLInputElement).value) });
   $$('.controls [data-fit]').forEach((button) => button.classList.remove('is-current'));
@@ -72,13 +94,21 @@ $$('.controls [data-face]').forEach((button) => button.addEventListener('click',
 
 // the background of the screen: the picture, or a solid colour from the picker
 const picker = $<HTMLInputElement>('.controls__color');
-const pictureButton = $('.controls__picture');
+const pictureButtons = $$('.controls__picture');
+const blurButtons = $$('.controls__blur');
 const brightness = $<HTMLInputElement>('.controls__brightness');
 const brightnessValue = $<HTMLOutputElement>('.controls__brightness-value');
+const markPictures = () => pictureButtons.forEach((button) => button.classList.toggle('is-current', display.picture && button.dataset.image === display.image));
+const markBlurs = () => blurButtons.forEach((button) => button.classList.toggle('is-current', button.dataset.blur === display.blur));
+// the slider is the darkness of the background, as the app has it for both (--darkness, set by screen/backdrop.ts): 100% is wholly black, and the
+// result is as bright as what is left of it in either mode. It starts from the app's value, taken from the screen
+let real = 0;
+const readReal = () => { real = Math.round(parseFloat(getComputedStyle(frame.contentDocument!.querySelector('.app')!).getPropertyValue('--darkness')) * 100); };
 const sendBackground = () => {
-  pictureButton.classList.toggle('is-current', display.picture);
+  markPictures();
+  markBlurs();
   brightnessValue.value = `${display.brightness}%`;
-  send({ background: display.background, picture: display.picture, brightness: display.brightness });
+  send({ background: display.background, picture: display.picture, image: display.image, blur: display.blur, brightness: display.brightness });
 };
 if (!display.background.startsWith('#')) display.background = '#000000';   // a choice kept from before that is no colour
 picker.value = display.background;
@@ -96,15 +126,28 @@ picker.addEventListener('input', () => {
   save();
   sendBackground();
 });
-pictureButton.addEventListener('click', () => {
-  display.picture = !display.picture;
+pictureButtons.forEach((button) => button.addEventListener('click', () => {
+  const same = display.picture && display.image === button.dataset.image;   // the one shown is pressed again: no picture
+  display.picture = !same;
+  if (!same) display.image = button.dataset.image!;
   save();
   sendBackground();
-});
-pictureButton.classList.toggle('is-current', display.picture);
+}));
+blurButtons.forEach((button) => button.addEventListener('click', () => {
+  const same = display.blur === button.dataset.blur;      // the one in use is pressed again: none
+  display.blur = same ? '' : button.dataset.blur!;
+  brightness.value = String(display.brightness);
+  save();
+  sendBackground();
+}));
+markPictures();
+markBlurs();
 // the screen's aids come after its page: sent a moment after it has loaded
 // (temporary: the grid lines are on from the start - the button is is-current in dev/index.html)
 frame.addEventListener('load', () => setTimeout(() => {
+  readReal();
+  display.brightness = real;
+  brightness.value = String(display.brightness);
   sendBackground();
   send({ grid: $('.controls__grid').classList.contains('is-current') });
 }, 300));

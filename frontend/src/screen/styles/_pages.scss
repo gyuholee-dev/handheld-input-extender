@@ -14,7 +14,7 @@
   pointer-events: none;
   transition: opacity $fade;
 }
-.page__title { margin-bottom: 8px; font-size: 1.4rem; font-weight: 700; }
+.page__title { margin-bottom: 6.367px; font-size: $text-6; font-weight: 700; }
 .page__text { color: $sub; line-height: 1.45; }   // may wrap
 .app:not(.zoomed)[data-view='touch'] .page--touch,
 .app:not(.zoomed)[data-view='gyro'] .page--gyro,
@@ -32,7 +32,7 @@
   justify-content: center;
   width: 20%;
   height: 40%;
-  border: 1.5px dashed $accent-line;
+  border: 1.194px dashed $accent-line;
   border-radius: $radius;
   background: rgba($accent, .18);
   color: $accent-text;
@@ -45,7 +45,7 @@
   flex-direction: row;
   align-items: stretch;
   align-content: flex-start;
-  margin-bottom: 8px;
-  button { height: 44px; padding: 0 18px; }
-  button:not(:last-child) { margin-right: 12px; }
+  margin-bottom: 6.367px;
+  button { height: 35.016px; padding: 0 14.325px; }
+  button:not(:last-child) { margin-right: 9.55px; }
 }

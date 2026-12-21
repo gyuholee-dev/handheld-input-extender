@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // the corners: as little as possible, one value for every box
-$radius: 4px;
+$radius: 3.183px;
 $accent: #4a55c8;
 $accent-line: #6c79ff;
 $accent-text: #dfe5ff;
@@ -17,8 +17,23 @@ $focus-text: #000;
 $move: .22s cubic-bezier(.2, .7, .2, 1);
 $fade: .18s;
 // the rail: icons only, square buttons
-$rail: 70px;
-$rail-open: 280px;   // the rail as the side menu of the profiles
-$rail-button: 54px;
-$header: 56px;
-$footer: 56px;
+$rail: 55.708px;
+$rail-open: 239px;   // the rail as the side menu of the profiles: as wide as Steam's home menu (in Steam's units)
+$rail-button: 42.974px;
+// Steam's units: the app runs at Steam's own scale (decky/main.py), so a pixel of the app is a unit of Steam, and the top and the
+// bottom of the screen are drawn as Steam draws its own: the bar 40, the round icon of a button 22, the text 13. The other sizes
+// were drawn for 150% and are taken to Steam's default scale on this screen (1.8848): they are 1.5 / 1.8848 of what they were
+$header: 40px;
+$footer: 40px;
+$bar-icon: 24.64px;   // the box of the icon, whose circle is 25 of its 28: the circle is 22
+// the sizes of text are Steam's nine (its variables --text-size-1 to 9), nothing in between
+$text-1: 11px;
+$text-2: 12px;
+$text-3: 13px;
+$text-4: 15px;
+$text-5: 18px;
+$text-6: 22px;
+$text-7: 24px;
+$text-8: 28px;
+$text-9: 36px;
+$arrow-row: 44.566px;   // the arrows' rows and columns, next to the bars

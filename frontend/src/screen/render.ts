@@ -59,9 +59,8 @@ const FACE_NAMES: Record<Face, string> = { front: '앞면', back: '뒷면', top:
 
 function drawArrows(face: Face): void {
   $$('.frame__arrow').forEach((arrow) => {
-    const to = TURNS[face][arrow.dataset.side as Side];
-    arrow.classList.toggle('is-off', !to);
-    if (to) arrow.setAttribute('aria-label', `${FACE_NAMES[to]} 보기`);
+    const to = TURNS[face][arrow.dataset.side as Side]!;
+    arrow.setAttribute('aria-label', `${FACE_NAMES[to]} 보기`);
   });
 }
 

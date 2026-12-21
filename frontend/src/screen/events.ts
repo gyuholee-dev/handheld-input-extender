@@ -112,9 +112,7 @@ function bindSensitivity(): void {
 /** the arrows turn the device to another face */
 function bindFaces(): void {
   $$('.frame__arrow').forEach((arrow) => arrow.addEventListener('click', () => {
-    const to = TURNS[state.face][arrow.dataset.side as Side];
-    if (!to) return;
-    state.face = to;
+    state.face = TURNS[state.face][arrow.dataset.side as Side];
     render();
   }));
 }

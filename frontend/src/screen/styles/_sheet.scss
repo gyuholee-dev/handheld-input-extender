@@ -3,31 +3,31 @@
 @use 'vars' as *;
 
 // no background of its own: it is the colour of the body under it
-.sheet__head { display: flex; flex-direction: row; align-items: center; align-content: center; flex: none; height: 52px; padding: 2px 8px 0 18px; }
+.sheet__head { display: flex; flex-direction: row; align-items: center; align-content: center; flex: none; height: 41.383px; padding: 1.592px 6.367px 0 14.325px; }
 // the title takes the room that is left, so the close mark is at the right end
-.sheet__title { display: flex; flex-direction: row; align-items: center; align-content: center; flex: 1; font-size: 1.2rem; }
+.sheet__title { display: flex; flex-direction: row; align-items: center; align-content: center; flex: 1; font-size: $text-5; }
 // (52 - 36) / 2 = 8: the same room above, below and on the right
 .sheet__close {
   display: flex; flex-direction: row; align-items: center; align-content: center; justify-content: center;
-  flex: none; width: 36px; height: 36px; padding: 0; background: transparent;
-  .icon { width: 24px; height: 24px; }
+  flex: none; width: 28.65px; height: 28.65px; padding: 0; background: transparent;
+  .icon { width: 19.1px; height: 19.1px; }
 }
 
 // the icon in the head (the panel has one) has its room on its right
-.sheet__head > .icon { margin-right: 10px; }
-.sheet__list { display: flex; flex-direction: column; align-items: stretch; align-content: flex-start; flex: 1; min-height: 0; margin: 0; padding: 10px 0; overflow: auto; list-style: none; }
+.sheet__head > .icon { margin-right: 7.958px; }
+.sheet__list { display: flex; flex-direction: column; align-items: stretch; align-content: flex-start; flex: 1; min-height: 0; margin: 0; padding: 7.958px 0; overflow: auto; list-style: none; }
 .sheet__item {
   display: flex;
   flex-direction: row;
   align-items: center;
   align-content: center;
   flex: none;
-  height: 48px;
-  padding: 0 18px;   // the text stands where the title's does
+  height: 38.199px;
+  padding: 0 14.325px;   // the text stands where the title's does
   justify-content: flex-start;
   border-radius: 0;
   background: transparent;
   color: $sub;
-  font-size: 1rem;
+  font-size: $text-4;
   &.is-current { background: $accent; color: #fff; }
 }

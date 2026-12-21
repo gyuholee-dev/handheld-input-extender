@@ -40,15 +40,11 @@
       <span class="controls__label">배율</span>
       <button data-scale="1">1</button>
       <button data-scale="1.25">1.25</button>
-      <button data-scale="1.5" class="is-current">1.5</button>
-      <button data-scale="1.75">1.75</button>
-      <button data-scale="2">2</button>
+      <button data-scale="1.8848" class="is-current">1.8848</button>
+      <button data-scale="2.5">2.5</button>
+      <input class="controls__scale" type="range" aria-label="배율">
+      <output class="controls__scale-value"></output>
     </div>
-    </div>
-  </div>
-  <div class="controls__row">
-    <span class="controls__title">보기</span>
-    <div class="controls__items">
     <div class="controls__group">
       <span class="controls__label">크기</span>
       <button data-fit="fit" class="is-current">맞춤</button>
@@ -63,11 +59,21 @@
       <button data-face="rear">뒷면</button>
       <button data-face="top">윗면</button>
     </div>
+    </div>
+  </div>
+  <div class="controls__row">
+    <span class="controls__title">보기</span>
+    <div class="controls__items">
     <div class="controls__group">
       <span class="controls__label">표시</span>
       <input class="controls__color" type="color" value="#000000" aria-label="배경 단색">
-      <button class="controls__picture">배경 그림</button>
-      <input class="controls__brightness" type="range" min="0" max="100" step="5" aria-label="배경 그림 밝기">
+      <button class="controls__picture" data-image="steam">스팀 배경</button>
+      <button class="controls__picture" data-image="game1">게임화면 1</button>
+      <button class="controls__picture" data-image="game2">게임화면 2</button>
+      <button class="controls__picture" data-image="game3">게임화면 3</button>
+      <button class="controls__blur" data-blur="normal">일반 블러</button>
+      <button class="controls__blur" data-blur="frozen">정지 블러</button>
+      <input class="controls__brightness" type="range" min="0" max="100" step="1" aria-label="오버레이 값">
       <output class="controls__brightness-value"></output>
       <button class="controls__grid is-current">그리드 라인</button>
       <button class="controls__icons">아이콘 목록</button>

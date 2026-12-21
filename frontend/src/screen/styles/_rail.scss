@@ -14,7 +14,7 @@
   align-items: flex-start;
   align-content: flex-start;
   width: var(--rail);
-  padding: 8px;
+  padding: 6.367px;
   overflow: hidden;
   background: #1b1b1b;
   transition: width $move, transform $move, opacity $fade;
@@ -26,11 +26,11 @@
     width: $rail-button;
     height: $rail-button;
     border-radius: $radius;
-    margin-bottom: 6px;
+    margin-bottom: 4.775px;
     background: transparent;
     color: $sub;
     &.is-current { background: $accent; color: #fff; }
-    > .icon { width: 26px; height: 26px; }
+    > .icon { width: 20.691px; height: 20.691px; }
   }
 }
 

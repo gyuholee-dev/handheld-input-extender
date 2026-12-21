@@ -11,43 +11,43 @@
   align-items: stretch;
   align-content: flex-start;
   flex-direction: column;
-  width: 440px;
-  border-left: 1px solid #2c2c2c;
+  width: 350.162px;
+  border-left: 0.796px solid #2c2c2c;
   background: #202020;
   opacity: 0;
   pointer-events: none;
-  transform: translateX(40px);
+  transform: translateX(31.833px);
   transition: opacity $fade, transform $move;
   z-index: 2;
 
-  &.at-left { right: auto; left: 0; border-left: 0; border-right: 1px solid #2c2c2c; transform: translateX(-40px); }
+  &.at-left { right: auto; left: 0; border-left: 0; border-right: 0.796px solid #2c2c2c; transform: translateX(-31.833px); }
   .zoomed & { opacity: 1; pointer-events: auto; transform: none; }
 }
 
-.panel__body { flex: 1; display: flex; align-items: stretch; align-content: flex-start; flex-direction: column; min-height: 0; padding: 18px; }
+.panel__body { flex: 1; display: flex; align-items: stretch; align-content: flex-start; flex-direction: column; min-height: 0; padding: 14.325px; }
 .panel__list, .listing .panel__assign { display: none; }
 .listing .panel__list { display: flex; flex-direction: column; align-items: stretch; align-content: flex-start; }
 
-.mapping { display: flex; flex-direction: row; align-content: flex-start; align-items: center; justify-content: center; height: 128px; margin-bottom: 18px; border-radius: $radius; background: #161616; }
+.mapping { display: flex; flex-direction: row; align-content: flex-start; align-items: center; justify-content: center; height: 101.865px; margin-bottom: 14.325px; border-radius: $radius; background: #161616; }
 .mapping__side {
   display: flex;
   align-content: flex-start;
   flex-direction: column;
   align-items: center;
-  min-width: 110px;
-  .icon { width: 56px; height: 56px; margin-bottom: 6px; }
-  span { font-size: 0.8rem; }
+  min-width: 87.54px;
+  .icon { width: 44.566px; height: 44.566px; margin-bottom: 4.775px; }
+  span { font-size: $text-3; }
 }
 .mapping__target.is-changed span { color: $accent-line; }
-.mapping__side:first-child { margin-right: 18px; }
-.mapping__arrow { margin: 0 18px 20px 0; color: $accent-line; font-size: 2rem; }
+.mapping__side:first-child { margin-right: 14.325px; }
+.mapping__arrow { margin: 0 14.325px 15.916px 0; color: $accent-line; font-size: $text-8; }
 
 .ask {
   flex: 1;
   text-align: center;
-  font-size: 1.2rem;
-  > span:first-child { margin-bottom: 4px; }
-  .ask__sub { color: $sub; font-size: 0.8rem; }
+  font-size: $text-5;
+  > span:first-child { margin-bottom: 3.183px; }
+  .ask__sub { color: $sub; font-size: $text-3; }
 }
 
 .sensitivity {
@@ -55,12 +55,12 @@
   flex-direction: row;
   align-content: flex-start;
   align-items: center;
-  margin: 0 0 12px;
+  margin: 0 0 9.55px;
   color: $sub;
-  font-size: 0.8rem;
-  > span { margin-right: 12px; }
-  input { flex: 1; height: 32px; margin-right: 12px; accent-color: $accent-line; }
-  output { width: 30px; color: $text; }
+  font-size: $text-3;
+  > span { margin-right: 9.55px; }
+  input { flex: 1; height: 25.466px; margin-right: 9.55px; accent-color: $accent-line; }
+  output { width: 23.875px; color: $text; }
 }
 
 .panel__actions {
@@ -68,11 +68,11 @@
   flex-direction: row;
   align-items: stretch;
   align-content: flex-start;
-  button { flex: 1; height: 48px; }
-  button:not(:last-child) { margin-right: 10px; }
+  button { flex: 1; height: 38.199px; }
+  button:not(:last-child) { margin-right: 7.958px; }
 }
-.panel__assign .panel__actions { margin-bottom: 10px; }
-.panel__more { height: 48px; }
+.panel__assign .panel__actions { margin-bottom: 7.958px; }
+.panel__more { height: 38.199px; }
 
 .choices {
   display: flex;
@@ -82,10 +82,10 @@
   flex-wrap: wrap;
   flex: 1;   // takes the room that is left, so the button under it is at the bottom
   min-height: 0;
-  margin: 0 -8px -8px 0;   // the buttons have their room on the right and below; this takes it back
+  margin: 0 -6.367px -6.367px 0;   // the buttons have their room on the right and below; this takes it back
   overflow: auto;
-  button { justify-content: flex-start; width: calc(33.333% - 8px); height: 48px; margin: 0 8px 8px 0; padding: 0 8px; font-size: 0.8rem; white-space: nowrap; }
-  .icon { width: 20px; height: 20px; margin-right: 6px; }
+  button { justify-content: flex-start; width: calc(33.333% - 6.367px); height: 38.199px; margin: 0 6.367px 6.367px 0; padding: 0 6.367px; font-size: $text-3; white-space: nowrap; }
+  .icon { width: 15.916px; height: 15.916px; margin-right: 4.775px; }
 }
 
 // what only a button or only a stick direction has
