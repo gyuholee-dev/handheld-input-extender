@@ -33,6 +33,11 @@ $lined: Screen, LeftStick, RightStick, DPad, LeftPaddle1, LeftPaddle2, RightPadd
   &[data-active] { outline: 1.592px solid $focus; outline-offset: 1.592px; border-radius: $radius; }
 }
 
+// the drawing: a part that is hovered or pressed takes a flat colour (its gradient goes), with the same light film over it as
+// everything else has ($hover-shade, $press-shade): a flat colour under a film is the two mixed
+@function hovered($color) { @return color-mix(in srgb, #{$color}, #fff 13%); }
+@function pressed($color) { @return color-mix(in srgb, #{$color}, #fff 18%); }
+
 // the drawing: the inputs and the display
 .app .board {
   :is([data-part], [data-top]) {
@@ -41,34 +46,43 @@ $lined: Screen, LeftStick, RightStick, DPad, LeftPaddle1, LeftPaddle2, RightPadd
   // the hole of a stick and the d-pad are four directions each: they are not coloured as a whole, the direction pointed at is (below)
   :is([data-part], [data-top]):not(.hole, .display, [data-part='DPad']) {
     @media (hover: hover) {
-      &:is(:hover, .is-hover):not(.is-on, .is-mapped) { fill: #404040; }
-      &:is(:hover, .is-hover).is-mapped:not(.is-on) { fill: color-mix(in srgb, #{$mapped}, #fff 20%); }
-      &:is(:hover, .is-hover).is-on { fill: color-mix(in srgb, #{$accent}, #fff 20%); }
+      &:is(:hover, .is-hover):not(.is-on, .is-mapped) { fill: hovered(#404040); }
+      &:is(:hover, .is-hover).is-mapped:not(.is-on) { fill: hovered(color-mix(in srgb, #{$mapped}, #fff 20%)); }
+      &:is(:hover, .is-hover).is-on { fill: hovered(color-mix(in srgb, #{$accent}, #fff 20%)); }
       &:is(:hover, .is-hover) + .name { fill: $text-strong; }   // the letter on the key
     }
-    &:is(:active, .is-pressed):not(.is-on, .is-mapped) { fill: #484848; }
-    &:is(:active, .is-pressed).is-mapped:not(.is-on) { fill: color-mix(in srgb, #{$mapped}, #fff 28%); }
-    &:is(:active, .is-pressed).is-on { fill: color-mix(in srgb, #{$accent}, #fff 28%); }
+    // what has the focus looks as what is hovered
+    &[data-active]:not(.is-on, .is-mapped) { fill: hovered(#404040); }
+    &[data-active].is-mapped:not(.is-on) { fill: hovered(color-mix(in srgb, #{$mapped}, #fff 20%)); }
+    &[data-active].is-on { fill: hovered(color-mix(in srgb, #{$accent}, #fff 20%)); }
+    &[data-active] + .name { fill: $text-strong; }
+    &:is(:active, .is-pressed):not(.is-on, .is-mapped) { fill: pressed(#484848); }
+    &:is(:active, .is-pressed).is-mapped:not(.is-on) { fill: pressed(color-mix(in srgb, #{$mapped}, #fff 28%)); }
+    &:is(:active, .is-pressed).is-on { fill: pressed(color-mix(in srgb, #{$accent}, #fff 28%)); }
   }
   :is([data-part], [data-top]):not(.display) {
     &[data-active] { stroke: $focus; stroke-width: 1.99px; stroke-opacity: 1; stroke-dasharray: none; vector-effect: non-scaling-stroke; }
   }
-  :is(.arm, .sector).is-pointed:not(.is-mapped, .is-on) { fill: $hover-shade; }
-  :is(.arm, .sector).is-pointed.is-mapped:not(.is-on) { fill: color-mix(in srgb, #{$mapped}, #fff 20%); }
-  :is(.arm, .sector).is-pointed.is-on { fill: color-mix(in srgb, #{$accent}, #fff 20%); }
+  :is(.arm, .sector).is-pointed:not(.is-mapped, .is-on) { fill: hovered(#404040); }      // the direction alone: the face under it stays
+  :is(.arm, .sector).is-pointed.is-mapped:not(.is-on) { fill: hovered(color-mix(in srgb, #{$mapped}, #fff 20%)); }
+  :is(.arm, .sector).is-pointed.is-on { fill: hovered(color-mix(in srgb, #{$accent}, #fff 20%)); }
   // the head of a stick has its dish on top of it: that takes the same colours (it takes no pointer, so what is over it is over the head)
   @media (hover: hover) {
-    .part.cap:is(:hover, .is-hover):not(.is-on, .is-mapped) + .line.dish { fill: #404040; }
-    .part.cap:is(:hover, .is-hover).is-mapped:not(.is-on) + .line.dish { fill: color-mix(in srgb, #{$mapped}, #fff 20%); }
-    .part.cap:is(:hover, .is-hover).is-on + .line.dish { fill: color-mix(in srgb, #{$accent}, #fff 20%); }
+    .part.cap:is(:hover, .is-hover):not(.is-on, .is-mapped) + .line.dish { fill: hovered(#404040); }
+    .part.cap:is(:hover, .is-hover).is-mapped:not(.is-on) + .line.dish { fill: hovered(color-mix(in srgb, #{$mapped}, #fff 20%)); }
+    .part.cap:is(:hover, .is-hover).is-on + .line.dish { fill: hovered(color-mix(in srgb, #{$accent}, #fff 20%)); }
   }
-  .part.cap:is(:active, .is-pressed):not(.is-on, .is-mapped) + .line.dish { fill: #484848; }
-  .part.cap:is(:active, .is-pressed).is-mapped:not(.is-on) + .line.dish { fill: color-mix(in srgb, #{$mapped}, #fff 28%); }
-  .part.cap:is(:active, .is-pressed).is-on + .line.dish { fill: color-mix(in srgb, #{$accent}, #fff 28%); }
+  .part.cap[data-active]:not(.is-on, .is-mapped) + .line.dish { fill: hovered(#404040); }
+  .part.cap[data-active].is-mapped:not(.is-on) + .line.dish { fill: hovered(color-mix(in srgb, #{$mapped}, #fff 20%)); }
+  .part.cap[data-active].is-on + .line.dish { fill: hovered(color-mix(in srgb, #{$accent}, #fff 20%)); }
+  .part.cap:is(:active, .is-pressed):not(.is-on, .is-mapped) + .line.dish { fill: pressed(#484848); }
+  .part.cap:is(:active, .is-pressed).is-mapped:not(.is-on) + .line.dish { fill: pressed(color-mix(in srgb, #{$mapped}, #fff 28%)); }
+  .part.cap:is(:active, .is-pressed).is-on + .line.dish { fill: pressed(color-mix(in srgb, #{$accent}, #fff 28%)); }
   // the display takes the pointer inside its bezel line only (its hit area), and only that part is shaded
   .display { pointer-events: none; }
-  @media (hover: hover) { .display.is-hover ~ .hit[data-hit='Screen'] { fill: #404040; } }
-  .display.is-pressed ~ .hit[data-hit='Screen'] { fill: #484848; }
+  @media (hover: hover) { .display.is-hover ~ .hit[data-hit='Screen'] { fill: hovered(#404040); } }
+  .display[data-active] ~ .hit[data-hit='Screen'] { fill: hovered(#404040); }
+  .display.is-pressed ~ .hit[data-hit='Screen'] { fill: pressed(#484848); }
 }
 
 // hover and focus: every line of the area, the input's own outline and what is drawn inside it, in full white

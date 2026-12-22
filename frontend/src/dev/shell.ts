@@ -100,10 +100,13 @@ const brightness = $<HTMLInputElement>('.controls__brightness');
 const brightnessValue = $<HTMLOutputElement>('.controls__brightness-value');
 const markPictures = () => pictureButtons.forEach((button) => button.classList.toggle('is-current', display.picture && button.dataset.image === display.image));
 const markBlurs = () => blurButtons.forEach((button) => button.classList.toggle('is-current', button.dataset.blur === display.blur));
-// the slider is the darkness of the background, as the app has it for both (--darkness, set by screen/backdrop.ts): 100% is wholly black, and the
-// result is as bright as what is left of it in either mode. It starts from the app's value, taken from the screen
+// the slider is the darkness of the background: 100% is wholly black. It starts from the app's value for the mode that is shown, taken from
+// the screen (--darkness for the frozen picture, --live-darkness for the live game, set by screen/backdrop.ts)
 let real = 0;
-const readReal = () => { real = Math.round(parseFloat(getComputedStyle(frame.contentDocument!.querySelector('.app')!).getPropertyValue('--darkness')) * 100); };
+const readReal = () => {
+  const name = display.blur === 'frozen' ? '--darkness' : '--live-darkness';
+  real = Math.round(parseFloat(getComputedStyle(frame.contentDocument!.querySelector('.app')!).getPropertyValue(name)) * 100);
+};
 const sendBackground = () => {
   markPictures();
   markBlurs();
@@ -136,6 +139,8 @@ pictureButtons.forEach((button) => button.addEventListener('click', () => {
 blurButtons.forEach((button) => button.addEventListener('click', () => {
   const same = display.blur === button.dataset.blur;      // the one in use is pressed again: none
   display.blur = same ? '' : button.dataset.blur!;
+  readReal();
+  display.brightness = real;
   brightness.value = String(display.brightness);
   save();
   sendBackground();

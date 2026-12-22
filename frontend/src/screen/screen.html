@@ -41,10 +41,9 @@
       <!-- 기기 그림: 크기는 창에 맞추고, 확대와 이동은 .camera가 한다 -->
       <svg class="board">
         <defs>
-          <!-- 그라데이션: 가장 밝은 쪽은 그대로, 어두운 쪽은 같은 색에 투명도를 넣어 비운다 -->
-          <!-- 윗면의 본체: 좁은 평면에 가까운 면이라 앞면 그라데이션(투명도 1 → .05)의 중간보다 조금 밝은 범위(.7 → .55)만 쓴다 -->
-          <linearGradient id="g-body-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#222222" stop-opacity=".7"/><stop offset="1" stop-color="#222222" stop-opacity=".55"/></linearGradient>
-          <linearGradient id="g-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#222222"/><stop offset="1" stop-color="#222222" stop-opacity=".05"/></linearGradient>
+          <!-- 본체(앞·뒤·윗면 같음): 가장 바닥에 깔리는 면. 투명도 .75 → .5, 아래쪽을 검은색으로 내린다 -->
+          <linearGradient id="g-body-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e2e2e" stop-opacity=".75"/><stop offset="1" stop-color="#000000" stop-opacity=".5"/></linearGradient>
+          <linearGradient id="g-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e2e2e" stop-opacity=".75"/><stop offset="1" stop-color="#000000" stop-opacity=".5"/></linearGradient>
           <!-- 내부 부품: 투명도 없이 색만 어두워지는 그라데이션 -->
           <linearGradient id="g-key" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#303030"/><stop offset="1" stop-color="#1e1e1e"/></linearGradient>
           <linearGradient id="g-dish" x1=".2" y1=".1" x2=".8" y2=".9"><stop offset="0" stop-color="#212121"/><stop offset="1" stop-color="#393939"/></linearGradient>
@@ -384,10 +383,10 @@
         </div>
       </div>
       <!-- to the face of the device that way (state.ts) -->
-      <button class="frame__arrow is-plain" data-side="up" aria-label="위쪽 면"><i class="icon" data-icon="chevron-up"></i></button>
-      <button class="frame__arrow is-plain" data-side="left" aria-label="왼쪽 면"><i class="icon" data-icon="chevron-left"></i></button>
-      <button class="frame__arrow is-plain" data-side="right" aria-label="오른쪽 면"><i class="icon" data-icon="chevron-right"></i></button>
-      <button class="frame__arrow is-plain" data-side="down" aria-label="아래쪽 면"><i class="icon" data-icon="chevron-down"></i></button>
+      <button class="frame__arrow is-plain is-edge" data-side="up" aria-label="위쪽 면"><i class="icon" data-icon="chevron-up"></i></button>
+      <button class="frame__arrow is-plain is-edge" data-side="left" aria-label="왼쪽 면"><i class="icon" data-icon="chevron-left"></i></button>
+      <button class="frame__arrow is-plain is-edge" data-side="right" aria-label="오른쪽 면"><i class="icon" data-icon="chevron-right"></i></button>
+      <button class="frame__arrow is-plain is-edge" data-side="down" aria-label="아래쪽 면"><i class="icon" data-icon="chevron-down"></i></button>
       <!-- one message; data-at puts it on the upper or the lower line -->
       <div class="frame__message" data-at="bottom"><span class="frame__message-main">바꿀 버튼을 누르세요</span><span>스틱은 원하는 방향으로 미세요 · Legion L·R은 그림에서 터치</span></div>
       <div class="frame__bottom">

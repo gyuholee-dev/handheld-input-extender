@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The picture of the screen under the page. It comes in a message, blurred already (electron/backdrop.js).
 import { app } from './dom';
-import { DARKNESS, overlayOpacity } from './darkness';
+import { FROZEN_DARKNESS, LIVE_DARKNESS, overlayOpacity } from './darkness';
 
 const STORED = '/api/backdrop';      // the last one the device's app took (web access only)
 
@@ -22,8 +22,9 @@ export function useFixedBackdrop(source: string): void {
 }
 
 export function bindBackdrop(): void {
-  app.style.setProperty('--darkness', String(DARKNESS));      // the frozen picture's (CSS), and the layer over the live game (found from it)
-  app.style.setProperty('--overlay-opacity', overlayOpacity(DARKNESS).toFixed(3));
+  app.style.setProperty('--darkness', String(FROZEN_DARKNESS));      // the picture's (CSS)
+  app.style.setProperty('--live-darkness', String(LIVE_DARKNESS));    // the live game's: the layer over it is found from it
+  app.style.setProperty('--overlay-opacity', overlayOpacity(LIVE_DARKNESS).toFixed(3));
   app.prepend(picture);
   addEventListener('message', ({ data }) => {
     if (typeof data?.backdrop === 'string') show(data.backdrop);

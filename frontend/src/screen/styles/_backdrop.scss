@@ -2,7 +2,7 @@
 // The picture of the screen, under the patches of colour. It comes blurred (electron/backdrop.js): blurred here, its edges
 // would turn see-through.
 
-// --darkness and --overlay-opacity are set by backdrop.ts (darkness.ts): the darkness of both backgrounds, and the opacity of the layer over the game
+// --darkness and --overlay-opacity are set by backdrop.ts (darkness.ts): the darkness of the picture, and the opacity of the layer over the game
 .backdrop {
   position: absolute;
   inset: 0;

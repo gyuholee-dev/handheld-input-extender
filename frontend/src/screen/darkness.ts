@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// How dark the screen is made under the page, as one value for both of its backgrounds: the result is as bright as (1 - DARKNESS) of
-// the picture or the game. The frozen picture is darkened by the page itself (CSS); the live game is darkened by a black layer that
+// How dark the screen is made under the page, for each of its backgrounds: the result is as bright as (1 - darkness) of the
+// picture or the game. The frozen picture is darkened by the page itself (CSS); the live game is darkened by a black layer that
 // gamescope blends in its own way, so the layer's opacity is found from what was measured on the device.
 
-export const DARKNESS = 0.6;
+export const LIVE_DARKNESS = 0.6;      // the game running under the page
+export const FROZEN_DARKNESS = 0.4;    // the picture of the stopped game (and the web screens')
 
 // the opacity of the black layer over the game and how much of the game's light is left in the result: measured on the device
 const MEASURED: [opacity: number, light: number][] = [[0, 1], [.2, .99], [.39, .867], [.47, .806], [.5, .78], [.75, .54], [.9, .32], [.99, .073], [1, 0]];

@@ -56,6 +56,17 @@
 .frame__arrow[data-side='right'] { grid-column: 3; grid-row: 1 / -1; }
 .frame__arrow[data-side='up'] { grid-column: 2; grid-row: 2; }
 .frame__arrow[data-side='down'] { grid-column: 2; grid-row: 4; }
+// a button at an edge of the screen: faint until the pointer is on it (or it has the focus), with no film over it, and the whole
+// strip of its side between the bars is what is touched
+.is-edge { opacity: .35; .icon { width: 24px; height: 24px; } }
+.is-edge[data-active] { opacity: 1; }
+@media (hover: hover) { .is-edge:hover { opacity: 1; } }
+.app button.is-edge:is(:hover, :active) { box-shadow: none; }
+.is-edge::after { content: ''; position: absolute; }
+.is-edge[data-side='left']::after { left: var(--rail); width: $arrow-row; top: $header; bottom: $footer; }
+.is-edge[data-side='right']::after { right: 0; width: $arrow-row; top: $header; bottom: $footer; }
+.is-edge[data-side='up']::after { left: calc(var(--rail) + #{$arrow-row}); right: $arrow-row; top: $header; height: $arrow-row; }
+.is-edge[data-side='down']::after { left: calc(var(--rail) + #{$arrow-row}); right: $arrow-row; bottom: $footer; height: $arrow-row; }
 
 // the message: two lines, the middle of the whole on the lower line of the shape the tags stand on, or on the upper one
 .frame__message {
