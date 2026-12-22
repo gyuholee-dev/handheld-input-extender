@@ -2,21 +2,25 @@
 // What the zoomed input shows: the four directions round a stick, and the side menu with what the input sends.
 import type { StickDirection } from '@/api/types';
 import { INPUTS } from '@/lib/inputs';
-import { DIRECTION_NAMES, ORIGINAL, isDPad, isStick, look } from './catalog';
+import { DIRECTION_NAMES, ORIGINAL, isDPad, isStick, look, slotsOf, type Way } from './catalog';
 import { $, $$, setIcon } from './dom';
 import { state } from './state';
 
-/** what a slot stands for: a direction of the zoomed stick, or a button of the d-pad */
-export const slotId = (direction: string) => (isDPad(state.selected)
-  ? `DPad${direction[0].toUpperCase()}${direction.slice(1)}` : `${state.selected![0]}:${direction}`);
-
+/** the blocks round the zoomed input */
 export function drawSlots(): void {
-  const dpad = isDPad(state.selected);
+  const selected = state.selected!;
+  const around = slotsOf(selected)!;
   for (const slot of $$('.slot')) {
-    const id = slotId(slot.dataset.dir!);
-    const target = look(dpad ? state.mapped[id] ?? ORIGINAL[id] : state.directions[id] ?? id);
-    slot.classList.toggle('is-on', id === state.selected);
-    slot.classList.toggle('is-changed', id in (dpad ? state.mapped : state.directions));
+    const way = slot.dataset.dir as Way;
+    const id = around[way];
+    slot.hidden = !id;
+    if (!id) continue;
+    const stick = isStick(id);      // the click of a stick is a button
+    const target = look(stick ? state.directions[id] ?? id : state.mapped[id] ?? ORIGINAL[id]);
+    slot.classList.toggle('is-on', id === selected);
+    slot.classList.toggle('is-changed', id in (stick ? state.directions : state.mapped));
+    // a way of a stick or of the d-pad says where it is, a button of a group its name (the click of a stick is written in the page)
+    if (way !== 'center') $(':scope > span:first-child', slot).textContent = stick || isDPad(id) ? DIRECTION_NAMES[way][0] : INPUTS[id].label;
     setIcon($('.icon', slot), target.icon);
     $('.slot__target > span', slot).textContent = target.label;
   }

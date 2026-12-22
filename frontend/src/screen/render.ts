@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // State to screen: the classes on .app say what is shown, the camera moves, the tags and the side menu are drawn.
 import { useAppStore } from '@/stores/appStore';
-import { isDPad, isRear, isStick, isTop } from './catalog';
-import { camera, place } from './camera';
+import { isRear, isTop, slotsOf, stickOf } from './catalog';
+import { camera, place, zoomedBox } from './camera';
 import { $, $$, app, part, setIcon } from './dom';
 import { drawPanel, drawSlots } from './panel';
 import { state, TURNS, type Face, type Side } from './state';
 import { drawTags } from './tags';
 import { RING, TOP_RING } from './tag-layout';
 
-const SLOTS_RADIUS = { stick: 23, dpad: 32 };   // the radius on the drawing of a stick's hole and of the d-pad's, which the slots stand round
+// the radius on the drawing that the slots stand round: of a stick's hole, and of the ring of the d-pad or of A B X Y (two
+// buttons are stood round by half of what they take)
+const SLOTS_RADIUS = { stick: 23, four: 32 };
 
 function showState(name: string, icon: string, label: string): void {
   const button = $(`.frame__state[data-state="${name}"]`);
@@ -33,11 +35,16 @@ export function drawStates(): void {
   showState('scale', 'monitor-line', `배율: ${scale}`);
 }
 
-/** what has a mapping is coloured; the hole of a stick is its four directions, the head is its click */
+/** what has a mapping is coloured; the hole of a stick is its four directions, the head is its click. Zoomed in, only what stands
+ *  with the selected input is */
 function markMapped(): void {
-  const { mapped, directions } = state;
+  const { mapped, directions, selected } = state;
+  const near = selected ? Object.values(slotsOf(selected) ?? { up: selected }) : null;
   const mark = (attribute: string, among: object) => $$<SVGElement>(`[data-${attribute}]`)
-    .forEach((element) => element.classList.toggle('is-mapped', element.dataset[attribute]! in among));
+    .forEach((element) => {
+      const id = element.dataset[attribute]!;
+      element.classList.toggle('is-mapped', id in among && (!near || near.includes(id)));
+    });
   mark('part', mapped);
   mark('arm', mapped);
   mark('top', mapped);
@@ -70,7 +77,7 @@ export function render(): void {
   app.classList.toggle('profiles-open', state.menu);
   $$('.rail__side [data-profile]').forEach((row) => row.classList.toggle('is-current', Number(row.dataset.profile) === profile));
   app.classList.toggle('zoomed', !!selected);
-  app.classList.toggle('with-slots', isStick(selected) || isDPad(selected));
+  app.classList.toggle('with-slots', !!slotsOf(selected));
   const face = shownFace();
   app.classList.toggle('rear', face === 'back');
   app.classList.toggle('from-top', face === 'top');
@@ -101,9 +108,14 @@ export function render(): void {
   app.classList.toggle('menu-left', !!shot.menuLeft);
   $('.panel').classList.toggle('at-left', !!shot.menuLeft);
   drawPanel();
-  if (!isStick(selected) && !isDPad(selected)) return;
+  const around = slotsOf(selected);
+  if (!around) return;
   const slots = $('.slots');
   Object.assign(slots.style, { left: `${shot.atX}px`, top: `${shot.atY}px` });
-  slots.style.setProperty('--radius', `${SLOTS_RADIUS[isDPad(selected) ? 'dpad' : 'stick'] * shot.scale}px`);
+  const box = zoomedBox(selected);
+  let radius = (around.up ? box.height : box.width) / 2;
+  if (stickOf(selected)) radius = SLOTS_RADIUS.stick;
+  else if (Object.keys(around).length === 4) radius = SLOTS_RADIUS.four;
+  slots.style.setProperty('--radius', `${radius * shot.scale}px`);
   drawSlots();
 }

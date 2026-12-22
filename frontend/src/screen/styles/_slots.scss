@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The four directions around the zoomed stick or d-pad. .slots is put at its middle, --radius is its size there (screen/render.js).
+// The blocks around the zoomed input: the four directions of a stick or of the d-pad, or the buttons of a group. .slots is put at its middle, --radius is its size there (screen/render.js).
 @use 'vars' as *;
 
 .slots { position: absolute; z-index: 2; }
@@ -17,12 +17,14 @@
 
   > span:first-child { margin-right: 6.367px; }
 
+  &[data-dir='center'] { top: -22.283px; left: 0; transform: translateX(-50%); }
   &[data-dir='up'] { top: calc(-1 * var(--radius) - 70.032px); left: 0; transform: translateX(-50%); }
   &[data-dir='down'] { top: calc(var(--radius) + 25.466px); left: 0; transform: translateX(-50%); }
   &[data-dir='left'] { top: -22.283px; right: calc(var(--radius) + 7.958px); }
   &[data-dir='right'] { top: -22.283px; left: calc(var(--radius) + 7.958px); }
   &.is-changed { background: $changed; }
   &.is-on { background: $accent; border-color: $accent-line; }
+  &[hidden] { display: none; }
 }
 .zoomed.with-slots .slot { opacity: 1; pointer-events: auto; }
 .slot__target {

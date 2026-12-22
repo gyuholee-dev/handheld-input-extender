@@ -2,10 +2,11 @@
 // What the user does on the screen.
 import { useAppStore } from '@/stores/appStore';
 import { assign, select, stay, toast, touchPart } from './actions';
+import { slotsOf, type Way } from './catalog';
 import { $, $$, app } from './dom';
 import { bindHits, wayAt } from './hits';
 import { bindNavigation } from './navigate';
-import { drawPanel, slotId } from './panel';
+import { drawPanel } from './panel';
 import { drawStates, render } from './render';
 import { setStickSensitivity, state, TURNS, useProfile, type Side, type View } from './state';
 
@@ -68,7 +69,7 @@ function bindRail(): void {
 }
 
 function bindPopup(): void {
-  $$('.slot').forEach((slot) => slot.addEventListener('click', () => select(slotId(slot.dataset.dir!))));
+  $$('.slot').forEach((slot) => slot.addEventListener('click', () => select(slotsOf(state.selected)![slot.dataset.dir as Way]!, state.fromBack)));
   $('.panel .sheet__close').addEventListener('click', () => select(null));
   $('.panel__default').addEventListener('click', () => assign('default'));
   $('.panel__delete').addEventListener('click', () => assign('NONE'));

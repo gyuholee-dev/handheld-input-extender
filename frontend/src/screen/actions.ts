@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // What is done: selecting an input, assigning an output, the controller's presses.
 import { useAppStore } from '@/stores/appStore';
-import { isStick, isTop, originalCode, outputOf, type Code } from './catalog';
+import { isStick, isTop, originalCode, outputOf, slotsOf, type Code } from './catalog';
 import { part } from './dom';
 import { render } from './render';
 import { setButton, setDirection, state } from './state';
@@ -65,11 +65,15 @@ export function press(id: string): void {
   backTimer = window.setTimeout(() => select(null), ANSWER_TIME);
 }
 
-/** an input or the display was touched in the drawing; `way` chooses the direction of a stick or of the d-pad */
+/** an input or the display was touched in the drawing; `way` chooses the direction of a stick or of the d-pad. Zoomed in, only
+ *  what has a block round it answers */
 export function touchPart(name: string, onBack = false, way = 'up'): void {
-  if (state.selected || state.view !== 'buttons') return;
-  if (name === 'Screen') { state.view = 'touch'; state.menu = false; render(); }
-  else if (name === 'LStick' || name === 'RStick') select(`${name[0]}:${way}`);
-  else if (name === 'DPad') select(`DPad${way[0].toUpperCase()}${way.slice(1)}`);
-  else select(name, onBack && !isTop(name));
+  if (state.view !== 'buttons') return;
+  let id = name;
+  if (name === 'LStick' || name === 'RStick') id = `${name[0]}:${way}`;
+  else if (name === 'DPad') id = `DPad${way[0].toUpperCase()}${way.slice(1)}`;
+  if (state.selected) {
+    if (Object.values(slotsOf(state.selected) ?? {}).includes(id)) select(id, state.fromBack);
+  } else if (name === 'Screen') { state.view = 'touch'; state.menu = false; render(); }
+  else select(id, onBack && !isTop(name));
 }

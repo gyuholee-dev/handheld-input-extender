@@ -5,7 +5,7 @@
 // Tab) step through the views, whatever is open; the focus never goes on by itself, to where nothing is seen.
 import { select, stay } from './actions';
 import { $, $$, app } from './dom';
-import { isDPad, isStick } from './catalog';
+import { slotsOf } from './catalog';
 import { render } from './render';
 import { state, type View } from './state';
 
@@ -91,7 +91,7 @@ function home(): Target | undefined {
   let wanted: (Target | null)[] = [opener, $('.rail [data-view].is-current')];
   if (state.menu) wanted = [$('.rail__side .is-current')];
   else if (state.selected && state.listing) wanted = $$('.choices button');
-  else if (state.selected) wanted = [isStick(state.selected) || isDPad(state.selected) ? document.querySelector<HTMLElement>('.slot.is-on') : null, $('.panel__default'), $('.panel .sheet__close')];
+  else if (state.selected) wanted = [slotsOf(state.selected) ? document.querySelector<HTMLElement>('.slot.is-on') : null, $('.panel__default'), $('.panel .sheet__close')];
   return wanted.find(reachable) ?? undefined;
 }
 

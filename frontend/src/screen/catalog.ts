@@ -51,6 +51,30 @@ export const DIRECTION_NAMES: Record<StickDirection, [string, string]> = { up: [
 export const isStick = (input: string | null | undefined): boolean => !!input?.includes(':');
 /** the d-pad is one input of four directions, as a stick is; each of them is a button */
 export const isDPad = (input: string | null | undefined): boolean => !!input?.startsWith('DPad');
+/** what stands round a zoomed input, each at its side; a stick has its click in the middle */
+export type Way = StickDirection | 'center';
+export type Slots = Partial<Record<Way, string>>;
+/** the side of the stick an input is of: a direction of it, or its click */
+export const stickOf = (input: string): 'L' | 'R' | null => (isStick(input) || /^(Left|Right)Stick$/.test(input) ? input[0] as 'L' | 'R' : null);
+/** the buttons that stand together on the device, each where it is as seen on the face they are zoomed into from */
+const GROUPS: Slots[] = [
+  { up: 'West', left: 'North', right: 'East', down: 'South' },
+  { up: 'DPadUp', left: 'DPadLeft', right: 'DPadRight', down: 'DPadDown' },
+  { up: 'Guide', down: 'Select' }, { up: 'QuickAccess', down: 'Start' }, { up: 'Keyboard', down: 'QuickAccess2' },
+  { up: 'LeftTrigger', down: 'LeftBumper' }, { up: 'RightTrigger', down: 'RightBumper' },
+  { left: 'VolumeDown', right: 'VolumeUp' },
+  { up: 'LeftStickTouch', down: 'RightStickTouch' },
+  { up: 'LeftPaddle1', down: 'LeftPaddle2' }, { left: 'RightPaddle2', right: 'RightPaddle1' },
+];
+/** the directions and the click of a stick, or the group a button stands in; none for a button on its own */
+export function slotsOf(input: string | null | undefined): Slots | null {
+  if (!input) return null;
+  const side = stickOf(input);
+  if (side) {
+    return { up: `${side}:up`, left: `${side}:left`, right: `${side}:right`, down: `${side}:down`, center: side === 'L' ? 'LeftStick' : 'RightStick' };
+  }
+  return GROUPS.find((group) => Object.values(group).includes(input)) ?? null;
+}
 /** triggers, bumpers and the volume keys are shown from the top */
 export const isTop = (input: string | null | undefined): boolean => !!input && !isStick(input) && /Trigger|Bumper|Volume/.test(input);
 /** the paddles are shown from the back */

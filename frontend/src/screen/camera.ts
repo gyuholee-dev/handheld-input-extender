@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The camera: how much of the drawing is shown, and where.
-import { isDPad, isRear, isStick, shape } from './catalog';
+import { isRear, shape, slotsOf, stickOf } from './catalog';
 import { $, app } from './dom';
 import { CENTRE_X, mirror } from './geometry';
 import { state } from './state';
 
 const WHOLE = { x: CENTRE_X, y: 266, width: 940, height: 390 };   // the device with room round it; y is the middle of the device and its display
 const DISPLAY = { x: CENTRE_X, y: 266, width: 440, height: 290 };  // the drawn display, when the touch view is shown
-const SELECTED_SCALE = { stick: 3.4, dpad: 3.2, top: 2.4, button: 3.2 };
+const SELECTED_SCALE = { stick: 3.4, top: 2.4, button: 3.2 };
 const PANEL_MARGIN = 32;                 // between the zoomed input's half of the screen and the side menu
 
 export interface Shot {
@@ -27,6 +27,18 @@ function frame() {
   };
 }
 
+/** the middle and the size of what is zoomed into: a stick, or the buttons that stand together with the selected one */
+export function zoomedBox(selected: string) {
+  const side = stickOf(selected);
+  const names = side ? [`${side}Stick`] : Object.values(slotsOf(selected) ?? { up: selected });
+  const boxes = names.map((name) => shape(name).getBBox());
+  const left = Math.min(...boxes.map((box) => box.x));
+  const top = Math.min(...boxes.map((box) => box.y));
+  const width = Math.max(...boxes.map((box) => box.x + box.width)) - left;
+  const height = Math.max(...boxes.map((box) => box.y + box.height)) - top;
+  return { x: left + width / 2, y: top + height / 2, width, height };
+}
+
 /** where the camera looks: the whole device, the drawn display, or the selected input */
 export function camera(): Shot {
   const size = frame();
@@ -37,15 +49,12 @@ export function camera(): Shot {
     if (view !== 'touch') return to(WHOLE.x, WHOLE.y, Math.min(size.width / WHOLE.width, size.height / WHOLE.height), size.width / 2, size.height / 2);
     return to(DISPLAY.x, DISPLAY.y, Math.min(size.width / DISPLAY.width, app.clientHeight / DISPLAY.height), size.width / 2, size.middleY);
   }
-  let name = isStick(selected) ? `${selected[0]}Stick` : selected;
-  if (isDPad(selected)) name = 'DPad';
-  const box = shape(name).getBBox();
+  const box = zoomedBox(selected);
   // a side button touched on the back view is at the mirrored place there
-  const x = state.fromBack && !isRear(selected) ? mirror(box.x + box.width / 2) : box.x + box.width / 2;
-  const y = box.y + box.height / 2;
+  const x = state.fromBack && !isRear(selected) ? mirror(box.x) : box.x;
+  const { y } = box;
   let scale = SELECTED_SCALE.button;
-  if (isStick(selected)) scale = SELECTED_SCALE.stick;
-  else if (isDPad(selected)) scale = SELECTED_SCALE.dpad;
+  if (stickOf(selected)) scale = SELECTED_SCALE.stick;
   else if (/Trigger|Bumper|Volume/.test(selected)) scale = SELECTED_SCALE.top;
   const onLeft = x < CENTRE_X;           // the input stays on its own side, the side menu takes the other
   const free = size.width - $('.panel').offsetWidth - PANEL_MARGIN;
