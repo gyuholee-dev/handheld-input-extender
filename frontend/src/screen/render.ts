@@ -22,7 +22,7 @@ function showState(name: string, icon: string, label: string): void {
   setIcon(mark, icon);
 }
 
-/** the device's name and the states at the top: what the screen is worked with, web access, the scale */
+/** the device's name and the states at the top: what the screen is worked with, web access */
 export function drawStates(): void {
   const { info, daemon } = useAppStore.getState();
   $('.frame__device').textContent = info?.device.name ?? '';
@@ -30,9 +30,6 @@ export function drawStates(): void {
   showState('input', `input-${input[0]}-line`, `입력 방식: ${input[1]}`);
   const web = !!info?.web_address;
   showState('web', web ? 'web-on-line' : 'web-off-line', `웹 접속: ${web ? '켜짐' : '꺼짐'}`);
-  const scale = `${Math.round(devicePixelRatio * 100)}%`;
-  $('.frame__state[data-state="scale"] span').textContent = scale;
-  showState('scale', 'monitor-line', `배율: ${scale}`);
 }
 
 /** what has a mapping is coloured; the hole of a stick is its four directions, the head is its click. Zoomed in, only what stands

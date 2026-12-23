@@ -47,7 +47,7 @@
 .rear .frame__rear { display: flex; }
 .frame__device { grid-column: 2; color: $text-strong; font-size: $text-3; white-space: nowrap; }
 // a state shown, and the close button: without a background until the pointer is on it
-.frame button.frame__state { min-width: 31.833px; margin-right: 6.4px; padding: 0 6.367px; span { margin-left: 4.775px; } }
+.frame button.frame__state { min-width: 31.833px; margin-right: 6.4px; padding: 0 6.367px; }
 .frame button.frame__close { width: 31.833px; padding: 0; }
 
 // the arrows to the faces of the device: the side ones in the middle of the screen's height, the others over and under the drawing
