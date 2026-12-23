@@ -53,6 +53,14 @@ def desktop_home() -> Path:
     return Path(pwd.getpwuid(desktop_uid()).pw_dir)
 
 
+def run_as(user: pwd.struct_passwd) -> dict:
+    """The arguments of Popen that start a program as that user. None when the daemon is not root: it runs as the user then (or
+    on a developer's computer)."""
+    if os.geteuid() != 0:
+        return {}
+    return {"user": user.pw_uid, "group": user.pw_gid, "extra_groups": os.getgrouplist(user.pw_name, user.pw_gid)}
+
+
 def open_steam_keyboard(run=subprocess.run) -> None:
     """Asks the desktop user's Steam for its on-screen keyboard, without waiting here for the answer."""
     def ask() -> None:

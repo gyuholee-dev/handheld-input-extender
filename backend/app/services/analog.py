@@ -25,7 +25,6 @@ log = logging.getLogger(__name__)
 SYSFS = Path("/sys/class/hidraw")
 STICK_RANGE = 127.0          # the far end is 127 from the middle (128), the near end 128: the near end is clamped
 MIDDLE = 128
-DIRECTIONS = ("up", "down", "left", "right")
 MAX_HYSTERESIS = 0.1
 
 

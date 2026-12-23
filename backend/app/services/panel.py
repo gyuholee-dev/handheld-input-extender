@@ -221,11 +221,10 @@ def start_renderer(binary: Path, url: str, frames: Path, size: tuple[int, int]) 
     if os.geteuid() == 0:
         os.chown(frames, uid, user.pw_gid)
     env = {"PATH": "/usr/bin:/bin", "HOME": user.pw_dir, "DISPLAY": os.environ.get("HIX_OVERLAY_DISPLAY", ":0"), "XDG_RUNTIME_DIR": f"/run/user/{uid}"}
-    as_user = {"user": uid, "group": user.pw_gid, "extra_groups": os.getgrouplist(user.pw_name, user.pw_gid)} if os.geteuid() == 0 else {}
     command = ["nice", "-n", "19", str(binary), "--no-sandbox", "--ozone-platform=x11", "--panel", f"--url={url}",
                f"--size={size[0]}x{size[1]}", f"--fps={FRAME_RATE}", f"--dir={frames}"]
     return subprocess.Popen(command, cwd=binary.parent, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                            text=True, **as_user)
+                            text=True, **session.run_as(user))
 
 
 def page_url() -> str | None:

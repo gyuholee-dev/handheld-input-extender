@@ -73,9 +73,8 @@ def start_program(folder: Path, command: list[str], given: dict[str, str]) -> su
     user = pwd.getpwuid(uid)
     env = {"PATH": "/usr/bin:/bin", "HOME": user.pw_dir, "USER": user.pw_name, "XDG_RUNTIME_DIR": f"/run/user/{uid}",
            "PYTHONDONTWRITEBYTECODE": "1", **given}
-    as_user = {"user": uid, "group": user.pw_gid, "extra_groups": os.getgrouplist(user.pw_name, user.pw_gid)} if root else {}
     return subprocess.Popen(["nice", "-n", "19", *command], cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                            text=True, errors="replace", start_new_session=True, **as_user)
+                            text=True, errors="replace", start_new_session=True, **session.run_as(user))
 
 
 def _signal(process: subprocess.Popen, number: int) -> None:

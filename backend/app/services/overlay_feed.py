@@ -82,9 +82,8 @@ def start_overlay() -> subprocess.Popen:
     env = {"PATH": "/usr/bin:/bin", "HOME": user.pw_dir, "DISPLAY": os.environ.get("HIX_OVERLAY_DISPLAY", ":0"),
            "XDG_RUNTIME_DIR": f"/run/user/{uid}", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1"}
     env.update({k: v for k, v in os.environ.items() if k.startswith("HIX_")})
-    as_user = {"user": uid, "group": user.pw_gid, "extra_groups": os.getgrouplist(user.pw_name, user.pw_gid)} if os.geteuid() == 0 else {}
     process = subprocess.Popen([sys.executable, "-m", "app.overlay"], cwd=Path(__file__).resolve().parents[2], env=env, stdout=subprocess.PIPE,
-                               stderr=subprocess.STDOUT, text=True, errors="replace", **as_user)
+                               stderr=subprocess.STDOUT, text=True, errors="replace", **session.run_as(user))
     relay(process.stdout, "overlay")
     return process
 
@@ -129,8 +128,7 @@ class OverlayEffect:
         overlay = settings.overlay
         self.was_lit = self.lit()       # on another screen the touch regions would mean nothing: the panel is dark
         self.wanted = bool(profile.regions) and self.was_lit      # the switch (overlay.enabled) is not asked: it only empties the picture
-        shown = [r for r in profile.regions
-                 if (r.type == "button" and any((o.type, o.key) == ("app", "TOUCH_TOGGLE") for o in r.outputs) if self.touch_off else not self.hidden)]
+        shown = [r for r in profile.regions if (r.switches_touch() if self.touch_off else not self.hidden)]
         regions = [{"id": r.id, "kind": r.type, "x": r.x, "y": r.y, "w": r.w, "h": r.h, "label": r.label or region_label(r),
                     "horizontal": r.type == "slider" and r.orientation == "horizontal"}
                    for r in shown] if overlay.enabled else []      # the built-in panel draws them too, when the game is elsewhere

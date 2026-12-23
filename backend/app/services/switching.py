@@ -12,7 +12,7 @@ is changed back:
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 
 
 class Locked(Exception):
@@ -83,6 +83,3 @@ class Switching:
         for known in self.games.values():
             if known.chosen == profile_id:
                 known.chosen = None
-
-    def to_dict(self) -> dict:
-        return asdict(self)

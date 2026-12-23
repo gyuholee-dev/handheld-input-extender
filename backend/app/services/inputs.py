@@ -19,23 +19,18 @@ from typing import Callable, NamedTuple
 
 from app import outputs
 from app.devicedef import Device
-from app.schemas import Output, Profile, Region, Settings
+from app.schemas import Output, Profile, Settings
 from app.services import session
 from app.services.emitter import Emitter, devices_needed
 from app.services import analog
 from app.services.grabbers import Grabber, find
 from app.services.haptics import Haptics
 from app.services.inputplumber import PadEvents
-from app.services.touch import ANALOG, SlotTracker, TouchEngine, side_of
-from app.services.virtualdev import REL_HWHEEL, VirtualDevices
-from app.services.wheel import Wheel
+from app.services.readers import ABS_MT_POSITION_X, Readers
+from app.services.touch import ANALOG
+from app.services.virtualdev import VirtualDevices
 
 log = logging.getLogger(__name__)
-
-EV_SYN, SYN_REPORT, SYN_DROPPED = 0, 0, 3
-ABS_MT_SLOT, ABS_MT_POSITION_X, ABS_MT_POSITION_Y, ABS_MT_TRACKING_ID = 47, 53, 54, 57
-REL_WHEEL_HI_RES = 11
-
 
 class Part(NamedTuple):
     """One source being read."""
@@ -49,7 +44,7 @@ class Part(NamedTuple):
 KEYBOARD_BUTTON = "North"      # X: opens Steam's on-screen keyboard while the buttons work the app, whatever its layout says
 
 
-class InputEffect:
+class InputEffect(Readers):
     def __init__(self, device: Device, on_touch: Callable[[list[str], bool], None] = lambda pressed, touching: None,
                  virtual: VirtualDevices | None = None, grabber=Grabber, finder=find, haptics: Haptics | None = None,
                  hidraw=analog.find_hidraw):
@@ -94,51 +89,8 @@ class InputEffect:
             self.touch_off = self.overlay_hidden = False
             self.on_view(False, False)
         self.profile = profile
-        regions = list(profile.regions) if self.device.touchscreen else []
         self.exclusive = bool(self.device.touchscreen) and settings.touch_panel.enabled and self.panel_possible()
-        if self.touch_off:
-            regions = [r for r in regions if r.type == "button" and any((o.type, o.key) == ("app", "TOUCH_TOGGLE") for o in r.outputs)]
-        wheel = profile.wheel if self.device.wheel else {}
-        states = profile.states()
-        specials, keys = self._buttons(profile.buttons)
-        every = [self._buttons(state.buttons) for state in states]
-        for _, also in every:
-            for name in also:
-                keys.setdefault(name, {})      # read for another layer: everything is passed on here
-        wheel_read = bool(self.device.wheel) and any(state.wheel for state in states)
-        analog_read = bool(self.device.analog) and any(state.takes() for state in states)
-        analogs = profile.analog_sources() if self.device.analog else {}
-        converted = profile.analog_buttons if self.device.analog else {}
-        dump = lambda chosen: [o.model_dump() for o in chosen]
-        sign = lambda value: json.dumps(value, sort_keys=True)
-
-        # part -> (what it is to do, how its source is found, how reading it starts, with what)
-        wanted: dict[str, tuple[str, Callable, Callable, tuple]] = {}
-        if wheel_read:
-            wanted["wheel"] = (sign({k: dump(v) for k, v in wheel.items()}), lambda: self.finder(self.device.wheel.source_device),
-                               self._grab_wheel, (wheel,))
-        if regions or self.exclusive:
-            grab = self.exclusive or not self.touch_off
-            wanted["touch"] = (sign([[r.model_dump() for r in regions], grab]),
-                               lambda: self.finder(self.device.touchscreen.name, ABS_MT_POSITION_X), self._grab_touch, (regions, grab))
-        for name, mapping in keys.items():
-            wanted[f"keys {name}"] = (sign({code: dump(o) for code, o in mapping.items()}), lambda name=name: self.finder(name),
-                                      self._grab_keys, (name, mapping))
-        if analog_read:
-            wanted["analog"] = (sign([{k: v.model_dump() for k, v in analogs.items()}, {k: v.model_dump() for k, v in converted.items()}]),
-                                lambda: self.hidraw(self.device.analog), self._grab_analog, (analogs, converted))
-
-        chosen = [o for region in regions if region.type == "button" for o in region.outputs]
-        for state, (also_specials, also_keys) in zip(states, every):
-            chosen += [o for v in state.wheel.values() for o in v] + [o for c in state.analog_buttons.values() for v in c.outputs.values() for o in v] \
-                + [o for m in also_keys.values() for v in m.values() for o in v] + [o for many in also_specials.values() for o in many]
-        needed = devices_needed(chosen)
-        if wheel_read:
-            needed.add("mouse")   # whatever else the grabbed mouse sends goes out here
-        if keys:
-            needed.add("keyboard")   # likewise the other keys of a grabbed keyboard
-        if analog_read or any(region.type in ANALOG for region in regions):
-            needed.add("gamepad")
+        wanted, specials, needed = self._plan(profile)
 
         dead = [name for name, part in self.parts.items() if not part.grabber.alive]
         unwanted = [name for name in self.parts if name not in wanted and name not in dead]
@@ -177,6 +129,54 @@ class InputEffect:
             self.close()
             raise
         self.specials = specials
+
+    def _plan(self, profile: Profile) -> tuple[dict[str, tuple[str, Callable, Callable, tuple]], dict[str, list[Output]], set[str]]:
+        """What is to be read for this profile (part -> what it is to do, how its source is found, how reading it starts, with
+        what), what the signals of body buttons do, and which virtual devices are needed. Changes nothing."""
+        regions = list(profile.regions) if self.device.touchscreen else []
+        if self.touch_off:
+            regions = [r for r in regions if r.switches_touch()]
+        wheel = profile.wheel if self.device.wheel else {}
+        states = profile.states()
+        specials, keys = self._buttons(profile.buttons)
+        every = [self._buttons(state.buttons) for state in states]
+        for _, also in every:
+            for name in also:
+                keys.setdefault(name, {})      # read for another layer: everything is passed on here
+        wheel_read = bool(self.device.wheel) and any(state.wheel for state in states)
+        analog_read = bool(self.device.analog) and any(state.takes() for state in states)
+        analogs = profile.analog_sources() if self.device.analog else {}
+        converted = profile.analog_buttons if self.device.analog else {}
+        dump = lambda chosen: [o.model_dump() for o in chosen]
+        sign = lambda value: json.dumps(value, sort_keys=True)
+
+        wanted: dict[str, tuple[str, Callable, Callable, tuple]] = {}
+        if wheel_read:
+            wanted["wheel"] = (sign({k: dump(v) for k, v in wheel.items()}), lambda: self.finder(self.device.wheel.source_device),
+                               self._grab_wheel, (wheel,))
+        if regions or self.exclusive:
+            grab = self.exclusive or not self.touch_off
+            wanted["touch"] = (sign([[r.model_dump() for r in regions], grab]),
+                               lambda: self.finder(self.device.touchscreen.name, ABS_MT_POSITION_X), self._grab_touch, (regions, grab))
+        for name, mapping in keys.items():
+            wanted[f"keys {name}"] = (sign({code: dump(o) for code, o in mapping.items()}), lambda name=name: self.finder(name),
+                                      self._grab_keys, (name, mapping))
+        if analog_read:
+            wanted["analog"] = (sign([{k: v.model_dump() for k, v in analogs.items()}, {k: v.model_dump() for k, v in converted.items()}]),
+                                lambda: self.hidraw(self.device.analog), self._grab_analog, (analogs, converted))
+
+        chosen = [o for region in regions if region.type == "button" for o in region.outputs]
+        for state, (also_specials, also_keys) in zip(states, every):
+            chosen += [o for v in state.wheel.values() for o in v] + [o for c in state.analog_buttons.values() for v in c.outputs.values() for o in v] \
+                + [o for m in also_keys.values() for v in m.values() for o in v] + [o for many in also_specials.values() for o in many]
+        needed = devices_needed(chosen)
+        if wheel_read:
+            needed.add("mouse")   # whatever else the grabbed mouse sends goes out here
+        if keys:
+            needed.add("keyboard")   # likewise the other keys of a grabbed keyboard
+        if analog_read or any(region.type in ANALOG for region in regions):
+            needed.add("gamepad")
+        return wanted, specials, needed
 
     def _buttons(self, buttons: dict[str, list[Output]]):
         """The body buttons the daemon does something for: signal -> outputs (what InputPlumber leaves to the daemon: all of an
@@ -282,181 +282,3 @@ class InputEffect:
         self.virtual.ensure(set())
         self.on_touch([], False)
         self.on_values({})
-
-    def _grab_touch(self, source, regions: list, grab: bool):
-        limits_x, limits_y = source.absinfo(ABS_MT_POSITION_X), source.absinfo(ABS_MT_POSITION_Y)
-
-        def press(region: Region) -> None:
-            self.emitter.send(region.outputs, True)
-            if self.haptics and self.settings.haptics.enabled:
-                self.haptics.click(self.settings.haptics.strength, side_of(region))
-
-        def release(region: Region) -> None:
-            self.emitter.send(region.outputs, False)
-
-        def analog_out(region, value) -> None:
-            try:
-                self.virtual.analog(analog.output_capability(region.stick if region.type == "stick" else region.trigger), value)
-            except OSError as error:      # the devices are being made anew
-                log.warning("touch %s failed: %s", region.id, error)
-
-        engine = TouchEngine(regions, press, release, analog_out, lambda fingers: self.on_page(fingers),
-                             elsewhere=lambda: self.exclusive and self.page_open and not self.touch_off)
-        tracker = SlotTracker(engine, limits_x.max, limits_y.max, self.device.touchscreen.rotation)
-        dropped = [False]
-
-        lock = threading.RLock()      # between the reading and a change of the regions
-
-        def handle(event) -> None:
-            with lock:
-                read(event)
-
-        def read(event) -> None:
-            if event.type == EV_SYN:
-                if event.code == SYN_DROPPED:
-                    dropped[0] = True
-                    tracker.reset()
-                elif event.code == SYN_REPORT:
-                    if dropped[0]:
-                        dropped[0] = False
-                    else:
-                        tracker.sync()
-                    self.on_touch(engine.pressed, engine.touching)
-                    self.on_values(dict(engine.values))
-            elif event.type == outputs.EV_ABS and not dropped[0]:
-                action = {ABS_MT_SLOT: tracker.set_slot, ABS_MT_TRACKING_ID: tracker.tracking,
-                          ABS_MT_POSITION_X: tracker.x, ABS_MT_POSITION_Y: tracker.y}.get(event.code)
-                if action:
-                    action(event.value)
-
-        def lost() -> None:
-            engine.up_all()
-            self.on_lost()
-
-        def let_go() -> None:
-            engine.up_all()
-            self.on_touch([], False)
-            self.on_values({})
-
-        def change(regions: list, grab: bool) -> None:
-            with lock:      # a finger that is down now does nothing more until it comes down again
-                let_go()
-                engine.regions = regions
-            grabber.set_grab(grab)
-            log.info("touchscreen %s (%d regions)", "grabbed" if grab else "read along", len(regions))
-
-        grabber = self.grabber(source, handle, lost, grab=grab)
-        log.info("touchscreen %s (%d regions)", "grabbed" if grab else "read along", len(regions))
-        return grabber, let_go, change
-
-    def _grab_analog(self, source, analogs, converted):
-        mapper = analog.AnalogMapper(analogs, converted, self.virtual.analog, self.emitter.send)
-        spec = self.device.analog
-
-        def handle(report: bytes) -> None:
-            mapper.feed(analog.decode(report, spec))
-
-        def let_go() -> None:
-            mapper.stop()
-            self.mapper = None
-
-        self.mapper = mapper
-        grabber = self.grabber(source, handle, lambda: self.on_lost(), grab=False)
-        log.info("analog inputs read (%d mapped, %d as buttons)", len(analogs), len(converted))
-        return grabber, let_go, mapper.change
-
-    def _grab_keys(self, source, name: str, mapping: dict[int, list[Output]]):
-        virtual, emitter = self.virtual, self.emitter
-        held: set[int] = set()
-        passed: set[int] = set()      # other keys passed on that are down
-        current = dict(mapping)
-        lock = threading.RLock()
-
-        def handle(event) -> None:
-            with lock:
-                read(event)
-
-        def read(event) -> None:
-            if event.type == outputs.EV_KEY:
-                chosen = current.get(event.code)
-                if chosen is None:
-                    (passed.add if event.value else passed.discard)(event.code)
-                    virtual.relay(event.code, event.value)
-                elif event.value == 1:
-                    held.add(event.code)
-                    emitter.send(chosen, True)
-                elif event.value == 0 and event.code in held:     # 2 is the key repeating: the output stays held
-                    held.discard(event.code)
-                    emitter.send(chosen, False)
-            elif event.type == EV_SYN and event.code == SYN_REPORT:
-                virtual.sync("keyboard")
-
-        def let_go() -> None:
-            for code in held:
-                emitter.send(current[code], False)
-            for code in passed:
-                virtual.relay(code, 0)
-            held.clear()
-            passed.clear()
-            virtual.sync("keyboard")
-
-        def change(name: str, mapping: dict[int, list[Output]]) -> None:
-            with lock:
-                for code in [code for code in held if mapping.get(code) != current[code]]:
-                    emitter.send(current[code], False)
-                    held.discard(code)
-                for code in [code for code in passed if code in mapping]:
-                    virtual.relay(code, 0)
-                    passed.discard(code)
-                current.clear()
-                current.update(mapping)
-                virtual.sync("keyboard")
-
-        grabber = self.grabber(source, handle, lambda: self.on_lost())
-        log.info("%s grabbed (%d buttons)", name, len(mapping))
-        return grabber, let_go, change
-
-    def _grab_wheel(self, source, mapping):
-        wheel = Wheel(mapping, self.emitter, self.device.wheel.up_value)
-        virtual = self.virtual
-        passed: set[int] = set()      # other buttons of the mouse passed on that are down
-        lock = threading.RLock()
-
-        def handle(event) -> None:
-            with lock:
-                read(event)
-
-        def read(event) -> None:
-            if event.type == outputs.EV_REL:
-                if event.code == outputs.REL_WHEEL:
-                    if not wheel.rotate(event.value):
-                        virtual.relative(event.code, event.value)
-                elif event.code in (outputs.REL_X, outputs.REL_Y, REL_HWHEEL):
-                    virtual.relative(event.code, event.value)
-            elif event.type == outputs.EV_KEY:
-                if event.code == outputs.BTN_MIDDLE and wheel.click(bool(event.value)):
-                    return
-                if event.value in (0, 1):
-                    (passed.add if event.value else passed.discard)(event.code)
-                    virtual.key("mouse", event.code, bool(event.value))
-            elif event.type == EV_SYN and event.code == SYN_REPORT:
-                virtual.sync("mouse")
-
-        def let_go() -> None:
-            wheel.close()
-            for code in passed:
-                virtual.key("mouse", code, False)
-            passed.clear()
-            virtual.sync("mouse")
-
-        def change(mapping) -> None:
-            with lock:
-                wheel.change(mapping)
-                if "click" in mapping and outputs.BTN_MIDDLE in passed:
-                    virtual.key("mouse", outputs.BTN_MIDDLE, False)
-                    passed.discard(outputs.BTN_MIDDLE)
-                virtual.sync("mouse")
-
-        grabber = self.grabber(source, handle, lambda: self.on_lost())
-        log.info("wheel grabbed")
-        return grabber, let_go, change

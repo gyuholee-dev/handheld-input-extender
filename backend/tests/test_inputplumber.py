@@ -71,7 +71,7 @@ def test_buttons_the_daemon_reads_stay_out_of_the_inputplumber_profile():
 
 
 def test_a_button_the_daemon_reads_itself_does_not_load_anything_into_inputplumber():
-    from app.main import RemapEffect
+    from app.services.remap import RemapEffect
     from app.schemas import Profile, Settings
 
     loaded = []

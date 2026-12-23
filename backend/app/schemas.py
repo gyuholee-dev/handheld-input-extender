@@ -17,7 +17,6 @@ from app import outputs
 PASSTHROUGH_ID = "passthrough"
 CAPTURE_ID = "capture"      # in effect while a screen waits for a button to be pressed; never stored
 CONTROL_ID = "control"      # in effect while the device's own app is worked with the controller; never stored
-WHEEL_INPUTS = ("up", "down", "click")
 # regions touching each other share an edge; this much overlap is rounding, not a second region on the same spot
 OVERLAP_TOLERANCE = 1e-6
 MAX_OUTPUTS = 8       # outputs of one input
@@ -196,6 +195,10 @@ class RegionBase(Strict):
             raise ValueError(f"region {self.id} leaves the screen")
         return self
 
+    def switches_touch(self) -> bool:
+        """Whether touching it switches touch off and on: it stays while touch is off."""
+        return False
+
     def overlaps(self, other: "RegionBase") -> bool:
         across = min(self.x + self.w, other.x + other.w) - max(self.x, other.x)
         down = min(self.y + self.h, other.y + other.h) - max(self.y, other.y)
@@ -215,6 +218,9 @@ class Region(RegionBase):
             data = {**data, "outputs": _listed(data["output"])}
             del data["output"]
         return data
+
+    def switches_touch(self) -> bool:
+        return any((o.type, o.key) == ("app", "TOUCH_TOGGLE") for o in self.outputs)
 
 
 class StickRegion(RegionBase):
