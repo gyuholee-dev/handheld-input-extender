@@ -2,7 +2,7 @@
 // The inputs and outputs as the screen says them: telling inputs apart, and the label and icons of what is sent. An output
 // of the daemon that the screen offers has a short code (data-out in screen.html); one it does not offer is named by the
 // daemon's catalog.
-import type { Output, StickDirection } from '@/api/types';
+import type { Output, StickDirection, StickName } from '@/api/types';
 import { ORIGINAL as PADS, outputIcon } from '@/lib/inputs';
 import { outputLabel } from '@/lib/outputs';
 import { useAppStore } from '@/stores/appStore';
@@ -51,6 +51,17 @@ export const DIRECTION_NAMES: Record<StickDirection, [string, string]> = { up: [
 export const isStick = (input: string | null | undefined): boolean => !!input?.includes(':');
 /** the d-pad is one input of four directions, as a stick is; each of them is a button */
 export const isDPad = (input: string | null | undefined): boolean => !!input?.startsWith('DPad');
+/** the sides a stick direction starts with, and the sticks they are */
+export const STICKS: Record<string, StickName> = { L: 'LeftStick', R: 'RightStick' };
+/** the drawn part of a stick, its hole and head together */
+export const stickPart = (side: string) => `${side}Stick`;
+/** the input that way of a part with directions (a stick, the d-pad); any other part is the input itself */
+export function inputAt(part: string, way: string): string {
+  if (part === 'LStick' || part === 'RStick') return `${part[0]}:${way}`;
+  return part === 'DPad' ? `DPad${way[0].toUpperCase()}${way.slice(1)}` : part;
+}
+/** which way of the d-pad an input of it is */
+export const dpadWay = (input: string) => input.slice(4).toLowerCase() as StickDirection;
 /** what stands round a zoomed input, each at its side; a stick has its click in the middle */
 export type Way = StickDirection | 'center';
 export type Slots = Partial<Record<Way, string>>;
@@ -71,7 +82,7 @@ export function slotsOf(input: string | null | undefined): Slots | null {
   if (!input) return null;
   const side = stickOf(input);
   if (side) {
-    return { up: `${side}:up`, left: `${side}:left`, right: `${side}:right`, down: `${side}:down`, center: side === 'L' ? 'LeftStick' : 'RightStick' };
+    return { up: `${side}:up`, left: `${side}:left`, right: `${side}:right`, down: `${side}:down`, center: STICKS[side] };
   }
   return GROUPS.find((group) => Object.values(group).includes(input)) ?? null;
 }

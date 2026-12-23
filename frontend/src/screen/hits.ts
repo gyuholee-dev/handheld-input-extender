@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // A small input is touched by a larger area over it (.hit, data-hit), and an input with a tag by the tag too: what the pointer does there
 // shows on the input itself. Of a stick's hole and of the d-pad it shows on the one direction pointed at, and on that direction's tag.
+import { inputAt } from './catalog';
 import { $, $$ } from './dom';
 
 const DIRECTED = ['DPad', 'LStick', 'RStick'];
@@ -20,7 +21,7 @@ export function point(input: SVGElement, way?: string) {
   if (!DIRECTED.includes(name)) return;
   const face = input.closest('.face')!;
   const drawn = name === 'DPad' ? '[data-arm]' : `[data-dir^="${name[0]}:"]`;
-  const wanted = way && (name === 'DPad' ? `DPad${way[0].toUpperCase()}${way.slice(1)}` : `${name[0]}:${way}`);
+  const wanted = way && inputAt(name, way);
   face.querySelectorAll<SVGElement>(drawn).forEach((area) => area.classList.toggle('is-pointed', (area.dataset.arm ?? area.dataset.dir) === wanted));
   face.querySelectorAll<SVGElement>(`.tag[data-input="${name}"]`).forEach((tag) => tag.classList.toggle('is-pointed', tag.dataset.way === way));
 }

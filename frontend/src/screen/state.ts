@@ -6,7 +6,7 @@ import { lost, mappingOf, refOfButton, setMapping } from '@/lib/assign';
 import { INPUTS, type Required } from '@/lib/inputs';
 import { DIRECTIONS, setSensitivity, setTarget, targetOf } from '@/lib/sticks';
 import { currentProfile, useAppStore } from '@/stores/appStore';
-import { ORIGINAL, sameOutputs } from './catalog';
+import { ORIGINAL, STICKS, sameOutputs } from './catalog';
 
 export type View = 'buttons' | 'touch' | 'gyro' | 'ext';
 export type Face = 'front' | 'back' | 'top';
@@ -19,7 +19,6 @@ export const TURNS: Record<Face, Record<Side, Face>> = {
   top: { up: 'back', down: 'front', left: 'back', right: 'back' },
 };
 
-const STICKS: Record<string, StickName> = { L: 'LeftStick', R: 'RightStick' };
 const TRIGGERS: Record<string, DirectionTarget> = { LT: 'LeftTrigger', RT: 'RightTrigger' };
 const REQUIRED_NAMES: Record<Required, string> = { GUIDE: 'Steam 버튼', QUICK: '퀵메뉴' };
 

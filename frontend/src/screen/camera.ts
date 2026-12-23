@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The camera: how much of the drawing is shown, and where.
-import { isRear, shape, slotsOf, stickOf } from './catalog';
+import { isRear, isTop, shape, slotsOf, stickOf, stickPart } from './catalog';
 import { $, app } from './dom';
 import { CENTRE_X, mirror } from './geometry';
 import { state } from './state';
@@ -30,7 +30,7 @@ function frame() {
 /** the middle and the size of what is zoomed into: a stick, or the buttons that stand together with the selected one */
 export function zoomedBox(selected: string) {
   const side = stickOf(selected);
-  const names = side ? [`${side}Stick`] : Object.values(slotsOf(selected) ?? { up: selected });
+  const names = side ? [stickPart(side)] : Object.values(slotsOf(selected) ?? { up: selected });
   const boxes = names.map((name) => shape(name).getBBox());
   const left = Math.min(...boxes.map((box) => box.x));
   const top = Math.min(...boxes.map((box) => box.y));
@@ -55,7 +55,7 @@ export function camera(): Shot {
   const { y } = box;
   let scale = SELECTED_SCALE.button;
   if (stickOf(selected)) scale = SELECTED_SCALE.stick;
-  else if (/Trigger|Bumper|Volume/.test(selected)) scale = SELECTED_SCALE.top;
+  else if (isTop(selected)) scale = SELECTED_SCALE.top;
   const onLeft = x < CENTRE_X;           // the input stays on its own side, the side menu takes the other
   const free = size.width - $('.panel').offsetWidth - PANEL_MARGIN;
   const atX = onLeft ? free / 2 : size.width - free / 2;

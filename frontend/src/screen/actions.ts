@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // What is done: selecting an input, assigning an output, the controller's presses.
 import { useAppStore } from '@/stores/appStore';
-import { isStick, isTop, originalCode, outputOf, slotsOf, type Code } from './catalog';
+import { inputAt, isStick, isTop, originalCode, outputOf, slotsOf, type Code } from './catalog';
 import { part } from './dom';
 import { render } from './render';
 import { setButton, setDirection, state } from './state';
@@ -69,9 +69,7 @@ export function press(id: string): void {
  *  what has a block round it answers */
 export function touchPart(name: string, onBack = false, way = 'up'): void {
   if (state.view !== 'buttons') return;
-  let id = name;
-  if (name === 'LStick' || name === 'RStick') id = `${name[0]}:${way}`;
-  else if (name === 'DPad') id = `DPad${way[0].toUpperCase()}${way.slice(1)}`;
+  const id = inputAt(name, way);
   if (state.selected) {
     if (Object.values(slotsOf(state.selected) ?? {}).includes(id)) select(id, state.fromBack);
   } else if (name === 'Screen') { state.view = 'touch'; state.menu = false; render(); }
