@@ -64,6 +64,9 @@ class Plugin:
     async def report_steam_ui(self, open_: bool):
         return await self._call(self.client.report_steam_ui, open_)
 
+    async def report_plugin_ui(self, loaded: bool):
+        return await self._call(self.client.report_plugin_ui, loaded)
+
     async def report_app_opening(self, opening: bool):
         return await self._call(self.client.report_app_opening, opening)
 

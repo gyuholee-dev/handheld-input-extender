@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 from types import SimpleNamespace
 
+from conftest import add_plugin
 from app import config, outputs
 from app.devicedef import find_device
 from app.schemas import CONTROL_ID, Settings, controlling, passthrough
@@ -27,6 +28,7 @@ def test_the_steam_buttons_stay_steams():
 def test_the_app_is_controlled_only_while_it_is_the_one_used(tmp_path):
     game = {"on": False}
     controller = Controller(Store(config.Paths(data=tmp_path, runtime=tmp_path, devices=tmp_path)), [], lambda: game["on"])
+    add_plugin(controller)
     told = []
     controller.start_control(told.append)
     assert controller.effective().id == CONTROL_ID      # outside game mode: as long as it asks
@@ -48,7 +50,7 @@ def test_the_app_is_controlled_only_while_it_is_the_one_used(tmp_path):
 
 
 def test_the_buttons_are_the_apps_from_the_moment_the_plugin_opens_it(tmp_path):
-    controller = Controller(Store(config.Paths(data=tmp_path, runtime=tmp_path, devices=tmp_path)), [], lambda: True)
+    controller = add_plugin(Controller(Store(config.Paths(data=tmp_path, runtime=tmp_path, devices=tmp_path)), [], lambda: True))
     controller.report_game("1", "Game", ["1"])
     assert controller.effective().id != CONTROL_ID      # a game is on screen
     controller.report_app_opening(True)
@@ -118,3 +120,26 @@ def test_x_let_go_asks_for_steams_keyboard_and_is_not_told_to_the_app():
     assert asked == []      # not while the button is down
     inputs.special("hix_control_North", False)
     assert asked == [True] and told == []
+
+
+def test_without_the_plugin_game_mode_does_nothing(tmp_path):
+    game = {"on": True}
+    controller = Controller(Store(config.Paths(data=tmp_path, runtime=tmp_path, devices=tmp_path)), [], lambda: game["on"])
+    controller.refresh()
+    controller.start_control(lambda event: None, on_screen=True)
+    assert controller.state()["plugin_missing"] and controller.effective().id == passthrough().id
+    controller.plugin_connected()
+    assert controller.effective().id == passthrough().id      # its process alone: not yet in Steam
+    controller.report_plugin_ui(True)
+    assert not controller.state()["plugin_missing"] and controller.effective().id == CONTROL_ID
+    controller.plugin_disconnected()
+    assert controller.effective().id == passthrough().id
+    controller.plugin_connected()
+    assert controller.effective().id == passthrough().id      # it has to say again that it is loaded
+    controller.report_plugin_ui(True)
+    game["on"] = False
+    controller.refresh()
+    assert not controller.state()["plugin_missing"]      # outside game mode there is no plugin to miss
+    game["on"] = True
+    controller.refresh()
+    assert controller.state()["plugin_missing"]      # Steam's screens are new ones

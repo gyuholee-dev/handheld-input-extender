@@ -56,6 +56,10 @@ class AppOpeningReport(Strict):
     opening: bool
 
 
+class PluginUiReport(Strict):
+    loaded: bool
+
+
 class Record(Strict):
     level: Literal["debug", "info", "warn", "error"]
     message: str = Field(max_length=4000)
@@ -122,6 +126,13 @@ def steam_ui(body: SteamUiReport, control: Controller = Depends(controller)) -> 
 @router.put("/state/app-opening")
 def app_opening(body: AppOpeningReport, control: Controller = Depends(controller)) -> dict[str, Any]:
     control.report_app_opening(body.opening)
+    return control.state()
+
+
+@router.put("/state/plugin-ui")
+def plugin_ui(body: PluginUiReport, request: Request, control: Controller = Depends(controller)) -> dict[str, Any]:
+    request.app.state.look_again()      # it speaks from Steam's screens: whether game mode runs matters now
+    control.report_plugin_ui(body.loaded)
     return control.state()
 
 
@@ -247,11 +258,18 @@ def told_stream(told: queue.Queue, end: Callable[[], None]) -> StreamingResponse
 
 
 @router.get("/events")
-def state_stream(request: Request, screen: Literal["desktop"] | None = None, control: Controller = Depends(controller)) -> StreamingResponse:
+def state_stream(request: Request, screen: Literal["desktop", "plugin"] | None = None, control: Controller = Depends(controller)) -> StreamingResponse:
     """The state (as /state answers it) now and after every change; as events named "log", the last info line of the log."""
     stream = server_sent(request.app.state.states, lambda state: {"": state.get("state"), "log": state.get("log")})
     if not screen:
         return stream
+    if screen == "plugin":
+        control.plugin_connected()
+
+        def gone() -> None:      # applying takes a moment: not on the event loop
+            threading.Thread(target=control.plugin_disconnected, name="plugin gone", daemon=True).start()
+
+        return HeldStream(stream.body_iterator, gone)
     control.app_opened()
     return HeldStream(stream.body_iterator, control.app_closed)
 

@@ -3,7 +3,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from conftest import Recorder
+from conftest import Recorder, add_plugin
 
 
 @pytest.fixture
@@ -12,6 +12,7 @@ def world(paths, monkeypatch):
     effect, mode = Recorder(), {"game": True}
     app = create_app(paths, effects=[effect], game_mode=lambda: mode["game"])
     with TestClient(app) as client:
+        add_plugin(app.state.controller)
         client.headers["Authorization"] = f"Bearer {paths.token_file.read_text()}"
         yield client, effect, mode, paths
 
@@ -53,6 +54,9 @@ def test_activation_applies_and_desktop_mode_maps_nothing(world):
     assert client.get("/api/state").json()["active_profile"] == profile  # remembered
     mode["game"] = True
     client.app.state.controller.refresh()
+    assert effect.applied[-1] == "passthrough"      # Steam's screens are new: the plugin has to say it is there
+    client.put("/api/state/plugin-ui", json={"loaded": True})
+    client.app.state.controller.plugin_connected()
     assert effect.applied[-1] == profile
 
 

@@ -50,10 +50,9 @@ export function start(api: Api): void {
   bindBackdrop();
   if (!shell) loadStoredBackdrop();
   bindNotice();
-  $('.locked').textContent = t.app.locked;
   app.classList.toggle('is-overlay', new URLSearchParams(location.search).has('overlay')); // over the game (electron/overlay-window.js)
   $$('[data-icon]').forEach((element) => setIcon(element, element.dataset.icon!));
-  $('.frame__close').addEventListener('click', () => shell?.win?.close());
+  $$('.frame__close, .locked__close').forEach((button) => button.addEventListener('click', () => shell?.win?.close()));
   capture = watchPressing(api);
   $('.app').addEventListener('click', () => capture());
   document.addEventListener('visibilitychange', () => {
@@ -74,12 +73,18 @@ export function start(api: Api): void {
       return;
     }
     // web access is closed while the device's own app is in use, so that the two cannot overwrite each other. The app says
-    // itself that its window is up (app_open), in game mode too; app_on_screen is for an app that Steam started
+    // itself that its window is up (app_open), in game mode too; app_on_screen is for an app that Steam started. The plugin
+    // is asked for by the app alone: web access is open with or without it
     const { daemon } = now;
-    const locked = !shell && !!daemon && (daemon.app_open || daemon.app_on_screen);
-    if (app.inert && !locked) loadStoredBackdrop();      // the app was in use: it has taken a newer picture
-    app.inert = locked;
+    const inUse = !shell && !!daemon && (daemon.app_open || daemon.app_on_screen);
+    const missing = !!shell && !!daemon?.plugin_missing;
+    const locked = inUse || missing;
+    const behind = $$('.app > :not(.locked)');      // not the whole app: the close button of the notice stays in use
+    if (!shell && behind[0]?.inert && !locked) loadStoredBackdrop();      // the app was in use: it has taken a newer picture
+    behind.forEach((element) => { element.inert = locked; });
     $('.locked').hidden = !locked;
+    $('.locked__text').textContent = missing ? t.app.pluginMissing : t.app.locked;
+    $('.locked__close').hidden = !missing;
     if (locked) state.pressing = false;
     draw();
     capture();

@@ -87,6 +87,7 @@ export interface DaemonState {
   game: { app_id: string; name: string } | null;
   locked: boolean;
   game_mode: boolean;
+  plugin_missing: boolean; // game mode without the Decky plugin: nothing is done then
   app_on_screen: boolean; // this app itself is what the game mode screen shows: nothing is mapped then
   app_open: boolean;
   /** a real keyboard was used on the device after the controller */

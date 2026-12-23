@@ -5,6 +5,7 @@ import json
 import pytest
 from pydantic import ValidationError
 
+from conftest import add_plugin
 from app.schemas import Analog, Layer, Output, Profile, ProfileBody, Region, SliderRegion, StickRegion
 from app.services.emitter import Emitter
 from app.services.inputplumber import build_profile
@@ -224,7 +225,7 @@ def test_the_layer_in_use_follows_its_button(paths):
     class Effect:
         def apply(self, profile, settings): seen.append({s: c[0].key for s, c in profile.buttons.items()})
         def healthy(self): return True
-    controller = Controller(store, [Effect()], lambda: True)
+    controller = add_plugin(Controller(store, [Effect()], lambda: True))
     controller.activate(profile.id)
     assert seen[-1] == {"South": "A", "East": "B"}
     assert controller.hold("shift", True) and not controller.hold("shift", True)      # nothing new the second time

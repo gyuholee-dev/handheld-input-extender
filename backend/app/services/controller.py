@@ -49,6 +49,8 @@ class Controller:
         self.control_on_screen = False      # it says itself that its window is the screen (Steam did not start it, so no plugin can)
         self.opening = False                # the plugin is opening the app: it has the buttons before it is there to take them
         self.steam_ui_open = False          # Steam's menu, a dialog, its keyboard or its own screens are what is shown
+        self.plugin_streams = 0             # the plugin's backend is there while it reads the state (/events?screen=plugin)
+        self.plugin_ui = False              # its part in Steam's screens is loaded (it says so itself)
         self.freezer = Freezer()
         self.freezer.thaw_all()             # left so by a daemon that did not end by itself
 
@@ -62,10 +64,17 @@ class Controller:
 
     # ---- putting into effect
 
+    def plugin_missing(self) -> bool:
+        """Game mode without the plugin, or with only half of it (an update of Steam or Decky): nothing is done then."""
+        return self.game_mode and not (self.plugin_streams and self.plugin_ui)
+
     def effective(self) -> Profile:
         """The profile in effect: the one in use in game mode, nothing outside it and nothing while this app is on screen. While
         the app asks for the buttons they work it, except while something of Steam's is shown: outside game mode as
-        long as it asks (it does while its window has the focus), in game mode while it is on screen."""
+        long as it asks (it does while its window has the focus), in game mode while it is on screen. Without the plugin
+        nothing at all in game mode, whoever asks."""
+        if self.plugin_missing():
+            return passthrough()
         if self.capture:
             return capturing()
         if self.opening:
@@ -100,7 +109,7 @@ class Controller:
                 return False
             self.capture = listener
             self.refresh()
-            listener({"ready": self.error is None})
+            listener({"ready": self.error is None and not self.plugin_missing()})
         return True
 
     def end_capture(self, listener=None) -> None:
@@ -151,6 +160,26 @@ class Controller:
                 self.steam_ui_open = open_
                 self.refresh()
 
+    def plugin_connected(self) -> None:
+        with self.lock:
+            self.plugin_streams += 1
+            self.refresh()
+
+    def plugin_disconnected(self) -> None:
+        with self.lock:
+            self.plugin_streams -= 1
+            if not self.plugin_streams:
+                self.plugin_ui = False      # said again when it is back
+                log.info("plugin gone")
+            self.refresh()
+
+    def report_plugin_ui(self, loaded: bool) -> None:
+        with self.lock:
+            if loaded != self.plugin_ui:
+                self.plugin_ui = loaded
+                log.info("plugin %s", "loaded in Steam" if loaded else "unloaded from Steam")
+                self.refresh()
+
     def typing(self, keyboard: bool) -> None:
         with self.lock:
             if keyboard != self.keyboard:
@@ -165,11 +194,15 @@ class Controller:
     def refresh(self, force: bool = False) -> None:
         """Looks at the mode and the effects, and applies again when something changed."""
         with self.lock:
-            self._freeze()
             was, self.game_mode = self.game_mode, bool(self.is_game_mode())
             if was != self.game_mode:
                 log.info("game mode %s", "started" if self.game_mode else "ended")
+                if not self.game_mode:
+                    self.plugin_ui = False      # Steam's screens are gone with it: what comes next has to say it again
+            self._freeze()
             profile, settings = self.effective(), self.store.settings()
+            if self.plugin_missing():      # the built-in panel follows the settings, not the profile
+                settings = settings.model_copy(update={"touch_panel": settings.touch_panel.model_copy(update={"enabled": False})})
             wanted = json.dumps([profile.model_dump(), settings.overlay.model_dump(), settings.haptics.model_dump(), settings.touch_panel.model_dump(),
                                  settings.app_control.model_dump()], sort_keys=True)
             if not force and wanted == self.applied and all(effect.healthy() for effect in self.effects):
@@ -196,7 +229,7 @@ class Controller:
 
     def _freeze(self) -> None:
         """The game is stopped while the app's layer is over it, if the user asked for that."""
-        over = self.control and self.control_on_screen and self.switching.game
+        over = self.control and self.control_on_screen and self.switching.game and not self.plugin_missing()
         if over and self.store.settings().freeze_game:
             self.freezer.freeze(self.switching.game)
         else:
@@ -233,6 +266,7 @@ class Controller:
                 "game_switch": bool(game) and game in settings.game_profiles,
                 "locked": self.switching.locked(settings.game_profiles),
                 "game_mode": self.game_mode,
+                "plugin_missing": self.plugin_missing(),
                 "app_on_screen": self.own_app,
                 "app_layer_shown": bool(self.control and self.control_on_screen),
                 "app_open": self.app_windows > 0,

@@ -17,6 +17,7 @@ class Client:
         self.token_file = token_file
         self.last_report = None      # told again when the daemon comes back, as it starts without it
         self.steam_ui_open = False   # likewise
+        self.ui_loaded = False       # likewise
 
     def request(self, method: str, path: str, body=None):
         """The answer as data, or None when the daemon cannot be reached."""
@@ -58,6 +59,10 @@ class Client:
         self.steam_ui_open = open_
         return self.request("PUT", "/state/steam-ui", {"open": open_})
 
+    def report_plugin_ui(self, loaded: bool):
+        self.ui_loaded = loaded
+        return self.request("PUT", "/state/plugin-ui", {"loaded": loaded})
+
     def report_app_opening(self, opening: bool):
         return self.request("PUT", "/state/app-opening", {"opening": opening})
 
@@ -72,8 +77,11 @@ class Client:
             try:
                 with open(self.token_file, encoding="utf-8") as file:
                     token = file.read().strip()
-                request = urllib.request.Request(self.url + "/events", headers={"Authorization": f"Bearer {token}"})
+                # the daemon does nothing in game mode unless this is read
+                request = urllib.request.Request(self.url + "/events?screen=plugin", headers={"Authorization": f"Bearer {token}"})
                 with urllib.request.urlopen(request, timeout=60) as stream:
+                    if self.ui_loaded:
+                        self.report_plugin_ui(True)
                     if self.last_report:
                         self.request("PUT", "/state/game", self.last_report)
                     if self.steam_ui_open:

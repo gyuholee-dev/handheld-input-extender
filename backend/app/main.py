@@ -108,6 +108,8 @@ def create_app(paths: config.Paths | None = None, effects: list[Effect] | None =
             host.game(app_id)
 
     controller.listener = publish
+    if is_fake():      # a computer without Decky: as if the plugin were there
+        controller.plugin_streams, controller.plugin_ui = 1, True
     overlays = [effect for effect in effects if isinstance(effect, OverlayEffect)]
     for effect in effects:
         if isinstance(effect, KeyboardWatch):
