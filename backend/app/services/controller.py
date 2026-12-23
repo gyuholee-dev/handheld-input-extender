@@ -228,8 +228,10 @@ class Controller:
             self.listener(self.state())
 
     def _freeze(self) -> None:
-        """The game is stopped while the app's layer is over it, if the user asked for that."""
-        over = self.control and self.control_on_screen and self.switching.game and not self.plugin_missing()
+        """The game is stopped while the app's layer is over it, if the user asked for that: from the moment the plugin says
+        it opens the app, so that nothing lets the game go on between Steam's menu closing and the app being there."""
+        layer = self.opening or (self.control and self.control_on_screen)
+        over = layer and self.switching.game and not self.plugin_missing()
         if over and self.store.settings().freeze_game:
             self.freezer.freeze(self.switching.game)
         else:

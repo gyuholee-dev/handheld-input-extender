@@ -143,3 +143,25 @@ def test_without_the_plugin_game_mode_does_nothing(tmp_path):
     game["on"] = True
     controller.refresh()
     assert controller.state()["plugin_missing"]      # Steam's screens are new ones
+
+
+def test_the_game_is_stopped_from_the_moment_the_app_is_opened(tmp_path):
+    controller = add_plugin(Controller(Store(config.Paths(data=tmp_path, runtime=tmp_path, devices=tmp_path)), [], lambda: True))
+    held = []
+
+    class Held:
+        def freeze(self, app_id): held.append(app_id)
+        def thaw(self): held.append(None)
+
+    controller.freezer = Held()
+    controller.update_settings({"freeze_game": True})
+    controller.report_game("1", "Game", ["1"])
+    held.clear()
+    controller.report_app_opening(True)
+    assert held[-1] == "1"
+    controller.start_control(lambda event: None, on_screen=True)
+    assert held[-1] == "1"      # it is there: the game stays stopped
+    controller.end_control()
+    controller.report_app_opening(True)
+    controller.report_app_opening(False)      # it did not come up
+    assert held[-1] is None
