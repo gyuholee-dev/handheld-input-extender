@@ -44,8 +44,8 @@ function hold(shown: boolean) {
 }
 
 export function watchFrameLimit(): () => void {
-  // a game the daemon stops draws nothing: there is no rate to hold
-  const take = (state: State | null) => hold(!!state?.app_layer_shown && !(state.settings.freeze_game && state.game));
+  // a game the daemon has stopped draws nothing: there is no rate to hold. A streamed game is never stopped
+  const take = (state: State | null) => hold(!!state?.app_layer_shown && !state.game_frozen);
   const listener = addEventListener<[state: State | null]>("state", take);
   getState()
     .then(take)

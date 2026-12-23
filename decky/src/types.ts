@@ -20,6 +20,7 @@ export interface State {
   game_switch: boolean; // "use this profile in this game"
   locked: boolean; // the profile cannot be changed while the switch is on
   game_mode: boolean;
+  game_frozen: boolean; // the daemon has the processes of the game stopped
   app_on_screen: boolean; // this app itself is on screen
   app_layer_shown: boolean; // the app is a layer over the screen (game mode, started by the plugin)
   profiles: { id: string; name: string }[];

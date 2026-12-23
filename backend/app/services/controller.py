@@ -269,6 +269,7 @@ class Controller:
                 "locked": self.switching.locked(settings.game_profiles),
                 "game_mode": self.game_mode,
                 "plugin_missing": self.plugin_missing(),
+                "game_frozen": self.freezer.app_id is not None,
                 "app_on_screen": self.own_app,
                 "app_layer_shown": bool(self.control and self.control_on_screen),
                 "app_open": self.app_windows > 0,

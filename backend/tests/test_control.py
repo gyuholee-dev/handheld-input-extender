@@ -150,6 +150,7 @@ def test_the_game_is_stopped_from_the_moment_the_app_is_opened(tmp_path):
     held = []
 
     class Held:
+        app_id = None
         def freeze(self, app_id): held.append(app_id)
         def thaw(self): held.append(None)
 
