@@ -16,7 +16,7 @@
   width: var(--rail);
   padding: 6.367px;
   overflow: hidden;
-  background: #1b1b1b;
+  background: $surface;
   transition: width $move, transform $move, opacity $fade;
   z-index: 4;
 

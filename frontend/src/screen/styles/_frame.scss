@@ -28,7 +28,7 @@
 .frame__start, .frame__device, .frame__end, .frame__arrow, .frame__message, .frame__mode, .frame__notice, .frame__keys {
   transition: opacity $fade, visibility $fade;
 }
-.frame button { flex: none; height: 31.833px; padding: 0 11.142px; border-radius: $radius; background: #202020; color: $sub; font-size: $text-3; pointer-events: auto; }
+.frame button { flex: none; height: 31.833px; padding: 0 11.142px; border-radius: $radius; background: $button; color: $sub; font-size: $text-3; pointer-events: auto; }
 // a button without a box of its own: it stands on the picture, in white
 .frame button.is-plain { background: transparent; color: $text-strong; }
 
@@ -41,7 +41,7 @@
 .frame__start { grid-column: 1; justify-self: start; }
 .frame__end, .frame__keys { grid-column: 3; justify-self: end; }
 
-.frame__profile, .frame__rear { display: flex; flex-direction: row; align-items: center; align-content: center; height: 31.833px; padding: 0 11.142px; border-radius: $radius; background: #202020; color: $sub; font-size: $text-3; }
+.frame__profile, .frame__rear { display: flex; flex-direction: row; align-items: center; align-content: center; height: 31.833px; padding: 0 11.142px; border-radius: $radius; background: $button; color: $sub; font-size: $text-3; }
 .frame__profile .icon { margin-right: 6.367px; }
 .frame__rear { display: none; margin-left: 6.367px; }
 .rear .frame__rear { display: flex; }

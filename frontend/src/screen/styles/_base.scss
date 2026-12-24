@@ -17,7 +17,7 @@
 // text is selected only where it is typed; a notice or a link that has to be copied is an exception, given in its own rule
 input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
 body {
-  background: #0a0a0a;
+  background: $ground;
   color: $text;
   font: #{$text-4}/1 'Pretendard Variable', system-ui, sans-serif;
 }

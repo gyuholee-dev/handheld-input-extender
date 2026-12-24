@@ -10,7 +10,7 @@
   min-width: 101.865px;   // wider when what it says is longer: it grows away from the middle
   height: 44.566px;
   padding: 0 9.55px;
-  border: 0.796px solid #444;
+  border: 0.796px solid $line;
   opacity: 0;
   pointer-events: none;
   transition: opacity $fade .06s;
