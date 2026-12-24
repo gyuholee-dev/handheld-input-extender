@@ -92,6 +92,10 @@ class Plugin:
         # for the time being: ends the app that stays in the background after its window is closed
         process = await asyncio.create_subprocess_exec("pkill", "-f", f"^{PROGRAM} .*--game-mode", env={"PATH": "/usr/bin"})
         await process.wait()      # 1: there was none
+        # until it has ended it holds the single-instance lock, on which a new one would quit
+        ended = await asyncio.create_subprocess_exec("pidwait", "-f", f"^{PROGRAM} .*--game-mode", env={"PATH": "/usr/bin"},
+                                                     stdout=asyncio.subprocess.DEVNULL)
+        await asyncio.wait_for(ended.wait(), 5)
 
     async def menu_opened(self):
         # the app, if it runs, watches this file and makes way for Steam's menu

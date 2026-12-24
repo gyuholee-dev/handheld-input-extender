@@ -85,6 +85,7 @@ if (process.argv.includes('--panel')) {
     const { data: state } = await request('GET', '/api/state');
     const taken = await takePicture();
     if (taken) void request('PUT', '/api/backdrop', { image: taken });
+    if (win.isDestroyed() || !win.isVisible()) return;      // hidden meanwhile: it is not to be seen the next time
     await setBackdrop(win, state?.settings?.freeze_game ? taken : null);
   };
   const showWindow = () => {
