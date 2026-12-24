@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // State to screen: the classes on .app say what is shown, the camera moves, the tags and the side menu are drawn.
 import { useAppStore } from '@/stores/appStore';
-import { isRear, isTop, slotsOf, stickOf } from './catalog';
+import { inputAt, isRear, isTop, slotsOf, stickOf } from './catalog';
 import { camera, place, zoomedBox } from './camera';
 import { $, $$, app, part, setIcon } from './dom';
 import { drawPanel, drawSlots } from './panel';
@@ -32,11 +32,26 @@ export function drawStates(): void {
   showState('web', web ? 'web-on-line' : 'web-off-line', `웹 접속: ${web ? '켜짐' : '꺼짐'}`);
 }
 
+/** the inputs that stand with the zoomed one, itself among them; none while nothing is zoomed into */
+function nearSelected(): string[] | null {
+  const { selected } = state;
+  return selected ? Object.values(slotsOf(selected) ?? { up: selected }) : null;
+}
+
+/** zoomed in, what of the drawing does not stand with the selected input takes no pointer (no hover, no press) */
+function markAside(): void {
+  const near = nearSelected();
+  $$<SVGElement>('.board :is([data-part], [data-top], [data-hit])').forEach((element) => {
+    const name = element.dataset.part ?? element.dataset.top ?? element.dataset.hit!;
+    element.classList.toggle('is-aside', !!near && !['up', 'down', 'left', 'right'].some((way) => near.includes(inputAt(name, way))));
+  });
+}
+
 /** what has a mapping is coloured; the hole of a stick is its four directions, the head is its click. Zoomed in, only what stands
  *  with the selected input is */
 function markMapped(): void {
-  const { mapped, directions, selected } = state;
-  const near = selected ? Object.values(slotsOf(selected) ?? { up: selected }) : null;
+  const { mapped, directions } = state;
+  const near = nearSelected();
   const mark = (attribute: string, among: object) => $$<SVGElement>(`[data-${attribute}]`)
     .forEach((element) => {
       const id = element.dataset[attribute]!;
@@ -87,6 +102,7 @@ export function render(): void {
     .forEach((element) => element.classList.toggle('is-on', element.dataset[attribute] === selected));
   ['part', 'arm', 'top', 'dir'].forEach(on);
   markMapped();
+  markAside();
   drawTags();
   $('.frame__name').textContent = state.name;
   drawStates();

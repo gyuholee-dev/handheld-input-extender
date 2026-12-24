@@ -124,3 +124,28 @@ $icon-fade: .12s;
 
 // the vent holes of the back are open: dark
 .line.vent { fill: #070707; }
+
+// the faint line outside what is hovered or has the focus (halo.ts): half of the stroke is inside the shape and masked away, so
+// what shows is $halo beyond the shape's own line (--own), wider while the camera is zoomed in. It fades in, briefly: every frame of the change has the app and
+// the compositor draw again
+$halo: 2.5px;
+$halo-zoomed: 4.5px;
+.halo {
+  pointer-events: none;
+  animation: halo-in .1s ease-out;
+}
+.halo__line {
+  fill: none;
+  stroke: rgb(255 255 255 / .35);
+  --own: var(--line);
+  stroke-width: calc(var(--own) + #{$halo * 2});
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+// zoomed in, the shapes' own lines are $thick (above), also round a halo that was there before the zoom
+.zoomed .halo__line { --own: #{$thick}px; stroke-width: calc(var(--own) + #{$halo-zoomed * 2}); }
+@keyframes halo-in { from { opacity: 0; } }
+
+// zoomed in: what does not stand with the selected input answers to nothing (render.ts)
+.app .board .is-aside { pointer-events: none; }

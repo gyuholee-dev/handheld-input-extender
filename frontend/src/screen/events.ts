@@ -4,6 +4,7 @@ import { useAppStore } from '@/stores/appStore';
 import { assign, select, stay, toast, touchPart } from './actions';
 import { slotsOf, type Way } from './catalog';
 import { $, $$, app } from './dom';
+import { bindHalo } from './halo';
 import { bindHits, wayAt } from './hits';
 import { bindNavigation } from './navigate';
 import { drawPanel } from './panel';
@@ -138,6 +139,7 @@ export function bind(): void {
   app.addEventListener('pointerdown', stay, true);   // whatever is touched meanwhile, the side menu stays
   bindBoard();
   bindHits();
+  bindHalo();
   bindRail();
   bindPopup();
   bindMode();

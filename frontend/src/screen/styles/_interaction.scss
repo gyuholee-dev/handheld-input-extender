@@ -55,9 +55,6 @@ $lined: Screen, LeftStick, RightStick, DPad, LeftPaddle1, LeftPaddle2, RightPadd
     &:is(:active, .is-pressed).is-mapped:not(.is-on) { fill: pressed(color-mix(in srgb, #{$mapped}, #fff 28%)); }
     &:is(:active, .is-pressed).is-on { fill: pressed(color-mix(in srgb, #{$accent}, #fff 28%)); }
   }
-  :is([data-part], [data-top]):not(.display) {
-    &[data-active] { stroke: $focus; stroke-width: 1.99px; stroke-opacity: 1; stroke-dasharray: none; vector-effect: non-scaling-stroke; }
-  }
   :is(.arm, .sector).is-pointed:not(.is-mapped, .is-on) { fill: hovered(#404040); }      // the direction alone: the face under it stays
   :is(.arm, .sector).is-pointed.is-mapped:not(.is-on) { fill: hovered(color-mix(in srgb, #{$mapped}, #fff 20%)); }
   :is(.arm, .sector).is-pointed.is-on { fill: hovered(color-mix(in srgb, #{$accent}, #fff 20%)); }
@@ -89,7 +86,6 @@ $lined: Screen, LeftStick, RightStick, DPad, LeftPaddle1, LeftPaddle2, RightPadd
   :is([data-part], [data-top]):not(.display)[data-active],
   [data-active] + .dish { stroke: $focus; stroke-opacity: 1; }
   // the outer line of the display never changes: what shows is the line inside the bezel ($lined)
-  .face:has(.display[data-active]) [data-of='Screen'] { stroke-width: 1.99px; vector-effect: non-scaling-stroke; }
   @each $name in $lined {
     @media (hover: hover) {
       .face:has([data-part='#{$name}']:is(:hover, .is-hover)) [data-of='#{$name}'] { stroke: $focus; stroke-opacity: 1; }
