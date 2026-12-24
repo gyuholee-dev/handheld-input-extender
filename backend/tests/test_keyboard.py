@@ -32,8 +32,9 @@ def test_only_real_keyboards_of_others_are_found(tmp_path):
 
 
 class Reader:
-    def __init__(self, device, handle, grab):
+    def __init__(self, device, handle, grab, lost=lambda: None):
         self.device, self.handle, self.alive, self.closed = device, handle, True, False
+        self.lost = lost
 
     def close(self):
         self.closed = True

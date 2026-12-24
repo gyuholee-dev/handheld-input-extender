@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """The plugin's way to the daemon: its local API with the token of this run. No decky imports, so it can be tested anywhere."""
+import http.client
 import json
 import os
 import threading
@@ -34,7 +35,7 @@ class Client:
             if error.code in (404, 409):      # refused (a locked profile, a deleted one): show how things are
                 return self.state() if path != "/state" else None
             return None
-        except (OSError, ValueError):
+        except (OSError, ValueError, http.client.HTTPException):
             return None
 
     def state(self):
@@ -96,7 +97,7 @@ class Client:
                             tell(json.loads(line[6:]))
                         elif line == b"\n":
                             named = False
-            except (OSError, ValueError):
+            except (OSError, ValueError, http.client.HTTPException):
                 pass
             if stop.is_set():
                 return

@@ -337,8 +337,11 @@ static int fill(struct panel *p, uint32_t pixel) {
 static int show_file(struct panel *p, const char *path, struct area changed) {
     int width = p->mode.hdisplay, height = p->mode.vdisplay;
     if (changed.x0 < 0 || changed.y0 < 0 || changed.x1 > width || changed.y1 > height) return -1;
-    int file = open(path, O_RDONLY | O_CLOEXEC);
+    // the file is in a folder of the desktop user and this is root: a plain file there and nothing a link leads to
+    int file = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
     if (file < 0) return -1;
+    struct stat found;
+    if (fstat(file, &found) || !S_ISREG(found.st_mode)) { close(file); return -1; }
     struct buffer *b = &p->buf[1 - p->front];
     p->animate = 0;
     for (int i = 0; i < 2; i++) p->buf[i].due = joined(p->buf[i].due, changed);

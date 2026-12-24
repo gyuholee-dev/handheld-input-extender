@@ -56,6 +56,8 @@ def test_what_is_not_the_screens_stays_on_the_device(web):
     assert client.get("/api/events?screen=plugin").status_code == 403
     assert client.get("/api/events?screen=desktop").status_code == 403
     assert client.get("/api/control").status_code == 403
+    assert client.get("/api/capture").status_code == 403
+    assert client.get("/api/capture", headers={"Referer": "http://other.example/"}).status_code == 403
 
 
 def test_the_page_of_the_panel_gets_the_picture_of_the_game(web, tmp_path, monkeypatch):

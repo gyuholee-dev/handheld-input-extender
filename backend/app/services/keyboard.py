@@ -89,11 +89,19 @@ class KeyboardWatch:
             if self.pad:
                 return
             try:
-                self.pad = self.grabber(self.hidraw(self.device.analog), self._report, grab=False)
+                self.pad = self.grabber(self.hidraw(self.device.analog), self._report, lost=self._lost, grab=False)
             except OSError as error:      # without the controller there is no way back: stay as it is
                 log.warning("the controller is not read: %s", error)
                 return
         self.told(True)
+
+    def _lost(self) -> None:
+        """The controller cannot be read any more: it is not held on to, and the next key opens it anew."""
+        with self.lock:
+            pad, self.pad = self.pad, None
+        if pad:
+            self.told(False)
+            threading.Thread(target=pad.close, name="controller read", daemon=True).start()
 
     def _report(self, data: bytes) -> None:
         if not any(data[index] for index in self.device.analog.buttons):

@@ -21,6 +21,7 @@ hotplug event and when gamescope is gone.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -41,6 +42,7 @@ from app.services.screens import Screens
 
 log = logging.getLogger(__name__)
 RETRY_SECONDS = 5.0       # hix-panel that failed or ended is not started again sooner than this
+RESERVED = "/run/hix-drm-reserved"      # what gamescope leaves alone while hix-panel has it (native/)
 READY_SECONDS = 3.0       # how long it may take to say that the panel is lit
 FRAME_RATE = 240          # the page is drawn at most this often, and only when it changes: higher follows a finger closer
 
@@ -184,6 +186,10 @@ class Panel:
                 self.process.wait(timeout=3)
             except subprocess.TimeoutExpired:
                 self.process.kill()
+                self.process.wait()
+        # hix-panel removes this itself unless it crashed or was killed; left behind, gamescope would never light the panel again
+        with contextlib.suppress(OSError):
+            Path(os.environ.get("HIX_DRM_RESERVED") or RESERVED).unlink()
         if self.process.stdout:
             self.process.stdout.close()
 

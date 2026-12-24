@@ -95,7 +95,7 @@ def save(data: bytes, home: Path, uid: int) -> Path:
         if not folder.exists():
             folder.mkdir()
             if os.geteuid() == 0:
-                os.chown(folder, uid, gid)
+                os.chown(folder, uid, gid, follow_symlinks=False)
         directory = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
     except OSError as error:
         raise ExportError(f"the downloads folder cannot be used: {error}") from error

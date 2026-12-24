@@ -6,7 +6,7 @@ password (not yet), and they may do what the app's screens do, the same as on th
 stays with the local port: what the plugin reports of Steam, the stream the app's window takes the controller with, and
 the picture of the screen the app takes.
 Two things keep a web page of another site, open in a browser of the same network, from using it: a request that changes
-something must come from this page itself, and the address asked for must be this machine's own name or an address (not
+something (or takes the buttons) must come from this page itself, and the address asked for must be this machine's own name or an address (not
 a foreign name pointed here).
 """
 from __future__ import annotations
@@ -86,6 +86,10 @@ class WebGate:
             if method != "DELETE" and (not _header(scope, b"content-type").startswith("application/json")
                                        or not length.isdigit() or int(length) > MAX_BODY):
                 return await refuse(400, "a JSON body of reasonable size is required")
+
+        # reading this one takes the device's buttons, so it counts as a change; a browser names the page it asks from
+        if path == "/api/capture" and urlsplit(_header(scope, b"origin") or _header(scope, b"referer")).netloc != host:
+            return await refuse(403, "request from another site")
 
         async def with_policy(message: dict) -> None:
             if message["type"] == "http.response.start":
