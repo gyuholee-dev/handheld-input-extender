@@ -2,9 +2,10 @@
 // Everything can be reached with the arrow keys, Enter and Escape (the d-pad, A and B of the controller): an arrow moves the focus
 // to the nearest thing that way on the screen. What has the focus carries `data-active` (not :focus-visible: the controller's presses
 // arrive while the document may not have the browser's focus). A click or a touch lets go of it. LB and RB (Shift+Tab and
-// Tab) step through the views, whatever is open; the focus never goes on by itself, to where nothing is seen.
+// Tab) step through the views, whatever is open; the focus never goes on by itself, to where nothing is seen. A slider with the
+// focus is moved only after A took it into adjusting: then left and right move it, up and down go on, B lets go of it.
 import { select, stay } from './actions';
-import { $, $$, app } from './dom';
+import { $, $$, app, paintSlider } from './dom';
 import { slotsOf } from './catalog';
 import { render } from './render';
 import { state, type View } from './state';
@@ -12,6 +13,7 @@ import { state, type View } from './state';
 const FOCUSABLE = 'button, input, [data-part], [data-top]';
 const WAYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 const MARK = 'data-active';
+const ADJUSTING = 'data-adjusting';        // on the slider with the focus, while left and right move it
 const CONFIRM = '.frame__dismiss';
 
 let opener: HTMLElement | null = null;                       // what opened the side menu of an input, to go back to
@@ -28,6 +30,7 @@ const reachable = (element: Element | null | undefined): boolean => !!element &&
   && !(element.closest('.board') && (state.selected || state.view !== 'buttons'));
 
 function mark(element: Element | null): void {
+  marked()?.removeAttribute(ADJUSTING);
   marked()?.removeAttribute(MARK);
   element?.setAttribute(MARK, '');
 }
@@ -138,24 +141,40 @@ function back(): void {
 /** a key of the keyboard, or what the controller stands for; true when it was used */
 export function navigate(key: string): boolean {
   const active = marked();
-  if (key === 'Escape') { stay(); back(); return true; }
-  if (key === 'Enter') {
-    if (!active || !reachable(active) || active.matches('input')) return false;
+  const adjusting = !!active?.hasAttribute(ADJUSTING);
+  if (key === 'Escape') {
     stay();
-    activate(active);
+    if (adjusting) active!.removeAttribute(ADJUSTING);
+    else back();
+    return true;
+  }
+  if (key === 'Enter') {
+    const slider = !!active?.matches('input[type=range]');
+    if (!active || !reachable(active) || (!slider && active.matches('input'))) return false;
+    stay();
+    if (slider) active.setAttribute(ADJUSTING, '');
+    else activate(active);
     return true;
   }
   if (!WAYS.includes(key)) return false;
-  // left and right stay with a slider
-  if (active?.matches('input[type=range]') && (key === 'ArrowLeft' || key === 'ArrowRight')) return false;
+  // left and right are the slider's own while it is adjusted; up and down let go of it and go on
+  if (adjusting && (key === 'ArrowLeft' || key === 'ArrowRight')) return false;
   stay();
+  active?.removeAttribute(ADJUSTING);
   if (!active || !reachable(active)) {
     const from = !active ? nearCursor() : undefined;      // after a click: at the cursor; when what had it left the screen: at home
     cursor = null;
     go(from ?? home());
     return true;
   }
-  go(nearest(boxOf(active), $$(FOCUSABLE).filter((element) => element !== active && reachable(element)), key));
+  const from = boxOf(active);
+  let others = $$(FOCUSABLE).filter((element) => element !== active && reachable(element));
+  // left and right of a slider go only to what is in line with it: with nothing there the focus stays on it
+  if (active.matches('input[type=range]') && (key === 'ArrowLeft' || key === 'ArrowRight')) others = others.filter((element) => {
+    const box = boxOf(element);
+    return box.top < from.bottom && box.bottom > from.top;
+  });
+  go(nearest(from, others, key));
   return true;
 }
 
@@ -169,6 +188,7 @@ export function bindNavigation(): void {
     } else if (navigate(event.key)) event.preventDefault();
   });
   app.addEventListener('focusin', (event) => { const target = event.target as Element; if (target.matches(':focus-visible')) mark(target); });
+  app.addEventListener('input', (event) => { const target = event.target as Element; if (target.matches('input[type=range]')) paintSlider(target as HTMLInputElement); });
   app.addEventListener('pointermove', (event) => { cursor = { x: event.clientX, y: event.clientY }; });
   app.addEventListener('pointerdown', (event) => { cursor = { x: event.clientX, y: event.clientY }; });
   // a click with the mouse or a touch (not Enter, which has no position) lets go of the mark, and of the focus of the button it

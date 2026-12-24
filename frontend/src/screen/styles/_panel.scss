@@ -55,12 +55,13 @@
   flex-direction: row;
   align-content: flex-start;
   align-items: center;
-  margin: 0 0 9.55px;
+  margin: 0 -14.325px 9.55px;   // the row is marked from side to side of the panel, its content stays in line
+  padding: 0 14.325px;
   color: $sub;
   font-size: $text-3;
   > span { margin-right: 9.55px; }
-  input { flex: 1; height: 25.466px; margin-right: 9.55px; accent-color: $accent-line; }
-  output { width: 23.875px; color: $text; }
+  input { flex: 1; }
+  output { width: 23.875px; margin-left: 9.55px; color: $text; }
 }
 
 .panel__actions {

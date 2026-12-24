@@ -6,6 +6,13 @@ export const $ = <T extends Element = HTMLElement>(selector: string, root: Paren
 export const $$ = <T extends Element = HTMLElement>(selector: string, root: ParentNode = document) => [...root.querySelectorAll<T>(selector)];
 
 export const app = $('.app');
+/** the filled part of a slider follows its value (styles/_slider.scss); after every change of it */
+export function paintSlider(slider: HTMLInputElement): void {
+  const min = Number(slider.min || 0);
+  const max = Number(slider.max || 100);
+  slider.style.setProperty('--fill', String((Number(slider.value) - min) / (max - min)));
+}
+
 /** a part of the drawing (an arm of the d-pad is a shape of its own, inside the one input the d-pad is) */
 export const part = (name: string) => document.querySelector<SVGGeometryElement>(`[data-part="${name}"], [data-arm="${name}"]`);
 

@@ -27,11 +27,6 @@ $lined: Screen, LeftStick, RightStick, DPad, LeftPaddle1, LeftPaddle2, RightPadd
   // what has a colour of its own inside takes the focus colour too
   * { color: inherit; }
 }
-.app input[type=range] {
-  @media (hover: hover) { &:hover { filter: brightness(1.3); } }
-  &:active { filter: brightness(1.4); }
-  &[data-active] { outline: 1.592px solid $focus; outline-offset: 1.592px; border-radius: $radius; }
-}
 
 // the drawing: a part that is hovered or pressed takes a flat colour (its gradient goes), with the same light film over it as
 // everything else has ($hover-shade, $press-shade): a flat colour under a film is the two mixed

@@ -3,7 +3,7 @@
 import type { StickDirection } from '@/api/types';
 import { INPUTS } from '@/lib/inputs';
 import { DIRECTION_NAMES, ORIGINAL, isDPad, isStick, look, slotsOf, type Way } from './catalog';
-import { $, $$, setIcon } from './dom';
+import { $, $$, paintSlider, setIcon } from './dom';
 import { state } from './state';
 
 /** the blocks round the zoomed input */
@@ -44,7 +44,9 @@ export function drawPanel(): void {
   $('.mapping__target').classList.toggle('is-changed', changed);
   if (stick) {
     const sensitivity = state.sliding?.stick[0] === side ? state.sliding.value : state.sensitivity[side as 'L' | 'R'];
-    $<HTMLInputElement>('.sensitivity input').value = String(sensitivity);
+    const slider = $<HTMLInputElement>('.sensitivity input');
+    slider.value = String(sensitivity);
+    paintSlider(slider);
     $('.sensitivity output').textContent = sensitivity.toFixed(1);
   }
 }

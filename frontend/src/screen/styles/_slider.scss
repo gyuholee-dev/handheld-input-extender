@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Every slider, as Steam draws its own (the sizes are Steam's units). The part up to the value is filled by `--fill` (0 to 1,
+// dom.ts). A slider in a row (a label around it) marks the whole row when it has the focus; A takes it into adjusting
+// (`data-adjusting`, navigate.ts), where the handle is bigger.
+@use 'vars' as *;
+
+$track: 6px;
+$handle: 24px;
+$row: 44px;
+$shade: rgb(255 255 255 / .15);
+$drop: 0 0 5px rgb(0 0 0 / .35);
+
+.app input[type=range] {
+  appearance: none;
+  height: $handle;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  &::-webkit-slider-runnable-track {
+    height: $track;
+    border-radius: 3px;
+    background: linear-gradient(to right, $accent-line calc(#{$handle / 2} + (100% - #{$handle}) * var(--fill, 0)), transparent 0) $shade;
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: $handle;
+    height: $handle;
+    margin-top: -($handle - $track) * .5;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: $drop;
+  }
+  // the handle grows by 3px all round, its place on the track stays
+  &[data-adjusting]::-webkit-slider-thumb { box-shadow: 0 0 0 3px #fff, 0 0 5px 3px rgb(0 0 0 / .35); animation: slider-taken .2s ease-out; }
+  @media (hover: hover) { &:hover { filter: brightness(1.3); } }
+  &:active { filter: brightness(1.4); }
+}
+
+.app label:has(> input[type=range]) {
+  height: $row;
+  border-radius: 2px;
+  &:has(> input[data-active]) { background: $shade; }
+}
+
+@keyframes slider-taken { from { transform: scale(1.4); } }
