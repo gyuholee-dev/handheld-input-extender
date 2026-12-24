@@ -22,6 +22,7 @@ const SMOKE = process.env.HIX_SMOKE === '1';
 const GAME_MODE = process.argv.includes('--game-mode');
 const root = path.join(import.meta.dirname, '..');
 const icon = path.join(import.meta.dirname, 'assets', 'icon.png');
+const trayIcon = path.join(import.meta.dirname, 'assets', 'tray.png');       // app-title-outline
 
 function createWindow({ hidden = false } = {}) {
   const win = new BrowserWindow({
@@ -108,7 +109,7 @@ if (process.argv.includes('--panel')) {
     let tray = null;
     const placeTray = (wanted) => {
       if (wanted && !tray) {
-        tray = new Tray(icon);
+        tray = new Tray(trayIcon);
         tray.setToolTip('Input Extender');
         tray.setContextMenu(Menu.buildFromTemplate([{ label: '열기', click: showWindow }, { label: '종료', click: () => app.quit() }]));
         tray.on('click', showWindow);
