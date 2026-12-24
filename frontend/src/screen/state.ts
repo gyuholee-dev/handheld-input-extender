@@ -12,10 +12,11 @@ export type View = 'buttons' | 'touch' | 'gyro' | 'ext';
 export type Face = 'front' | 'back' | 'top';
 export type Side = 'up' | 'down' | 'left' | 'right';
 
-/** the face each arrow turns the device to; there is no lower face (no drawing), so the arrow that would go there turns the other way round */
+/** the face each arrow turns the device to, each in a ring: up and down through the three (there is no lower face, no drawing),
+ *  down the reverse of up; left and right between the front and the back, and from the top to the back */
 export const TURNS: Record<Face, Record<Side, Face>> = {
-  front: { up: 'top', down: 'top', left: 'back', right: 'back' },
-  back: { up: 'top', down: 'top', left: 'front', right: 'front' },
+  front: { up: 'top', down: 'back', left: 'back', right: 'back' },
+  back: { up: 'front', down: 'top', left: 'front', right: 'front' },
   top: { up: 'back', down: 'front', left: 'back', right: 'back' },
 };
 

@@ -2,5 +2,6 @@
 import { createRoot } from 'react-dom/client';
 import PanelScreen from './PanelScreen';
 import './panel.scss';
+import '../assets/pretendard/pretendardvariable-dynamic-subset.css';
 
 export const start = () => createRoot(document.getElementById('root')!).render(<PanelScreen />);

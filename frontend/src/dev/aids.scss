@@ -49,3 +49,6 @@
     li:nth-child(#{$n}) { font-size: $size; }
   }
 }
+
+// the development pages let their text be selected (the app does not)
+html * { -webkit-user-select: text; user-select: text; }

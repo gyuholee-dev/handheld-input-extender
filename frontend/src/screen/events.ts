@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // What the user does on the screen.
+import { PASSTHROUGH_ID } from '@/api/types';
 import { useAppStore } from '@/stores/appStore';
 import { assign, select, stay, toast, touchPart } from './actions';
 import { slotsOf, type Way } from './catalog';
-import { $, $$, app } from './dom';
+import { $, $$, app, setIcon } from './dom';
 import { bindHalo } from './halo';
 import { bindHits, wayAt } from './hits';
 import { bindNavigation } from './navigate';
@@ -21,18 +22,46 @@ function listItem(text: string): [HTMLLIElement, HTMLButtonElement] {
   return [item, row];
 }
 
+/** the line that was touched last: a touch deletes only on a line that had been touched already, where the button was in sight */
+let touchedLine: Element | null = null;
+
+/** the button on a profile's line that deletes it (the built-in one has none) */
+function removeButton(id: string, row: HTMLButtonElement, name: string): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.className = 'sheet__remove';
+  button.setAttribute('aria-label', `${name} 지우기`);
+  const icon = document.createElement('i');
+  icon.className = 'icon';
+  setIcon(icon, 'trash');
+  button.append(icon);
+  button.addEventListener('click', (event) => {
+    if ((event as PointerEvent).pointerType === 'touch' && !button.dataset.inSight) return row.click();
+    void useAppStore.getState().remove(id);
+  });
+  return button;
+}
+
 /** the list of the profiles in the side menu, and a row to add one; made anew only when the names changed */
 let listed = '';
 export function fillProfiles(): void {
   const names = JSON.stringify(state.profiles.map(({ id, name }) => [id, name]));
   if (names === listed) return;
   listed = names;
-  const [add] = listItem('+ 새 프로필');
+  const [add, addRow] = listItem('새 프로필');
+  const plus = document.createElement('i');
+  plus.className = 'icon';
+  setIcon(plus, 'plus');
+  addRow.prepend(plus);
   add.addEventListener('click', () => void useAppStore.getState().create());
   const rows = state.profiles.map((profile, index) => {
     const [item, row] = listItem(profile.name);
     row.dataset.profile = String(index);
     row.addEventListener('click', () => { useProfile(profile.id); render(); });
+    if (profile.id !== PASSTHROUGH_ID) {
+      const remove = removeButton(profile.id, row, profile.name);
+      item.append(remove);
+      item.addEventListener('pointerdown', () => { remove.dataset.inSight = touchedLine === item ? 'yes' : ''; touchedLine = item; });
+    }
     return item;
   });
   $('.rail__side .sheet__list').replaceChildren(...rows, add);

@@ -1,3 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 @use '../screen/styles/base';
 @use 'controls';
+
+// the development pages let their text be selected (the app does not)
+html * { -webkit-user-select: text; user-select: text; }

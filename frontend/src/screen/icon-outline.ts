@@ -23,7 +23,8 @@ export function addOutline(icon: Element, pixels: number): void {
     if (!filled && !stroked) continue;                                            // not drawn at all (it only exists for a mask or a hint)
     const copy = shape.cloneNode(false) as Element;
     for (const name of ['mask', 'opacity', 'stroke-dasharray', 'style']) copy.removeAttribute(name);
-    copy.setAttribute('fill', filled ? '#fff' : 'none');
+    // (a shape marked data-outline="filled" in its file has what it goes round filled too: the ring of a touch)
+    copy.setAttribute('fill', filled || shape.getAttribute('data-outline') === 'filled' ? '#fff' : 'none');
     copy.setAttribute('stroke', '#fff');
     copy.setAttribute('stroke-width', (Number(inherited(shape, 'stroke-width') ?? 0) + extra).toFixed(2));
     copy.setAttribute('stroke-linejoin', 'round');

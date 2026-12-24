@@ -15,5 +15,6 @@ if (location.hash === '#panel') {
 } else {
   // the screen's code looks its elements up as it is loaded, so the markup is put there first
   document.getElementById('root')!.outerHTML = markup;
-  void Promise.all([import('./screen/styles/screen.scss'), import('./screen')]).then(([, screen]) => screen.start(createHttpApi(bridge)));
+  // Pretendard Variable in pieces by ranges of letters (assets/pretendard, SIL OFL 1.1): only the pieces the text needs are loaded
+  void Promise.all([import('./screen/styles/screen.scss'), import('./screen'), import('./assets/pretendard/pretendardvariable-dynamic-subset.css')]).then(([, screen]) => screen.start(createHttpApi(bridge)));
 }

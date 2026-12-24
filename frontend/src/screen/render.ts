@@ -17,8 +17,7 @@ function showState(name: string, icon: string, label: string): void {
   const button = $(`.frame__state[data-state="${name}"]`);
   button.setAttribute('aria-label', label);
   const mark = button.querySelector<HTMLElement>('i')!;
-  if (mark.dataset.icon === icon) return;
-  mark.dataset.icon = icon;
+  if (mark.classList.contains(`i-${icon}`)) return;
   setIcon(mark, icon);
 }
 

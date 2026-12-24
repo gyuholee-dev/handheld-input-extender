@@ -48,5 +48,31 @@
   .rail__side { display: flex; flex-direction: column; align-items: stretch; align-content: flex-start; flex: 1; width: $rail-open; min-height: 0; }
   .sheet__head { cursor: pointer; }
 }
+// the text of the list, and of the title over it, stands further in than in the panel's (styles/_sheet.scss)
+.rail__side .sheet__head, .rail__side .sheet__item { padding-left: 20px; }
+// the mark before the text of the row that adds a profile
+.rail__side .sheet__item > .icon { width: 15px; height: 15px; margin-right: 6.367px; }
+// the profile in use is told by a short bar at its left, about as high as the text, not by a fill (an element of its own, so it
+// stays under hover and focus)
+.rail__side .sheet__item.is-current { position: relative; background: transparent; }
+.rail__side .sheet__item.is-current::before { content: ''; position: absolute; top: 9.1px; left: 0; width: 4px; height: 20px; background: $accent; }
+// A line is one row, whole: what is pointed at, what has the focus and the profile in use are all shown by the row. The button that
+// deletes lies over its right end, for the pointer only (no arrow goes to it: navigate.ts).
+.rail__side .sheet__list li { position: relative; display: flex; flex-direction: column; align-items: stretch; align-content: flex-start; flex: none; }
+.rail__side li:has(.sheet__remove) .sheet__item { padding-right: 38.199px; }
+.rail__side .sheet__remove {
+  position: absolute; top: 0; right: 0;
+  display: flex; flex-direction: row; align-items: center; align-content: center; justify-content: center;
+  width: 38.199px; height: 38.199px; padding: 0; background: transparent; color: $sub;
+  .icon { width: 19.1px; height: 19.1px; }
+}
+// it shows while its row is pointed at or has the focus; hidden it takes no pointer either
+.rail__side .sheet__remove { opacity: 0; pointer-events: none; }
+.rail__side li:has(.sheet__item:hover, .sheet__remove:hover, [data-active]) .sheet__remove { opacity: 1; pointer-events: auto; }
+// on the button the row is still the thing pointed at: it keeps its shade, and the button adds none of its own
+.app .rail__side .sheet__remove:is(:hover, :active) { box-shadow: none; }
+.app .rail__side li:has(.sheet__remove:hover) .sheet__item { box-shadow: inset 0 0 0 795.027px $hover-shade; }
+.app .rail__side li:has(.sheet__remove:hover) .sheet__item:not([data-active]) { color: $text-strong; }
+.app .rail__side li:has([data-active]) .sheet__remove { color: $focus-text; }
 
 .zoomed .rail { transform: translateX(calc(-1 * var(--rail))); opacity: 0; pointer-events: none; }

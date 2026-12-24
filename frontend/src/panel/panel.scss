@@ -1,13 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Pretendard Variable, bundled so the page works offline (SIL OFL 1.1, assets/Pretendard-OFL.txt)
-@font-face {
-  font-family: 'Pretendard Variable';
-  font-style: normal;
-  font-weight: 45 920;
-  font-display: swap;
-  src: url('../assets/PretendardVariable.woff2') format('woff2-variations');
-}
-
 * { box-sizing: border-box; }
 body {
   margin: 0;

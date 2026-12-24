@@ -39,7 +39,10 @@ export function drawPanel(): void {
   $$('.panel__from-icon').forEach((icon) => setIcon(icon, from.icon));
   $('.mapping__from').textContent = from.label;
   if (to.icon) setIcon($('.mapping__to-icon'), to.icon);
-  else $('.mapping__to-icon').textContent = '–';
+  else {
+    setIcon($('.mapping__to-icon'), '');
+    $('.mapping__to-icon').textContent = '–';
+  }
   $('.mapping__to').textContent = to.label;
   $('.mapping__target').classList.toggle('is-changed', changed);
   if (stick) {

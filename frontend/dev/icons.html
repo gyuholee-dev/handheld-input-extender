@@ -3,17 +3,21 @@
 <meta charset="utf-8">
 <title>아이콘 확인</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #000; color: #8a8a8a; font: 12px system-ui, sans-serif; }
-  main { display: flex; flex-direction: column; align-items: stretch; align-content: flex-start; padding: 24px; }
-  .heading { margin-bottom: 14px; color: #dfe5ff; font-size: 14px; font-weight: 600; }
-  section { margin-bottom: 28px; display: flex; flex-direction: row; flex-wrap: wrap; align-items: stretch; align-content: flex-start; }
-  figure { display: flex; flex-direction: column; align-items: center; align-content: flex-start; margin: 0 14px 18px 0; width: 150px; }
-  .pair { display: flex; flex-direction: row; justify-content: center; align-items: center; align-content: center; height: 72px; }
+  /* 664px 열(아이콘 한 줄)을 들어가는 만큼 놓고, 그 묶음을 화면 가운데에 둔다 */
+  main { display: grid; grid-template-columns: repeat(auto-fill, 664px); justify-content: center; align-content: start; padding: 24px 0; }
+  .heading { grid-column: 1 / -1; margin: 0 12px 14px; color: #dfe5ff; font-size: 14px; font-weight: 600; }
+  section { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; margin-bottom: 28px; }
+  figure { display: flex; flex-direction: row; justify-content: center; margin: 0 12px 18px; }
+  figure:only-child { grid-column: 1 / -1; justify-self: center; }
+  .slot { display: flex; flex-direction: column; align-items: center; width: 160px; }
+  .slot svg.icon { margin: 24px 0; }
+  figcaption { font-size: 11px; }
   /* 이름표와 같은 24px 크기로 그린 뒤 2배로 키운다 */
   svg.icon { width: 24px; height: 24px; transform: scale(2); overflow: visible; }
-  svg.icon--original { color: #fff; }
-  svg.icon--tag { margin-left: 44px; color: #6c79ff; --icon-dim: #4a55c8; --icon-body: currentColor; --icon-mark: #fff; }
+  svg.icon { color: #fff; }
+  svg.icon--accent, svg.icon--outline { color: #1a9fff; --icon-dim: #205077; --icon-body: currentColor; --icon-mark: #fff; }
 </style>
 <main></main>
 <script type="module" src="../src/dev/icons.ts"></script>

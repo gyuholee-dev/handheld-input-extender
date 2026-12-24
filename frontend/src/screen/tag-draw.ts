@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The drawing of the tags: the block with its icons, and the leader to the input. What is wanted and where it stands is tags.ts.
 import { dpadWay, isDPad, stickPart } from './catalog';
-import { $, iconSource } from './dom';
+import { $, iconSvg } from './dom';
 import { edgeToward, type Point } from './geometry';
 import { point, showOn } from './hits';
 import { addOutline } from './icon-outline';
@@ -30,13 +30,11 @@ const TAG_LETTER = 12;                   // the width of a letter of a word in a
 const LEADER_BEND = { x: 18, y: 14 };    // how far a leader runs slanted before it goes straight into the block
 const LEADER_ROUND = 10;                 // how far before a bend a leader starts to curve
 
-let iconCount = 0;
 const tags = new Map<string, SVGGElement>();                  // the blocks that are drawn: where they stand and how they were drawn are changed in place, so they can move
 
 /** an icon as a nested svg of the drawing: its width follows its own proportions */
 function tagIcon(name: string): Element {
-  const element = new DOMParser().parseFromString(iconSource(name, `tag${iconCount}`), 'image/svg+xml').documentElement;
-  iconCount += 1;
+  const element = iconSvg(name)!;
   const [, , width, height] = (element.getAttribute('viewBox') ?? '0 0 16 16').split(/[ ,]+/).map(Number);
   element.setAttribute('height', String(TAG_ICON));
   element.setAttribute('width', String((TAG_ICON * width) / height));

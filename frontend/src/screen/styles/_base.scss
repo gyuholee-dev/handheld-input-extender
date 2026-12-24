@@ -2,15 +2,6 @@
 // The page and what is used everywhere.
 @use 'vars' as *;
 
-// Pretendard Variable, bundled with the app (the same file the app uses; SIL OFL 1.1)
-@font-face {
-  font-family: 'Pretendard Variable';
-  font-style: normal;
-  font-weight: 45 920;
-  font-display: swap;
-  src: url('../../assets/PretendardVariable.woff2') format('woff2-variations');
-}
-
 // line-height is 1 everywhere, so that text sits exactly in the middle of its flex box; a text that may wrap gives its own
 // the sizes of the letters are Steam's nine (styles/_vars.scss), in px like the lengths and the spaces
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; }
@@ -51,3 +42,5 @@ button {
 i { font-style: normal; }
 .icon { display: flex; flex-direction: row; align-items: center; align-content: center; justify-content: center; flex: none; width: 19.1px; height: 19.1px; }
 .icon > svg { width: 100%; height: 100%; }
+// '-accent' and '-outline' (icon.ts): the outline reaches out of the icon's own box
+.icon > svg:is(.icon--accent, .icon--outline) { color: $accent; --icon-dim: #{$mapped}; --icon-body: currentColor; --icon-mark: #fff; overflow: visible; }

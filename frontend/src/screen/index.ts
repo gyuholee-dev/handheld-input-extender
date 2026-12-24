@@ -7,7 +7,7 @@ import { t } from '@/locales';
 import { useAppStore } from '@/stores/appStore';
 import { select, press } from './actions';
 import { bindBackdrop, loadStoredBackdrop } from './backdrop';
-import { $, $$, app, setIcon } from './dom';
+import { $, $$, app, drawIcons } from './dom';
 import { bind, fillProfiles } from './events';
 import { bindNotice, notice } from './notice';
 import { render } from './render';
@@ -51,7 +51,7 @@ export function start(api: Api): void {
   if (!shell) loadStoredBackdrop();
   bindNotice();
   app.classList.toggle('is-overlay', new URLSearchParams(location.search).has('overlay')); // over the game (electron/overlay-window.js)
-  $$('[data-icon]').forEach((element) => setIcon(element, element.dataset.icon!));
+  drawIcons();
   $$('.frame__close, .locked__close').forEach((button) => button.addEventListener('click', () => shell?.win?.close()));
   capture = watchPressing(api);
   $('.app').addEventListener('click', () => capture());

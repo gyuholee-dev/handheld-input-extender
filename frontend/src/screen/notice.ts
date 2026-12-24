@@ -3,7 +3,6 @@
 // closed with its button; the rest goes by itself.
 import { useAppStore } from '@/stores/appStore';
 import { $ } from './dom';
-import { noticeFocus } from './navigate';
 
 const SHOWN_MS = 1600;       // what goes by itself
 
@@ -19,7 +18,6 @@ export function notice(): void {
   dismiss.hidden = !next?.sticky;
   $('.frame__notice').classList.toggle('is-shown', !!next);
   if (next) $('.frame__notice-text').textContent = next.text;
-  noticeFocus(next?.sticky ? dismiss : null);
   if (next && !next.sticky) timer = window.setTimeout(() => useAppStore.getState().dismiss(next.id), SHOWN_MS);
 }
 

@@ -14,10 +14,11 @@ const FOCUSABLE = 'button, input, [data-part], [data-top]';
 const WAYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 const MARK = 'data-active';
 const ADJUSTING = 'data-adjusting';        // on the slider with the focus, while left and right move it
-const CONFIRM = '.frame__dismiss';
+// for the pointer only, no arrow goes to them: the buttons along the top and the bottom, the four on the edges that turn the device, the one
+// that deletes a profile (its row is what the focus is on) and the one that closes a notice (by touch or mouse only)
+const UNAIMED = '.frame__top button, .frame__mode, .frame__keys button, .frame__arrow, .sheet__remove, .frame__dismiss';
 
 let opener: HTMLElement | null = null;                       // what opened the side menu of an input, to go back to
-let interrupted: HTMLElement | null = null;                  // what had the focus when an error asked to be confirmed
 let cursor: { x: number; y: number } | null = null;          // where the mouse or the touch was last
 
 const marked = () => document.querySelector<HTMLElement>(`[${MARK}]`);
@@ -28,6 +29,7 @@ type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
 // (the drawing answers on the whole device only: not while an input is zoomed into, nor under another view)
 const reachable = (element: Element | null | undefined): boolean => !!element && element.checkVisibility({ visibilityProperty: true }) && getComputedStyle(element).pointerEvents !== 'none'
   && !(element.closest('.board') && (state.selected || state.view !== 'buttons'));
+const aimable = (element: Element): boolean => reachable(element) && !element.matches(UNAIMED);
 
 function mark(element: Element | null): void {
   marked()?.removeAttribute(ADJUSTING);
@@ -81,7 +83,7 @@ function nearCursor(): Target | undefined {
   const { x, y } = cursor;
   let best: Target | undefined;
   let score = Infinity;
-  for (const element of $$(FOCUSABLE).filter(reachable)) {
+  for (const element of $$(FOCUSABLE).filter(aimable)) {
     const box = element.getBoundingClientRect();
     const value = Math.hypot(Math.max(0, box.left - x, x - box.right), Math.max(0, box.top - y, y - box.bottom));
     if (value < score) { score = value; best = element; }
@@ -105,26 +107,13 @@ function activate(element: Target): void {
   if (marked() === element && (!reachable(element) || element === opener)) go(home() ?? element);
 }
 
-/** an error that has to be confirmed takes the focus while it is shown (A confirms it), and then gives it back */
-export function noticeFocus(button: HTMLElement | null): void {
-  if (button) {
-    if (marked() !== button) { interrupted = marked(); go(button); }
-    return;
-  }
-  const back = interrupted;
-  interrupted = null;
-  if (!marked()?.matches(CONFIRM)) return;
-  if (back) go(reachable(back) ? back : home());
-  else mark(null);
-}
-
 function stepView(by: -1 | 1): void {
   const views = $$('.rail [data-view]').map((button) => button.dataset.view as View);
   state.view = views[(views.indexOf(state.view) + by + views.length) % views.length]!;
   state.menu = false;
   opener = null;
   select(null);
-  if (marked() && !marked()!.matches(CONFIRM)) go(home());
+  if (marked()) go(home());
 }
 
 function back(): void {
@@ -156,6 +145,13 @@ export function navigate(key: string): boolean {
     else activate(active);
     return true;
   }
+  if (key === 'Backspace') {                // on a profile's line: deletes it, as the button on the line does
+    const remove = active && reachable(active) ? active.parentElement?.querySelector<HTMLButtonElement>('.sheet__remove') : null;
+    if (!remove) return false;
+    stay();
+    remove.click();
+    return true;
+  }
   if (!WAYS.includes(key)) return false;
   // left and right are the slider's own while it is adjusted; up and down let go of it and go on
   if (adjusting && (key === 'ArrowLeft' || key === 'ArrowRight')) return false;
@@ -168,7 +164,7 @@ export function navigate(key: string): boolean {
     return true;
   }
   const from = boxOf(active);
-  let others = $$(FOCUSABLE).filter((element) => element !== active && reachable(element));
+  let others = $$(FOCUSABLE).filter((element) => element !== active && aimable(element));
   // left and right of a slider go only to what is in line with it: with nothing there the focus stays on it
   if (active.matches('input[type=range]') && (key === 'ArrowLeft' || key === 'ArrowRight')) others = others.filter((element) => {
     const box = boxOf(element);

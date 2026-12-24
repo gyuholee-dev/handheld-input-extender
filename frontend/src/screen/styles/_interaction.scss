@@ -97,7 +97,7 @@ $lined: Screen, LeftStick, RightStick, DPad, LeftPaddle1, LeftPaddle2, RightPadd
 $tagged: North, South, East, West, DPad, LStick, RStick, LeftStick, RightStick, LeftStickTouch, RightStickTouch, Guide, QuickAccess, QuickAccess2,
   Keyboard, Select, Start, LeftBumper, RightBumper, LeftTrigger, RightTrigger, VolumeUp, VolumeDown, LeftPaddle1, LeftPaddle2, RightPaddle1, RightPaddle2;
 @mixin focused-tag {
-  svg { color: $accent-line; --icon-dim: #{$accent}; --icon-body: currentColor; --icon-mark: #fff; }
+  svg { color: $accent-line; --icon-dim: #{$mapped}; --icon-body: currentColor; --icon-mark: #fff; }
   .outline { opacity: 1; }
 }
 @each $name in $tagged {

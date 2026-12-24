@@ -2,7 +2,8 @@ Input Extender is licensed under GPL-3.0-only (see LICENSE). The folder extensio
 licensed under MIT (extensions/LICENSE). It includes or uses the following.
 
 Included in this repository
-- Pretendard (frontend/src/assets/PretendardVariable.woff2), SIL Open Font License 1.1: frontend/src/assets/Pretendard-OFL.txt
+- Noto Sans (frontend/src/assets/noto-sans/; the letters of the icons are shapes taken from it), SIL Open Font License 1.1: frontend/src/assets/noto-sans/LICENSE
+- Pretendard (frontend/src/assets/pretendard/), SIL Open Font License 1.1: frontend/src/assets/Pretendard-OFL.txt
 - Material Icons (frontend/src/assets/material-icons.woff2), Apache License 2.0, Google
 - decky/preview/mocks: stand-ins written for the author's StreamHDR plugin (GPL-3.0-only)
 
