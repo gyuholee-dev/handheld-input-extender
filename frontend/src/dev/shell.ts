@@ -13,7 +13,8 @@ const frame = $<HTMLIFrameElement>('iframe');
 // image: which picture ('steam', 'game1', 'game2', 'game3')
 // blur: how the screen treats it: '' none (the picture as it is), 'normal' (the game not frozen), 'frozen' (the game frozen)
 // percent: for the slider (fit 'custom')
-const display = { screen: '1920x1200', scale: '1.8848', fit: 'fit', percent: 100, background: '#000000', picture: true, image: 'steam', blur: 'frozen', brightness: 40 };
+// grid: the grid lines over the screen are shown
+const display = { screen: '1920x1200', scale: '1.8848', fit: 'fit', percent: 100, background: '#000000', picture: true, image: 'steam', blur: 'frozen', brightness: 40, grid: true };
 // the choices are kept between visits
 const SAVED = 'dev.display';
 try { Object.assign(display, JSON.parse(localStorage.getItem(SAVED) ?? '{}')); } catch { /* nothing saved, or not readable: the defaults stay */ }
@@ -148,13 +149,12 @@ blurButtons.forEach((button) => button.addEventListener('click', () => {
 markPictures();
 markBlurs();
 // the screen's aids come after its page: sent a moment after it has loaded
-// (temporary: the grid lines are on from the start - the button is is-current in dev/index.html)
 frame.addEventListener('load', () => setTimeout(() => {
   readReal();
   display.brightness = real;
   brightness.value = String(display.brightness);
   sendBackground();
-  send({ grid: $('.controls__grid').classList.contains('is-current') });
+  send({ grid: display.grid });
 }, 300));
 
 // the list of the icons (icons.html) takes the place of the device screen while its button is on
@@ -167,7 +167,13 @@ $('.controls__icons').addEventListener('click', (event) => {
 });
 
 // the grid lines over the device screen are switched by a message
-$('.controls__grid').addEventListener('click', (event) => send({ grid: (event.currentTarget as Element).classList.toggle('is-current') }));
+const gridButton = $('.controls__grid');
+gridButton.classList.toggle('is-current', display.grid);
+gridButton.addEventListener('click', () => {
+  display.grid = gridButton.classList.toggle('is-current');
+  save();
+  send({ grid: display.grid });
+});
 
 // sample profiles for the screen to show (samples.ts); the screen is loaded again to have them
 $('.controls__samples').addEventListener('click', (event) => {
